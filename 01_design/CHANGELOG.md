@@ -8,6 +8,15 @@
   ni dans les écrans ni dans les outils de la bibliothèque. Un test vérifie
   les sources et la sortie de `generate` ; un test Chrome vérifie le
   chargement avec le réseau externe coupé. Pas de son en V1.
+- L6 livré : le moteur de partie, `Engine.step(GameState, GameEvent,
+  GameConfig)` dans `miseenprod.engine`. Pur, rejouable (graine et journal),
+  messages au format de `contrat/`. Il gère la démo, les six étapes, les
+  ordres, la réserve de la prod, les pénalités, la limite de 12:00 et le
+  classement (`Engine.RANKING`). Quatre décisions de l'équipe écrites dans
+  `REGLES.md` : CL-04 sur tous les modules ; voyant éteint quand un ordre
+  expire ; commande épuisée remise à neuf en prod ; lancement expiré hors des
+  ordres expirés. Tests : CL-01 à CL-15, et 10 parties complètes à trois
+  robots. Interface pour L7 dans `SPEC_LOTS.md`, L6.
 
 ## 28 nov. 2026
 

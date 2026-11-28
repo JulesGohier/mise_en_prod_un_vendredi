@@ -83,7 +83,7 @@ dans un second temps, une fois la V1 validée par une partie complète à trois
 | 1     | L3  | Logiques des composants — simples               | **livré**             | — (pour L6 : voir « Livré » dans L3)                                                 |
 | 1     | L4  | Logiques des composants — composées             | **livré**             | — (pour L6 : voir « Livré » dans L3 et L4)                                           |
 | 1     | L5  | Écran joueur (Nuxt)                             | **livré**             | branchement au vrai serveur (L7) — voir « Livré » dans L5                            |
-| 2     | L6  | Moteur de partie (Java)                         | prêt à coder          | —                                                                                    |
+| 2     | L6  | Moteur de partie (Java)                         | **livré**             | — (pour L7 : voir « Livré » dans L6)                                                 |
 | 2     | L7  | Serveur (Jakarta EE 11 / WebSocket)             | prêt à coder          | —                                                                                    |
 | 3     | L8  | Incidents : mécanique et écrans 37/38           | plus tard             | après une V1 validée ; mapper les 3 incidents sur des composants précis              |
 | 3     | L9  | Polices et sons embarqués                       | **livré**             | pas de son dans la V1 ; pour L7 : voir « Pour L7 » dans L9                           |
@@ -544,6 +544,89 @@ en prod — sans blocage, jusqu'au site livré ou au chrono épuisé.
 **Dépend de** : L2 (tirage, au moins son interface — peut démarrer contre
 un tirage factice), L3 + L4 (logiques des composants, au moins leur
 contrat).
+
+**Livré le 29 nov. 2026** (dans `02_code/backend/src/main/java/miseenprod/engine/`) :
+
+- Décisions de l'équipe, écrites dans `REGLES.md` § 4 et § 5 : CL-04 vaut
+  pour tous les modules, bascules et compteurs compris ; quand un ordre
+  expire, le voyant vert de ses actions déjà cochées s'éteint ; en prod, une
+  commande sans but possible (fils 29 tous coupés, câbles 34 tous reliés) est
+  remise à sa valeur de départ quand on la demande ; un ordre de lancement
+  expiré (CL-14) ne compte pas parmi les ordres expirés.
+- Interface pour L7 :
+
+  ```java
+  GameConfig config = new GameConfig(catalogue, etapes);  // JsonObject lus dans config/
+  GameState state = GameState.initial();
+  StepResult r = Engine.step(state, event, config);      // r.state() : le nouvel état
+  for (Outgoing o : r.out()) envoyer(o.seat(), o.message());  // dans l'ordre
+  ```
+
+  `step` ne modifie jamais l'état reçu : il travaille sur une copie. Si
+  `step` lève une exception (un bug), l'ancien état reste valable. Un tic,
+  une action ou une commande, tout passe par la même file (CL-11), et les
+  messages sont des `JsonObject` aux clés de `contrat/<type>.json`.
+- Événements (`GameEvent`, tous des records) :
+
+  | Événement | Qui l'envoie |
+  | --- | --- |
+  | `Tick()` | L7, toutes les `timings.tickMs` (100 ms) ; il vaut 100 ms de jeu, sans argument |
+  | `Join(seat)` | L7, une fois le `join` accepté (jeton vérifié, CL-20, CL-24) |
+  | `Ready(seat, name)`, `Action(seat, module, payload, seq)` | le joueur, après le `join` |
+  | `Setup(team)`, `OpenDemo(seed)`, `SkipToLaunch()`, `RestartDemo()`, `Pause()`, `Resume()`, `Abort()`, `Validate()`, `Penalty(ms, reason)` | l'arbitre ; L7 tire la graine d'`OpenDemo` et la garde au journal |
+
+  `Pause()` vient aussi de L7 quand un poste se tait plus de 2 s (CL-21) ;
+  la reprise reste une commande de l'arbitre. Le moteur ignore ce qui
+  arrive au mauvais moment (`OpenDemo` sans trois joueurs prêts, `Setup`
+  hors de l'accueil…).
+- Ce qui reste à L7 : `ping`/`pong`, places et jetons, fermetures 4001 et
+  4002, battement de cœur, limite de fréquence, journal. **L7 ajoute
+  `token` à chaque `snapshot`** que sort le moteur (le moteur n'a pas les
+  jetons). L'`overview` n'est pas poussé par `step` : L7 l'obtient par
+  `state.overview(connected)` quand il veut (après chaque pas, ou chaque
+  seconde). Le moteur vérifie lui-même le module (de ce panneau), la valeur
+  (`parseInput`) et le moment (la phase) de chaque action (CL-26).
+- Ce que le moteur envoie : `Join`, `Ready`, `Abort`, `Validate` →
+  `snapshot` (avec, après un `Join`, un `status: ok` par module déjà validé
+  et le `result` si la partie est finie) ; `OpenDemo` et chaque lancement →
+  `panel` et `progress` aux trois places, puis `stage` ; `Action` → `value`
+  (sauf module sans valeur), `status`, `order` au lecteur dont une ligne se
+  coche, `progress`, `feedback` (gel, « Pipeline cassé », « Pas encore ! ») ;
+  `Tick` → ce qui arrive à échéance (fin de démo libre, de compte à
+  rebours ou de transition, ordre suivant 1 s après une réussite, ordre
+  expiré, voyant orange éteint, 12:00 et `result`).
+- Lecture pour L7 et L10 : `phase()`, `stage()`, `team()`, `names()`,
+  `seed()` (à ne pas montrer avant la fin), `result()` (le message `result`
+  de la partie finie, sinon null), et `Engine.RANKING`, le comparateur du
+  classement sur des messages `result` (`REGLES.md` § 4).
+- Choix faits avec l'accord de l'équipe : le temps du moteur avance au
+  tic près (les 300 ms de CL-04 valent 3 tics) ; `OpenDemo` attend trois
+  joueurs prêts ; en démo guidée, le k-ième ordre de chaque lecteur vise une
+  famille tirée par la graine (appuyer, basculer, régler), donc chacun en
+  exécute une de chaque ; un ordre prend d'abord des modules pas encore
+  validés dans l'étape, et l'ordre qui remplace un ordre expiré évite ses
+  commandes quand il peut ; pas de pénalité d'arbitre à l'accueil, en démo ni
+  après la fin ; bulles affichées `launchLockMs` (« Pipeline cassé »),
+  `ledMs` (« Pas encore ! ») et `spam.freezeMs` (gel) ; vert bref à chaque
+  geste de la démo libre ; exclamations franches seulement (pas de réglage
+  « soft » dans `config/`, il viendra avec L8) ; identifiants `m-01`, `m-02`…
+  jamais réutilisés dans une partie ; `Abort` garde l'équipe et les
+  prénoms, `Validate` les efface. Le chrono n'est pas renvoyé toutes les
+  5 s : l'écran le prolonge lui-même depuis le dernier `progress`.
+- Contrôle : `mvn test` dans `02_code/backend`. `EngineTest` : CL-01 à
+  CL-15 (CL-07 par les robots), commande épuisée en prod, pause et reprise,
+  abandon, validation, reconnexion, pénalité d'arbitre, état reçu inchangé,
+  classement. `RobotsTest` : 10 parties complètes à trois robots (démo
+  guidée, six étapes, lancements, 3 ordres expirés en prod), livrées en
+  146 actions, sans erreur. À chaque tic : au plus 9 modules réservés avant
+  la prod, et en prod la réserve égale exactement ce qu'il reste à demander
+  (CL-07). Les robots vérifient aussi qu'en démo, chacun fait une action de
+  chaque famille, que chaque message a les clés de son exemple de
+  `contrat/`, qu'une place ne reçoit que ses modules et qu'un ordre n'en
+  nomme aucun. Enfin, le journal rejoue la partie à l'identique. Les robots
+  reprennent les `gagnant()` des tests de L3 et L4 par
+  `src/test/java/miseenprod/modules/Gagnants.java` (test seulement ;
+  `main/modules` n'a pas changé).
 
 ## L7 — Serveur (Jakarta EE 11 / WebSocket)
 

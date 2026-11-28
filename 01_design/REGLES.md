@@ -208,7 +208,7 @@ En développement, tout passe par la parole. Dans les autres étapes arrive le �
 2. **Réservation.** Un module n'appartient qu'à un seul ordre en cours.
 3. **Exécution.** Chaque action réussie se coche chez le lecteur. Celui qui agit voit un flash vert : un halo vert de 2 s autour de la plaque, et son voyant qui passe au vert et le reste jusqu'au panneau suivant (décision du 28 nov. 2026). Une erreur allume le voyant en orange 3 s ; il revient ensuite au vert si le module était déjà validé, sinon il s'éteint. Une action cochée reste acquise.
 4. **Réussite.** Toutes les actions sont faites. La barre de l'étape avance et le lecteur reçoit l'ordre suivant 1 s plus tard.
-5. **Expiration.** Le temps est écoulé. L'équipe prend 5 s de pénalité et le lecteur reçoit un ordre de même forme avec d'autres commandes. La répartition reste donc exacte.
+5. **Expiration.** Le temps est écoulé. L'équipe prend 5 s de pénalité et le lecteur reçoit un ordre de même forme avec d'autres commandes. La répartition reste donc exacte. Le voyant vert des actions déjà cochées de cet ordre s'éteint, puisqu'elles ne comptent plus (décision du 29 nov. 2026, lot L6).
 
 Un joueur qui a fini ses ordres de l'étape voit « Reste à l'écoute ». Il peut encore avoir des actions à exécuter.
 
@@ -218,6 +218,7 @@ Un joueur qui a fini ses ordres de l'étape voit « Reste à l'écoute ». Il pe
 - **Réserve :** le serveur garde, pour chaque panneau, les commandes qu'il reste à demander. Un nouvel ordre les pioche là.
 - **Ordre expiré :** ses commandes retournent dans la réserve, même celles déjà cochées. L'ordre de remplacement garde la même forme. En fin d'étape, il peut redemander les mêmes commandes, avec un but adapté à leur valeur du moment.
 - **Commandes servies marquées :** le voyant vert d'une commande validée reste allumé jusqu'à la fin de l'étape, prod comprise (décision du 28 nov. 2026, qui remplace « Pas de marquage »). En retoucher une est une erreur.
+- **Commande épuisée :** si une commande de la réserve n'a plus aucun but possible (tous les fils 29 coupés, tous les câbles 34 reliés, par erreur), le serveur la remet à sa valeur de départ au moment de la demander. La forme de l'ordre et le total restent exacts (décision du 29 nov. 2026, lot L6).
 
 ### Erreurs
 
@@ -258,7 +259,7 @@ Le serveur tranche toujours, et il traite les messages dans leur ordre d'arrivé
 | CL-01 | Une action arrive au moment où l'ordre expire | Elle compte si le serveur la reçoit avant de traiter le tic d'expiration |
 | CL-02 | Un ordre expire à moitié fait | 5 s de pénalité. Les actions cochées ne comptent pas au classement. Les modules gardent leur valeur |
 | CL-03 | Un module revient sur son ancienne valeur après une action cochée | L'action reste acquise. Le retour est une erreur, sauf correction dans les 3 s d'une autre erreur |
-| CL-04 | Double clic involontaire | Les répétitions sur le même module sont ignorées pendant 300 ms |
+| CL-04 | Double clic involontaire | Les répétitions sur le même module sont ignorées pendant 300 ms, sur tous les modules, bascules et compteurs compris (décision du 29 nov. 2026, lot L6) |
 | CL-05 | Une molette est réglée sur sa valeur du moment, ou un curseur relâché sans changement | Rien ne se passe : ni action, ni erreur |
 | CL-06 | Une action arrive pendant le gel anti-matraquage | Elle est ignorée, et la valeur ne change pas |
 | CL-07 | Pas assez de modules libres pour créer un ordre | Ne doit pas arriver : avant la prod, au plus 9 modules sont réservés. En prod, la réserve contient exactement ce qu'il reste à demander. Des tests le vérifient |
@@ -268,7 +269,7 @@ Le serveur tranche toujours, et il traite les messages dans leur ordre d'arrivé
 | CL-11 | Deux joueurs agissent au même instant | Les actions sont traitées l'une après l'autre. Aucune n'est perdue |
 | CL-12 | Le bouton de lancement est pressé avant son ordre | 10 s de pénalité, puis les nouveaux appuis sur ce bouton sont ignorés 3 s. Aucun ordre n'est perdu. Cela ne compte pas pour l'anti-matraquage |
 | CL-13 | L'appui arrive juste avant la réussite du dernier ordre | Il est trop tôt : l'ordre d'arrivée au serveur tranche |
-| CL-14 | L'ordre de lancement expire | 10 s de pénalité, et le même ordre repart avec 15 s |
+| CL-14 | L'ordre de lancement expire | 10 s de pénalité, et le même ordre repart avec 15 s. Il ne compte pas parmi les ordres expirés du classement (décision du 29 nov. 2026, lot L6) |
 | CL-15 | Le bouton de la démo est pressé avant son ordre | Le message « Pas encore ! » s'affiche, sans pénalité |
 
 ### Technique
