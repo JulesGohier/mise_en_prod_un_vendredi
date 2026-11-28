@@ -120,7 +120,7 @@ Le panneau est une grille CSS ; chaque plaque remplit sa case et tout ce qu'elle
 Le navigateur envoie chaque `action` au serveur par WebSocket ; le serveur la compare à l'ordre en cours et renvoie le statut du voyant. Le contenu affiché (nom gravé, couleurs, messages des écrans) vient aussi du serveur, sous forme de props.
 
 ```json
-{ "type": "action", "module": "m-07", "payload": { "crans": 4 } }
+{ "type": "action", "module": "m-07", "payload": { "crans": 4 }, "seq": 12 }
 { "type": "status", "module": "m-07", "status": "ok" }
 { "type": "props",  "module": "m-31", "props": { "message": "DISQUE PLEIN", "hint": "purge les logs", "tone": "warning" } }
 ```

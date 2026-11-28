@@ -31,7 +31,16 @@ Gel du code : mercredi 2 déc., 18 h.
 
 - Bibliothèque de composants, dans `02_code/frontend/mise-en-prod-ui` :
   `npm install`, `npm test`, `npm run typecheck`, `npm run dev`.
-- Backend Java et application Nuxt : à compléter par le lot L0.
+- Serveur Java, dans `02_code/backend` : `mvn test` ; `mvn package
+  payara-micro:start` démarre le WAR sur http://localhost:8080/ (Payara
+  Micro 7, téléchargé au premier lancement).
+- Écrans Nuxt, dans `02_code/frontend/ecrans` : `npm install`, `npm test`
+  (lit `02_code/contrat/`), `npm run typecheck`, `npm run dev`
+  (http://localhost:3000/), `npm run generate` (fichiers statiques pour le WAR).
+- Où sont les contrats : exemples de messages dans `02_code/contrat/<type>.json`,
+  leurs types TS dans `02_code/frontend/ecrans/app/types/contrat.ts`, réglages
+  dans `02_code/config/`, contrat Java des logiques dans
+  `02_code/backend/src/main/java/miseenprod/modules/`.
 
 ## Git
 

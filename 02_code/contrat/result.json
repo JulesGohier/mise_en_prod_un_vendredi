@@ -1,0 +1,10 @@
+{
+  "type": "result",
+  "delivered": true,
+  "timeMs": 512300,
+  "penaltyMs": 41000,
+  "finalMs": 553300,
+  "errors": 9,
+  "expired": 3,
+  "actions": 164
+}

@@ -427,7 +427,7 @@ Un serveur Java (Jakarta EE 11) détient toute la partie et envoie à chaque éc
 
 - **Écrans :** Nuxt (Vue 3) et TypeScript, en application d'une seule page (`ssr: false`). `nuxt generate` produit des fichiers statiques, placés dans le WAR. Écrans et WebSocket ont ainsi la même adresse. Le serveur doit renvoyer l'application pour `/jouer`, `/arbitre`, `/classement` et `/bac-a-sable`, même après un rafraîchissement.
 - **Serveur :** Java 21 conseillé (Jakarta EE 11 demande au moins Java 17), Jakarta WebSocket 2.2, JSON-B ou JSON-P, Maven et JUnit.
-- **Serveur d'application à choisir :** prenez celui que vous connaissez. Il doit gérer Jakarta EE 11. Tomcat 11 gère Servlet et WebSocket, mais pas toute la plateforme.
+- **Serveur d'application :** Payara Micro 7, certifié Jakarta EE 11 Web Profile, livré en un seul jar (décision du 28 nov. 2026). Tomcat 11 gère Servlet et WebSocket, mais pas toute la plateforme.
 - **Sans internet :** les polices, les sons et les images sont fournis par le serveur. La maquette charge ses polices depuis Google Fonts : le jeu devra les embarquer.
 - **Navigateur et résultats :** Chrome. Les résultats vont dans des fichiers JSON, sans base de données.
 
@@ -453,10 +453,11 @@ frontend/     Nuxt
 | Sens | Message | Contenu |
 | --- | --- | --- |
 | Joueur vers serveur | `join`, `ready` | Poste, place, prénom, jeton |
-| Joueur vers serveur | `input` | Identifiant du module sur son panneau, entrée, numéro d'envoi |
+| Joueur vers serveur | `action` | Identifiant du module sur son panneau, payload émis par le composant, numéro d'envoi. Remplace `input` (décision du 28 nov. 2026) |
 | Serveur vers un joueur | `panel` | Son panneau seulement, avec configurations et valeurs |
 | Serveur vers un joueur | `order` | Les phrases de son ordre, leurs coches et le temps restant. Jamais les identifiants des modules visés |
 | Serveur vers un joueur | `value`, `feedback`, `stage`, `progress`, `result` | Nouvelle valeur, réussite, erreur ou gel, état de la partie |
+| Serveur vers un joueur | `status`, `props` | Voyant d'une plaque, contenu affiché par un composant (`SPEC_COMPOSANTS.md` § Validation) |
 | Serveur vers un joueur | `snapshot` | Tout ce qu'il doit voir, après une reconnexion |
 | Arbitre vers serveur | `setup`, `openDemo`, `skipToLaunch`, `restartDemo` | Nom de l'équipe et commandes de la démo |
 | Arbitre vers serveur | `resume`, `pause`, `abort`, `penalty`, `validate` | Actions pendant et après la partie |

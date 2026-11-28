@@ -1,0 +1,10 @@
+{
+  "type": "order",
+  "exclamation": "Les gars !",
+  "lines": [
+    { "text": "Faut activer le pare-feu !", "done": false }
+  ],
+  "numbered": false,
+  "remainingMs": 12400,
+  "totalMs": 15000
+}

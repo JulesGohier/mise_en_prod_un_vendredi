@@ -74,7 +74,7 @@ dans un second temps, une fois la V1 validée par une partie complète à trois
 | Vague | Lot |                                                 | État                  | Ce qui manque                                                                        |
 | ----- | --- | ----------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------ |
 | —     | —   | Composants Vue (bibliothèque `mise-en-prod-ui`) | **livré (prototype)** | revue par l'équipe, tests sur les 29 composants restants — voir `SPEC_COMPOSANTS.md` |
-| 0     | L0  | Socle et contrats                               | prêt à coder          | serveur d'application et contrat des gestes composés : proposés, puis validés par l'équipe |
+| 0     | L0  | Socle et contrats                               | **livré**             | —                                                                                    |
 | 1     | L1  | Catalogue des commandes                         | prêt à coder          | composition par emprise à faire valider (voir ⚠) ; textes relus par l'équipe         |
 | 1     | L2  | Tirage équitable (Java)                         | prêt à coder          | démarre contre un catalogue factice ; attend la composition validée pour finir (⚠)  |
 | 1     | L3  | Logiques des composants — simples               | prêt à coder          | —                                                                                    |
@@ -126,6 +126,21 @@ page de preuve affiche un mécanisme de la bibliothèque dans l'app Nuxt.
 
 **Dépend de** : rien.
 
+**Livré le 28 nov. 2026** (commandes dans le `CLAUDE.md` de la racine) :
+
+- Serveur d'application : Payara Micro 7 (validé par l'équipe).
+- `action` remplace `input` (`REGLES.md` § 9) : `{ type, module, payload,
+  seq }`, où `payload` est l'objet émis tel quel par le composant.
+- Contrat Java validé : `ComponentLogic<C, V, I, G>` et `Verdict`, dans
+  `02_code/backend/src/main/java/miseenprod/modules/`. L'entrée est le
+  `payload` de l'`action` ; les gestes chronométrés (04, 23, 33, 36) arrivent
+  mesurés par le navigateur.
+- `02_code/contrat/` (25 exemples, `props` compris), `02_code/config/etapes.json`,
+  `02_code/backend/` (Maven, WAR), `02_code/frontend/ecrans/` (Nuxt 4 ; types
+  des messages dans `app/types/contrat.ts` ; page de preuve sur `/`).
+- Dans l'app Nuxt, `noUncheckedIndexedAccess` est désactivé : la
+  bibliothèque ne le respecte pas (option hors `strict`).
+
 ## L1 — Catalogue des commandes
 
 **Ce qu'il livre** : un fichier (`config/catalogue.json`) qui donne, pour
@@ -145,7 +160,9 @@ actuels couvrent 12 logiques très différentes : le format d'une entrée doit
   gros boutons leurres comme `DEPLOY` ou `SHIP IT` (`REGLES.md` § 2).
 - Les commandes de la démo, à part et très simples (`REGLES.md` § 2
   « La démo »).
-- La composition des panneaux par emprise, à faire valider (point ⚠).
+- La composition des panneaux par emprise, à faire valider (point ⚠). Elle
+  remplace la composition provisoire « tout en 1 case » de
+  `02_code/config/etapes.json` (clé `composition` de chaque étape).
 - Un script de contrôle réécrit pour ce format : pas de doublon, 22
   caractères au plus, quotas par emprise.
 
@@ -179,7 +196,8 @@ catalogue factice en attendant le contenu définitif).
 ## L3 — Logiques des composants : simples (Java)
 
 **Ce qu'il livre** : le contrat étendu d'une logique de composant (succède
-à `ModuleDefinition` de `REGLES.md` § 6, à écrire dans L0, pour couvrir des
+à `ModuleDefinition` de `REGLES.md` § 6, écrit dans L0 et validé le
+28 nov. : `ComponentLogic` dans `02_code/backend/src/main/java/miseenprod/modules/`, pour couvrir des
 entrées composées et pas seulement une valeur scalaire), et une
 implémentation pour les 6 logiques à entrée simple : appui, maintien,
 rafale, bascule, choix, nombre (composants 01-03 appui, 04 maintien,

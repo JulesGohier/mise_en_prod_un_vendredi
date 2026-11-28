@@ -1,0 +1,12 @@
+{
+  "type": "overview",
+  "team": "Les Vendredis",
+  "stage": { "stage": 2, "name": "Développement", "phase": "playing" },
+  "progress": { "done": 7, "total": 12, "elapsedMs": 140200, "penaltyMs": 9000 },
+  "seats": [
+    { "seat": "A", "name": "Lya", "connected": true, "ready": true },
+    { "seat": "B", "name": "Jules", "connected": true, "ready": true },
+    { "seat": "C", "name": "Sam", "connected": false, "ready": true }
+  ],
+  "launch": { "announcer": "B", "holder": "C" }
+}

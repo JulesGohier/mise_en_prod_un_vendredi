@@ -1,0 +1,11 @@
+{
+  "type": "panel",
+  "stage": 1,
+  "cols": 4,
+  "rows": 3,
+  "modules": [
+    { "id": "m-01", "component": "MpBascule", "label": "pare-feu", "col": 1, "row": 1, "props": { "onLabel": "ON", "offLabel": "OFF" }, "value": false },
+    { "id": "m-07", "component": "MpVanne", "label": "pipeline de données", "col": 2, "row": 1, "props": { "maxCrans": 10, "greenZone": [6, 8] }, "value": 2 },
+    { "id": "m-12", "component": "MpPoussoir", "label": "Valider les specs", "col": 4, "row": 3, "props": { "color": "var(--mp-launch)" }, "value": null }
+  ]
+}

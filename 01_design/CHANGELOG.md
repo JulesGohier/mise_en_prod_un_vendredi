@@ -46,6 +46,18 @@
 - `CLAUDE.md` (consignes communes aux agents) et `.gitignore` ajoutés à la
   racine.
 
+### Lot L0 livré (28 nov. 2026)
+
+- Décisions validées par l'équipe : serveur Payara Micro 7 ; `action`
+  remplace `input` dans `REGLES.md` § 9 (avec `seq`, le numéro d'envoi) ;
+  contrat Java `ComponentLogic` (entrée = payload du composant, gestes
+  chronométrés mesurés par le navigateur).
+- Ajoutés : `02_code/contrat/` (25 exemples de messages, `status` et `props`
+  compris), `02_code/config/etapes.json` (composition par emprise
+  provisoire, à remplacer par L1), `02_code/backend/` (Maven, test des
+  exemples), `02_code/frontend/ecrans/` (Nuxt 4, types des messages, test des
+  exemples, page de preuve avec `MpVanne`). Commandes dans `CLAUDE.md`.
+
 ### À faire ensuite (voir `SPEC_LOTS.md`)
 
-Vague 0 : le lot L0, seul, avant tout autre agent.
+Vague 1 : L1 à L5, en parallèle.

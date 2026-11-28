@@ -32,17 +32,25 @@ rien ici ne dépend de l'autre.
                        interactive hébergée sur claude.ai, hors dépôt).
 
 02_code/
+  contrat/             un exemple JSON de chaque message WebSocket, lu par
+                       les tests Java et TypeScript
+  config/              etapes.json : grilles, quotas, durées, pénalités
+  backend/             serveur Java 21 / Jakarta EE 11 (Maven, WAR, Payara
+                       Micro 7). Pour l'instant : le contrat des logiques
+                       de composant (modules/) et le test des exemples.
   frontend/
+    ecrans/            application Nuxt 4 (ssr: false) : types des
+                       messages, page de preuve de la bibliothèque.
     mise-en-prod-ui/   bibliothèque Vue 3 des 38 composants + plaque,
                        gravure, voyant. Prototype testé (rendu SSR de
                        chaque composant et ses variantes, types stricts,
                        9 composants manipulés dans Chrome), pas encore
-                       revu par l'équipe ni intégré à une app Nuxt réelle.
+                       revu par l'équipe.
 ```
 
-Pas encore de `02_code/backend/` : le moteur Java (section 9 de
-`REGLES.md`, à jour) et les 12 logiques serveur (à écrire, voir
-`SPEC_COMPOSANTS.md` § Validation) restent à construire.
+Le moteur Java, les 12 logiques serveur et les écrans du jeu restent à
+construire : voir `SPEC_LOTS.md`. Les commandes de build et de test sont dans
+`CLAUDE.md`.
 
 ## La règle de tenue du dossier
 

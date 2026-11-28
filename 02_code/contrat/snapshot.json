@@ -1,0 +1,23 @@
+{
+  "type": "snapshot",
+  "token": "3f6c2a9e-7b41-4d0e-9a52-c1d8e0b7f413",
+  "seat": "A",
+  "name": "Lya",
+  "stage": { "stage": 1, "name": "Cahier des charges", "phase": "playing" },
+  "progress": { "done": 2, "total": 9, "elapsedMs": 21500, "penaltyMs": 2000 },
+  "panel": {
+    "stage": 1,
+    "cols": 4,
+    "rows": 3,
+    "modules": [
+      { "id": "m-01", "component": "MpBascule", "label": "pare-feu", "col": 1, "row": 1, "props": { "onLabel": "ON", "offLabel": "OFF" }, "value": true }
+    ]
+  },
+  "order": {
+    "exclamation": "Les gars !",
+    "lines": [{ "text": "Faut mettre le port de l'API sur 8080 !", "done": false }],
+    "numbered": false,
+    "remainingMs": 9100,
+    "totalMs": 15000
+  }
+}
