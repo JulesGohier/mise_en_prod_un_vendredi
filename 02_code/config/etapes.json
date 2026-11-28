@@ -30,50 +30,50 @@
       "id": "demo", "name": "Démo", "cols": 4, "rows": 3,
       "ordersPerPlayer": 3, "actionsPerOrder": 1, "orderMs": null, "ordered": false,
       "trapPairs": 0, "split": { "own": 1, "first": 1, "second": 1 },
-      "launch": null,
-      "composition": { "1": 12, "2v": 0, "2x2": 0 }
+      "launch": null, "singleCell": true,
+      "composition": { "1": { "appui": 4, "bascule": 4, "nombre": 2, "choix": 2 }, "2v": {}, "2x2": {} }
     },
     {
       "id": "cahier", "name": "Cahier des charges", "cols": 4, "rows": 3,
       "ordersPerPlayer": 3, "actionsPerOrder": 1, "orderMs": 15000, "ordered": false,
       "trapPairs": 0, "split": { "own": 1, "first": 1, "second": 1 },
-      "launch": { "announcer": "A", "holder": "B" },
-      "composition": { "1": 12, "2v": 0, "2x2": 0 }
+      "launch": { "announcer": "A", "holder": "B" }, "singleCell": true,
+      "composition": { "1": { "appui": 3, "bascule": 3, "nombre": 2, "choix": 2, "maintien": 1, "rafale": 1 }, "2v": {}, "2x2": {} }
     },
     {
       "id": "dev", "name": "Développement", "cols": 4, "rows": 4,
       "ordersPerPlayer": 4, "actionsPerOrder": 1, "orderMs": 15000, "ordered": false,
       "trapPairs": 0, "split": { "own": 0, "first": 2, "second": 2 },
       "launch": { "announcer": "B", "holder": "C" },
-      "composition": { "1": 16, "2v": 0, "2x2": 0 }
+      "composition": { "1": { "appui": 3, "bascule": 3, "nombre": 2, "choix": 1, "maintien": 1, "timing": 1, "viser": 1 }, "2v": { "choix": 1, "nombre": 1 }, "2x2": {} }
     },
     {
       "id": "build", "name": "Build", "cols": 5, "rows": 4,
       "ordersPerPlayer": 2, "actionsPerOrder": 2, "orderMs": 25000, "ordered": false,
       "trapPairs": 2, "split": { "own": 2, "first": 1, "second": 1 },
       "launch": { "announcer": "C", "holder": "A" },
-      "composition": { "1": 20, "2v": 0, "2x2": 0 }
+      "composition": { "1": { "appui": 3, "bascule": 3, "nombre": 2, "choix": 1, "rafale": 1, "timing": 1, "séquence": 1 }, "2v": { "multi-réglage": 1, "séquence": 1 }, "2x2": { "séquence": 1 } }
     },
     {
       "id": "tests", "name": "Tests", "cols": 6, "rows": 4,
       "ordersPerPlayer": 3, "actionsPerOrder": 2, "orderMs": 25000, "ordered": false,
       "trapPairs": 3, "split": { "own": 2, "first": 2, "second": 2 },
       "launch": { "announcer": "C", "holder": "B" },
-      "composition": { "1": 24, "2v": 0, "2x2": 0 }
+      "composition": { "1": { "appui": 3, "bascule": 3, "nombre": 2, "choix": 2, "maintien": 1, "rafale": 1, "viser": 1, "séquence": 1 }, "2v": { "choix": 1, "vitesse": 1, "relier": 1 }, "2x2": { "séquence": 1 } }
     },
     {
       "id": "preprod", "name": "Préprod", "cols": 5, "rows": 5,
       "ordersPerPlayer": 2, "actionsPerOrder": 3, "orderMs": 40000, "ordered": false,
       "trapPairs": 4, "split": { "own": 2, "first": 2, "second": 2 },
       "launch": { "announcer": "A", "holder": "C" },
-      "composition": { "1": 25, "2v": 0, "2x2": 0 }
+      "composition": { "1": { "appui": 4, "bascule": 4, "nombre": 2, "choix": 1, "maintien": 1, "timing": 1, "viser": 1, "séquence": 1 }, "2v": { "nombre": 1, "multi-réglage": 1, "séquence": 1 }, "2x2": { "séquence": 1 } }
     },
     {
       "id": "prod", "name": "Prod", "cols": 6, "rows": 5,
-      "ordersPerPlayer": 10, "actionsPerOrder": 3, "orderMs": 40000, "ordered": true,
-      "trapPairs": 5, "split": { "own": 10, "first": 10, "second": 10 },
+      "ordersPerPlayer": 8, "actionsPerOrder": 3, "orderMs": 40000, "ordered": true,
+      "trapPairs": 5, "split": { "own": 8, "first": 8, "second": 8 },
       "launch": { "announcer": "B", "holder": "A" },
-      "composition": { "1": 30, "2v": 0, "2x2": 0 }
+      "composition": { "1": { "appui": 5, "bascule": 5, "nombre": 3, "choix": 2, "maintien": 1, "rafale": 1, "timing": 1, "viser": 1, "séquence": 1 }, "2v": { "choix": 1, "nombre": 1, "vitesse": 1 }, "2x2": { "séquence": 1 } }
     }
   ]
 }

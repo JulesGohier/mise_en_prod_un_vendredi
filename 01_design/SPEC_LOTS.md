@@ -30,7 +30,10 @@ si certaines en prennent 2 ou 4. **Il faut recalculer, pour chaque étape,
 une composition par emprise (pas seulement par logique) qui tienne dans la
 grille.** **Décidé le 28 nov.** : l'agent du lot L1 propose cette
 composition avec le catalogue, l'équipe la valide, puis elle est écrite dans
-`REGLES.md` § 3 avant que L2 la code.
+`REGLES.md` § 3 avant que L2 la code. **Fait le 28 nov.** : composition par
+emprise et par logique, validée, écrite dans `REGLES.md` § 3 et dans la clé
+`composition` de `02_code/config/etapes.json` (nouveau format, voir L1). La
+prod passe à 24 commandes par joueur et 8 ordres (au lieu de 30 et 10).
 
 ---
 
@@ -75,8 +78,8 @@ dans un second temps, une fois la V1 validée par une partie complète à trois
 | ----- | --- | ----------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------ |
 | —     | —   | Composants Vue (bibliothèque `mise-en-prod-ui`) | **livré (prototype)** | revue par l'équipe, tests sur les 29 composants restants — voir `SPEC_COMPOSANTS.md` |
 | 0     | L0  | Socle et contrats                               | **livré**             | —                                                                                    |
-| 1     | L1  | Catalogue des commandes                         | prêt à coder          | composition par emprise à faire valider (voir ⚠) ; textes relus par l'équipe         |
-| 1     | L2  | Tirage équitable (Java)                         | prêt à coder          | démarre contre un catalogue factice ; attend la composition validée pour finir (⚠)  |
+| 1     | L1  | Catalogue des commandes                         | **livré**             | textes relus par l'équipe                                                            |
+| 1     | L2  | Tirage équitable (Java)                         | prêt à coder          | lire le catalogue et la nouvelle clé `composition` (format dans L1)                  |
 | 1     | L3  | Logiques des composants — simples               | prêt à coder          | —                                                                                    |
 | 1     | L4  | Logiques des composants — composées             | prêt à coder          | —                                                                                    |
 | 1     | L5  | Écran joueur (Nuxt)                             | prêt à coder          | —                                                                                    |
@@ -175,6 +178,65 @@ actuels couvrent 12 logiques très différentes : le format d'une entrée doit
 
 **Dépend de** : rien pour démarrer (contenu), le format exact pour finir
 dépend de L0.
+
+**Livré le 28 nov. 2026** :
+
+- Décisions validées par l'équipe : prod à 24 commandes par joueur (20 d'une
+  case, 3 hautes, un bloc 2 × 2), 8 ordres, 71 actions et un lancement ; en
+  4 × 3 toutes les plaques tiennent sur 1 case, ailleurs chacune prend son
+  emprise du 6 × 5 ; bouton de lancement porté par 02 `MpChampignon` ;
+  fils (29) désignés par leur numéro, diodes (25) à deux états, câbles à
+  relier (34) admis malgré leurs couleurs (CL-33) ; démo en trois familles
+  (appuyer, basculer, régler) ; écrans 37/38 hors composition en V1.
+- `02_code/config/catalogue.json` : 185 commandes (12 paires pièges), 41
+  commandes de démo, 7 boutons de lancement, 10 exclamations (avec leur
+  version soft). Contrôle : `CatalogueTest` (`mvn test` dans
+  `02_code/backend`), à relancer après chaque retouche des textes.
+- Format du catalogue. `components` donne la logique et l'emprise des 38
+  composants (même contenu que `catalogue.ts`, vérifié par le test). Une
+  entrée de `commands` ou `demo` :
+
+  | Champ | Rôle |
+  | --- | --- |
+  | `component` | composant Vue ; la logique et l'emprise en découlent |
+  | `label` | nom gravé, 22 caractères au plus, unique dans tout le fichier (casse ignorée) |
+  | `props` | facultatif : props Vue fixes, renvoyées par `props()` |
+  | `phrase` | à l'infinitif, contient le libellé ; `{v}` = le but, `{d}` = le nom de la diode (25) |
+  | `values` | buts possibles : valeur brute dite telle quelle, ou `{ "value", "say" }` ; absent = tous les buts que permettent les props |
+  | `trap` | nom de la paire piège : exactement 2 entrées du même composant |
+
+  `describe()` remplace `{v}` par le `say` du but, ou par sa valeur ; le
+  moteur ajoute « Faut … ! » et une exclamation. `launch.buttons` donne le
+  libellé de chaque étape, qui est aussi sa phrase (« Faut livrer le
+  site ! »). Ce que dit `{v}`, par composant :
+
+  | Composants | `{v}` | `values` |
+  | --- | --- | --- |
+  | 01-05, 11, 23, 34, 35, 36 | aucun (un seul but) | aucun |
+  | 06, 07, 09, 10 | le `say` (le verbe) | obligatoire : `true` et `false` |
+  | 08, 12, 15, 18, 19, 24 | le nombre | facultatif (défaut : la plage des props) |
+  | 14 | le nombre de tours | obligatoire (pas de maximum) |
+  | 13, 28, 30 | l'option, le port, l'étiquette | facultatif (défaut : toutes) |
+  | 29 | numéro imprimé et nom : « 2 (bleu) » | facultatif (défaut : tous les fils) |
+  | 25 | le `say` de l'état ; `{d}` = libellé de la diode | obligatoire |
+  | 31 | le `say` de la direction | obligatoire |
+  | 16, 17, 21, 22 | le code, le numéro, la commande | obligatoire |
+  | 26 | noms des pads, séparés par « , » | obligatoire (suites de noms) |
+  | 32 | le `say` du tracé (« un L ») | obligatoire (`value` = chemin) |
+  | 20 | « nom niveau » séparés par « , » | aucun : tiré par L4 |
+  | 27 | repères allumés : « A1, B2 et C3 » | aucun : tiré par L4 |
+  | 33 | le nom du badge | facultatif (défaut : tous) |
+  | 37, 38 | pas de phrase : `props` = affichage au repos | — |
+
+- Nouveau format de la clé `composition` de `etapes.json` (pour L2) :
+  `{ "<emprise>": { "<logique>": n } }`, par panneau de joueur. Avec
+  `"singleCell": true` (grilles 4 × 3), chaque plaque prend 1 case. La somme
+  des cases remplit la grille ; le bouton de lancement prend une place
+  « 1 / appui » de son porteur ; la démo pioche dans `demo`. Prod :
+  `ordersPerPlayer` 8, `split` 8/8/8.
+- Pour L3/L4 : 29 Fils ne remet pas un fil coupé, un panneau peut donc
+  épuiser ses buts avant la prod ; 14 Manivelle est réglée en
+  `allowReverse` pour que le nombre de tours soit une valeur absolue.
 
 ## L2 — Tirage équitable (Java)
 

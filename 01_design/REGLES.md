@@ -15,7 +15,7 @@ Trois joueurs mènent ensemble le projet du site de la Nuit de l'info, du cahier
 | Équipe | 3 joueurs pour le classement, avec le même rôle |
 | Parcours | Une démo hors chrono en 4 × 3, puis 6 étapes : cahier des charges, développement, build, tests, préprod, prod |
 | Fin d'une étape | Un bouton rouge dans la grille d'un joueur, qui change à chaque étape. Une erreur de lancement coûte 10 s |
-| Panneaux | Ils grandissent de 12 à 30 commandes par joueur. En prod, les 90 commandes de l'équipe servent toutes |
+| Panneaux | Ils grandissent de 12 à 24 commandes par joueur (de 12 à 30 cases). En prod, les 72 commandes de l'équipe servent toutes |
 | Durée | 12 min maximum au chrono. Durée visée : 6 à 10 min, à vérifier en test |
 | Matériel | 1 PC portable et 1 souris par joueur. Pas de téléphone |
 | Technique | Nuxt côté écrans, Java et Jakarta EE 11 côté serveur, WebSocket, réseau local sans internet |
@@ -38,23 +38,23 @@ Après une démo, six étapes suivent la vie d'un projet. Chaque étape se termi
 | 3. Build | 5 × 4 | 2 | 2 | 12 | Libre | 25 s | Lancer les tests |
 | 4. Tests | 6 × 4 | 3 | 2 | 18 | Libre | 25 s | Envoyer en préprod |
 | 5. Préprod | 5 × 5 | 2 | 3 | 18 | Libre | 40 s | Déployer en prod |
-| 6. Prod | 6 × 5 | 10 | 3 | 89 | Imposé | 40 s | Livrer le site |
+| 6. Prod | 6 × 5 | 8 | 3 | 71 | Imposé | 40 s | Livrer le site |
 
-Hors démo, chaque joueur lit 24 ordres et l'équipe réalise 158 actions, plus 6 lancements. En prod, un des 30 ordres n'a que 2 actions : la place restante est le bouton « Livrer le site ».
+Hors démo, chaque joueur lit 22 ordres et l'équipe réalise 140 actions, plus 6 lancements. En prod, un des 24 ordres n'a que 2 actions : la place restante est le bouton « Livrer le site ».
 
 ### La démo
 
 Elle sert uniquement à prendre l'interface en main : ni chrono, ni pénalité, ni ordre qui expire. Elle utilise ses propres commandes, très simples.
 
 1. **Libre, 60 s.** « Touchez à tout ! » Chacun manipule son panneau, sans aucun ordre.
-2. **Guidée.** Chacun lit 3 ordres d'une action : un pour lui, un pour chaque coéquipier. Chacun exécute une action de chaque logique.
+2. **Guidée.** Chacun lit 3 ordres d'une action : un pour lui, un pour chaque coéquipier. Chacun exécute une action de chaque famille : appuyer, basculer, régler (un nombre ou un choix).
 3. **Premier lancement.** Un joueur reçoit « Faut initialiser le projet ! » et un autre a le bouton rouge. Quand il appuie, un compte à rebours de 3 s part, puis le chrono démarre avec l'étape 1.
 
 La démo vise 3 min au maximum. L'arbitre peut la raccourcir en passant au lancement, ou la recommencer.
 
 ### Le bouton de lancement
 
-- **Une vraie commande de la grille :** un gros bouton rouge, à une place tirée au sort, présent dès le début de l'étape. D'autres gros boutons, comme `DEPLOY` ou `SHIP IT`, peuvent semer le doute.
+- **Une vraie commande de la grille :** un gros bouton rouge (le champignon, composant 02), à une place tirée au sort, présent dès le début de l'étape. D'autres gros boutons, comme `DEPLOY` ou `SHIP IT`, peuvent semer le doute.
 - **Le moment :** quand tous les ordres de l'étape sont réussis, un joueur reçoit l'ordre de lancement, avec 15 s. Un **autre** joueur a le bouton.
 - **Lancé trop tôt :** un appui avant cet ordre affiche « Pipeline cassé » et coûte 10 s. L'étape continue.
 - **Lancé trop tard :** après 15 s, l'équipe prend 10 s de pénalité et l'ordre recommence.
@@ -84,23 +84,46 @@ Il faut prévoir des créneaux d'environ **20 min**, soit 3 équipes par heure e
 
 ## 3. Les panneaux
 
-Le panneau change à chaque étape et grandit de 12 à 30 commandes par joueur. Les premières étapes ont beaucoup de commandes jamais demandées. En prod, il n'y en a plus aucune : les 90 commandes de l'équipe servent toutes.
+Le panneau change à chaque étape et grandit de 12 à 30 cases, soit de 12 à 24 commandes par joueur. Les premières étapes ont beaucoup de commandes jamais demandées. En prod, il n'y en a plus aucune : les 72 commandes de l'équipe servent toutes.
 
 *(schéma dans la version en ligne de ce document)*
 
-| Étape | Grille | Appuyer | Basculer | Choisir | Pour l'équipe | Commandes demandées au plus, lancement compris | Paires pièges |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Démo | 4 × 3 | 4 | 4 | 4 | 36 | 10 sur 36 | 0 |
-| 1. Cahier des charges | 4 × 3 | 4 | 4 | 4 | 36 | 10 sur 36 | 0 |
-| 2. Développement | 4 × 4 | 6 | 5 | 5 | 48 | 13 sur 48 | 0 |
-| 3. Build | 5 × 4 | 7 | 6 | 7 | 60 | 13 sur 60 | 2 |
-| 4. Tests | 6 × 4 | 8 | 8 | 8 | 72 | 19 sur 72 | 3 |
-| 5. Préprod | 5 × 5 | 9 | 8 | 8 | 75 | 19 sur 75 | 4 |
-| 6. Prod | 6 × 5 | 10 | 10 | 10 | 90 | **90 sur 90** | 5 |
+**Composition par emprise** (décidée le 28 nov. 2026 ; remplace l'ancienne composition par Appuyer, Basculer et Choisir, écrite quand chaque commande prenait 1 case). Une commande prend 1 case, 2 cases l'une au-dessus de l'autre ou un bloc 2 × 2, selon son composant (`SPEC_COMPOSANTS.md` § Tailles). En 4 × 3, toutes les plaques tiennent sur 1 case. Dans les autres grilles, chacune prend son emprise du 6 × 5.
 
-Les colonnes Appuyer, Basculer et Choisir donnent la composition d'un panneau. Le bouton de lancement compte parmi les boutons à appuyer de son porteur.
+| Étape | Grille | 1 case | 2 en hauteur | Bloc 2 × 2 | Commandes par joueur | Pour l'équipe | Commandes demandées au plus, lancement compris | Paires pièges |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Démo | 4 × 3 | 12 | — | — | 12 | 36 | 10 sur 36 | 0 |
+| 1. Cahier des charges | 4 × 3 | 12 | — | — | 12 | 36 | 10 sur 36 | 0 |
+| 2. Développement | 4 × 4 | 12 | 2 | — | 14 | 42 | 13 sur 42 | 0 |
+| 3. Build | 5 × 4 | 12 | 2 | 1 | 15 | 45 | 13 sur 45 | 2 |
+| 4. Tests | 6 × 4 | 14 | 3 | 1 | 18 | 54 | 19 sur 54 | 3 |
+| 5. Préprod | 5 × 5 | 15 | 3 | 1 | 19 | 57 | 19 sur 57 | 4 |
+| 6. Prod | 6 × 5 | 20 | 3 | 1 | 24 | 72 | **72 sur 72** | 5 |
 
-La prod s'arrête à 6 × 5 pour que tout puisse servir sans rendre la partie interminable. En 7 × 5, cette seule étape demanderait 104 actions et un lancement, au lieu de 89 et un lancement.
+Chaque emprise est fixée aussi par logique, pour que toutes les équipes aient la même composition (voir « Équité » plus bas). Nombre de commandes par joueur :
+
+| Emprise | Logique | Démo | Cahier | Dév. | Build | Tests | Préprod | Prod |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 case | appui | 4 | 3 | 3 | 3 | 3 | 4 | 5 |
+| 1 case | bascule | 4 | 3 | 3 | 3 | 3 | 4 | 5 |
+| 1 case | nombre | 2 | 2 | 2 | 2 | 2 | 2 | 3 |
+| 1 case | choix | 2 | 2 | 1 | 1 | 2 | 1 | 2 |
+| 1 case | maintien | — | 1 | 1 | — | 1 | 1 | 1 |
+| 1 case | rafale | — | 1 | — | 1 | 1 | — | 1 |
+| 1 case | timing | — | — | 1 | 1 | — | 1 | 1 |
+| 1 case | viser | — | — | 1 | — | 1 | 1 | 1 |
+| 1 case | séquence (schéma) | — | — | — | 1 | 1 | 1 | 1 |
+| 2 en hauteur | choix | — | — | 1 | — | 1 | — | 1 |
+| 2 en hauteur | nombre | — | — | 1 | — | — | 1 | 1 |
+| 2 en hauteur | séquence | — | — | — | 1 | — | 1 | — |
+| 2 en hauteur | multi-réglage | — | — | — | 1 | — | 1 | — |
+| 2 en hauteur | vitesse | — | — | — | — | 1 | — | 1 |
+| 2 en hauteur | relier | — | — | — | — | 1 | — | — |
+| 2 × 2 | séquence | — | — | — | 1 | 1 | 1 | 1 |
+
+La démo n'utilise que des logiques simples, tirées de sa propre liste. Le bouton de lancement (composant 02, `MpChampignon`) prend une des places « appui, 1 case » de son porteur. Les écrans 37 et 38 ne sont pas dans la composition de la première version : le lot des incidents les placera.
+
+La prod s'arrête à 6 × 5 pour que tout puisse servir sans rendre la partie interminable. Ses 30 cases reçoivent 20 commandes d'une case, 3 hautes et un bloc 2 × 2 : 24 commandes par joueur, soit 71 actions et un lancement pour l'équipe. Le nombre de commandes par joueur doit rester un multiple de 3, pour que chacun lise des ordres de 3 actions en nombre égal.
 
 **Aucun libellé n'apparaît deux fois dans une étape, ni dans deux étapes qui se suivent.** Il peut revenir plus tard. Une paire piège réunit deux libellés proches, comme `git push` et `git pull`. Les deux sont toujours présents ensemble, sur un même panneau ou sur deux.
 
@@ -116,7 +139,7 @@ La prod s'arrête à 6 × 5 pour que tout puisse servir sans rendre la partie in
 - **Vérification au lancement.** Si la fenêtre est trop petite, la page l'indique et le joueur ne peut pas se déclarer prêt.
 - **Libellés :** 22 caractères au maximum, 2 lignes, texte d'au moins 14 px.
 - **Police :** une police à chasse fixe pour les commandes et les valeurs, qui distingue bien `0`, `O`, `1`, `l` et `I`.
-- **Couleurs :** elles sont décoratives et ne portent jamais seules une information. Aucun ordre ne désigne un module par sa couleur ou sa position.
+- **Couleurs :** elles sont décoratives et ne portent jamais seules une information. Aucun ordre ne désigne un module par sa couleur ou sa position. Les fils à couper (29) sont désignés par leur numéro imprimé, avec la couleur en plus. Les diodes (25) n'ont que deux états, allumée et éteinte. Seul le geste des câbles à relier (34) se joue aux couleurs, et l'ordre n'en nomme aucune (CL-33).
 - **État visible :** chaque module affiche sa valeur en texte, par exemple « Activé » ou « 3 ».
 - **Matériel identique :** une souris par joueur, et si possible les mêmes écrans à tous les postes.
 
@@ -157,10 +180,10 @@ Chaque joueur reçoit exactement la même répartition. Voici les actions lues p
 | 3. Build | 2 | 1 | 1 | 4 |
 | 4. Tests | 2 | 2 | 2 | 6 |
 | 5. Préprod | 2 | 2 | 2 | 6 |
-| 6. Prod | 10 | 10 | 10 | 30 |
-| **Total** | **17** | **18** | **18** | **53** |
+| 6. Prod | 8 | 8 | 8 | 24 |
+| **Total** | **15** | **16** | **16** | **47** |
 
-Les 30 de la prod comprennent le bouton « Livrer le site » pour le joueur qui l'annonce. Les cinq autres lancements s'ajoutent à ce tableau.
+Les 24 de la prod comprennent le bouton « Livrer le site » pour le joueur qui l'annonce. Les cinq autres lancements s'ajoutent à ce tableau.
 
 En développement, tout passe par la parole. Dans les autres étapes arrive le « ah non, c'est moi qui l'ai ! ». En prod, un même ordre vise toujours au moins deux joueurs différents.
 
@@ -178,7 +201,7 @@ Un joueur qui a fini ses ordres de l'étape voit « Reste à l'écoute ». Il pe
 
 ### La prod : tout sert
 
-- **Aucun leurre :** chaque commande des trois panneaux doit être réussie dans un ordre, une seule fois. Le bouton « Livrer le site » est la 90e.
+- **Aucun leurre :** chaque commande des trois panneaux doit être réussie dans un ordre, une seule fois. Le bouton « Livrer le site » est la 72e.
 - **Réserve :** le serveur garde, pour chaque panneau, les commandes qu'il reste à demander. Un nouvel ordre les pioche là.
 - **Ordre expiré :** ses commandes retournent dans la réserve, même celles déjà cochées. L'ordre de remplacement garde la même forme. En fin d'étape, il peut redemander les mêmes commandes, avec un but adapté à leur valeur du moment.
 - **Pas de marquage :** le panneau ne montre pas les commandes déjà servies. En retoucher une est une erreur.
@@ -209,7 +232,7 @@ On a le droit de tout dire. Il est interdit de regarder ou de photographier l'é
 - **Temps final** = chrono des six étapes + pénalités. La démo ne compte pas.
 - **Limite :** à 12:00 au chrono, hors pénalités, la partie s'arrête sur « Déploiement annulé ».
 - **Site livré :** ces équipes sont classées par temps final. À égalité, on compte le moins d'erreurs, puis le moins d'ordres expirés.
-- **Site non livré :** ces équipes passent après. On compte d'abord les actions des ordres réussis et les lancements (sur 164), puis le moins d'erreurs.
+- **Site non livré :** ces équipes passent après. On compte d'abord les actions des ordres réussis et les lancements (sur 146), puis le moins d'erreurs.
 
 ## 5. Cas limites
 
@@ -255,7 +278,7 @@ Le serveur tranche toujours, et il traite les messages dans leur ordre d'arrivé
 | CL-30 | Une équipe n'a que 2 joueurs | Elle joue avec un volontaire, hors classement. Le mode à 2 n'est pas prévu |
 | CL-31 | Un joueur rejoue avec une autre équipe | Seul le premier passage compte pour le classement |
 | CL-32 | Un volontaire a déjà joué | Son équipe est hors classement |
-| CL-33 | Un joueur a du mal à distinguer les couleurs | Aucune règle ne dépend des couleurs |
+| CL-33 | Un joueur a du mal à distinguer les couleurs | Aucun ordre ne dépend des couleurs. Exception admise le 28 nov. 2026 : le geste des câbles à relier (34) se joue aux couleurs |
 | CL-34 | Un joueur ne peut pas parler fort ou entendre dans le bruit | L'équipe peut jouer au calme, avec les défis vocaux désactivés. L'arbitre le note au classement |
 | CL-35 | Contestation du résultat | L'arbitre consulte le journal de la partie. Sa décision est finale |
 | CL-36 | Panne du jeu qui gêne l'équipe | L'arbitre annule la partie, et l'équipe la rejoue avec un nouveau tirage |
@@ -330,7 +353,7 @@ Le moteur ne contient aucun cas particulier par logique : il passe uniquement pa
 
 **Le bouton de lancement est un module comme les autres :** logique `press`, apparence `big`, avec en plus `role: 'launch'`. La logique et le composant ne changent pas. C'est le moteur qui applique les règles de lancement à ce rôle.
 
-> **⚠ Section dépassée.** Le fichier `catalogue.json` décrit ici (255 commandes, 8 apparences) correspondait à l'ancien système. Le catalogue des 38 composants actuels reste **à écrire** — voir `SPEC_LOTS.md`, lot « Catalogue des commandes ».
+> **⚠ Section dépassée.** Le fichier `catalogue.json` décrit ici (255 commandes, 8 apparences) correspondait à l'ancien système. Le catalogue des 38 composants actuels est `02_code/config/catalogue.json`, son format est dans `SPEC_LOTS.md`, lot L1.
 
 ## 7. Catalogue des commandes *(ancienne version — à régénérer)*
 
@@ -573,7 +596,7 @@ L'objectif est une première partie à trois dimanche soir, puis un gel du code 
 | Manque de PC | Un seul poste suffit pour jouer. Annoncer des créneaux |
 | Une équipe mémorise les commandes d'une autre | Les panneaux changent à chaque partie |
 
-**Le risque principal est la durée.** La partie compte maintenant 158 actions, dont 89 en prod. Personne ne les a encore jouées, donc il faut chronométrer dès la première version jouable.
+**Le risque principal est la durée.** La partie compte maintenant 140 actions, dont 71 en prod. Personne ne les a encore jouées, donc il faut chronométrer dès la première version jouable.
 
 ### À décider ensemble
 

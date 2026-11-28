@@ -58,6 +58,21 @@
   exemples), `02_code/frontend/ecrans/` (Nuxt 4, types des messages, test des
   exemples, page de preuve avec `MpVanne`). Commandes dans `CLAUDE.md`.
 
+### Lot L1 livré (28 nov. 2026)
+
+- Décisions validées par l'équipe : prod à 24 commandes par joueur (20 d'une
+  case, 3 hautes, un bloc 2 × 2) et 8 ordres, soit 140 actions hors démo au
+  lieu de 158 (`REGLES.md` § 1 à 4 et § 11 corrigés) ; composition par
+  emprise et par logique (`REGLES.md` § 3, clé `composition` de
+  `etapes.json`, nouveau format) ; bouton de lancement sur 02
+  `MpChampignon` ; couleurs : fils désignés par leur numéro, diodes à deux
+  états, exception pour les câbles à relier (CL-33) ; démo en trois familles.
+- Ajoutés : `02_code/config/catalogue.json` (185 commandes, 12 paires
+  pièges, 41 commandes de démo, 7 boutons de lancement, exclamations) et son
+  contrôle `CatalogueTest` (`mvn test`). Format dans `SPEC_LOTS.md`, lot L1.
+- `contrat/panel.json` : le bouton de lancement de l'exemple passe de
+  `MpPoussoir` à `MpChampignon`, pour suivre la décision.
+
 ### À faire ensuite (voir `SPEC_LOTS.md`)
 
 Vague 1 : L1 à L5, en parallèle.
