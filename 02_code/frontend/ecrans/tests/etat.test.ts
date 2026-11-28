@@ -25,7 +25,7 @@ test('snapshot : place, jeton, prénom, étape, progression, panneau et ordre (C
 test('panel, value, status et props mettent à jour les plaques', () => {
   const e = creerEtat('A')
   appliquer(e, exemple<PanelMessage>('panel'), T0)
-  assert.deepEqual(e.panel, { stage: 1, cols: 4, rows: 3 })
+  assert.deepEqual(e.panel, { stage: 1, cols: 6, rows: 5 })
   assert.equal(e.modules.length, 3)
   appliquer(e, exemple<ValueMessage>('value'), T0)
   assert.equal(e.modules.find((m) => m.id === 'm-07')?.value, 4)

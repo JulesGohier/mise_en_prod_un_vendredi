@@ -29,14 +29,14 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Contrôle de config/catalogue.json (lot L1), à relancer après chaque retouche des textes :
- * composants, libellés (22 caractères, pas de doublon), phrases, paires pièges, quotas par emprise.
+ * composants, libellés (22 caractères, pas de doublon), phrases, paires pièges, quotas par emprise,
+ * grille de 6 × 5 à toutes les étapes.
  * Format : SPEC_LOTS.md, lot L1.
  */
 class CatalogueTest {
 
     static final Path CONFIG = Path.of("..", "config");
     static final Path CATALOGUE_TS = Path.of("..", "frontend", "mise-en-prod-ui", "src", "catalogue.ts");
-    static final Map<String, Integer> CASES = Map.of("1", 1, "2v", 2, "2x2", 4);
     /** Un seul but possible : ni {v} ni values. */
     static final Set<String> SANS_VALEUR = Set.of("MpPoussoir", "MpChampignon", "MpSousCapot", "MpMaintien",
             "MpPompe", "MpRadar", "MpAiguille", "MpRelier", "MpCollecteurs", "MpDynamo");
@@ -173,18 +173,17 @@ class CatalogueTest {
         List<Map<String, Integer>> besoins = new ArrayList<>();
         for (JsonObject s : stages) {
             String id = s.getString("id");
-            boolean uneCase = s.getBoolean("singleCell", false);
-            int cases = 0;
             int commandes = 0;
             Map<String, Integer> besoin = new HashMap<>();
             for (var f : s.getJsonObject("composition").entrySet())
                 for (var l : f.getValue().asJsonObject().entrySet()) {
                     int n = ((JsonNumber) l.getValue()).intValue();
-                    cases += n * (uneCase ? 1 : CASES.get(f.getKey()));
                     commandes += n;
                     besoin.put(f.getKey() + "/" + l.getKey(), 3 * n);
                 }
-            assertEquals(s.getInt("cols") * s.getInt("rows"), cases, "la composition ne remplit pas la grille : " + id);
+            // grille fixe (REGLES.md § 3) : 6 × 5 partout, 1 case par commande, les cases libres en plaques vides
+            assertEquals(List.of(6, 5), List.of(s.getInt("cols"), s.getInt("rows")), "grille : " + id);
+            assertTrue(commandes <= 30, "plus de commandes que de cases : " + id);
             assertTrue(besoin.getOrDefault("1/appui", 0) > 0, "pas de place pour le bouton de lancement : " + id);
             int lues = s.getInt("ordersPerPlayer") * s.getInt("actionsPerOrder");
             JsonObject split = s.getJsonObject("split");

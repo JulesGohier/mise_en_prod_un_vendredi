@@ -78,8 +78,8 @@ dans un second temps, une fois la V1 validée par une partie complète à trois
 | ----- | --- | ----------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------ |
 | —     | —   | Composants Vue (bibliothèque `mise-en-prod-ui`) | **livré (prototype)** | revue par l'équipe, tests sur les 29 composants restants — voir `SPEC_COMPOSANTS.md` |
 | 0     | L0  | Socle et contrats                               | **livré**             | —                                                                                    |
-| 1     | L1  | Catalogue des commandes                         | à compléter           | grille fixe de 6 × 5 (28 nov., soir) — voir « À compléter » dans L1 ; textes relus   |
-| 1     | L2  | Tirage équitable (Java)                         | à compléter           | grille fixe de 6 × 5 (28 nov., soir) — voir « À compléter » dans L2                  |
+| 1     | L1  | Catalogue des commandes                         | **livré**             | relecture des textes par l'équipe                                                    |
+| 1     | L2  | Tirage équitable (Java)                         | **livré**             | — (pour L6 : voir « Livré » dans L2)                                                 |
 | 1     | L3  | Logiques des composants — simples               | **livré**             | — (pour L6 : voir « Livré » dans L3)                                                 |
 | 1     | L4  | Logiques des composants — composées             | **livré**             | — (pour L6 : voir « Livré » dans L3 et L4)                                           |
 | 1     | L5  | Écran joueur (Nuxt)                             | **livré**             | branchement au vrai serveur (L7), polices embarquées (L9) — voir « Livré » dans L5   |
@@ -182,9 +182,9 @@ dépend de L0.
 **Livré le 28 nov. 2026** :
 
 - Décisions validées par l'équipe : prod à 24 commandes par joueur (20 d'une
-  case, 3 hautes, un bloc 2 × 2), 8 ordres, 71 actions et un lancement ; en
+  case, 3 hautes, un bloc 2 × 2), 8 ordres, 71 actions et un lancement ; ~~en
   4 × 3 toutes les plaques tiennent sur 1 case, ailleurs chacune prend son
-  emprise du 6 × 5 ; bouton de lancement porté par 02 `MpChampignon` ;
+  emprise du 6 × 5~~ (remplacé par la grille fixe, voir plus bas) ; bouton de lancement porté par 02 `MpChampignon` ;
   fils (29) désignés par leur numéro, diodes (25) à deux états, câbles à
   relier (34) admis malgré leurs couleurs (CL-33) ; démo en trois familles
   (appuyer, basculer, régler) ; écrans 37/38 hors composition en V1.
@@ -229,28 +229,32 @@ dépend de L0.
   | 37, 38 | pas de phrase : `props` = affichage au repos | — |
 
 - Nouveau format de la clé `composition` de `etapes.json` (pour L2) :
-  `{ "<emprise>": { "<logique>": n } }`, par panneau de joueur. Avec
-  `"singleCell": true` (grilles 4 × 3), chaque plaque prend 1 case. La somme
-  des cases remplit la grille ; le bouton de lancement prend une place
-  « 1 / appui » de son porteur ; la démo pioche dans `demo`. Prod :
-  `ordersPerPlayer` 8, `split` 8/8/8.
+  `{ "<emprise>": { "<logique>": n } }`, par panneau de joueur ; l'emprise est
+  celle du composant au catalogue, chaque plaque prend 1 case (voir plus
+  bas) ; le bouton de lancement prend une place « 1 / appui » de son
+  porteur ; la démo pioche dans `demo`. Prod : `ordersPerPlayer` 8, `split`
+  8/8/8.
 - Pour L3/L4 : 29 Fils ne remet pas un fil coupé, un panneau peut donc
   épuiser ses buts avant la prod ; 14 Manivelle est réglée en
   `allowReverse` pour que le nombre de tours soit une valeur absolue.
 
-**À compléter** (décision du 28 nov. 2026, soir, `REGLES.md` § 3 « Grille
+**Grille fixe, livrée le 28 nov. 2026 (soir)** (`REGLES.md` § 3 « Grille
 fixe ») : toutes les étapes se jouent sur une grille de 6 × 5, chaque
 commande sur 1 case, les cases libres en plaques vides ; les nombres de
 commandes par étape ne changent pas (12, 12, 14, 15, 18, 19, 24).
 
 - `etapes.json` : `cols` 6 et `rows` 5 à toutes les étapes ; `singleCell`
-  devient sans objet (à retirer).
-- `composition` : dire si les clés `2v` et `2x2` servent encore à choisir des
-  composants hauts ou 2 × 2 (dessinés sur 1 case, donc plus petits), ou s'il
-  faut tout repasser en `1`. Revoir les tableaux de `REGLES.md` § 3 en
-  conséquence.
-- `CatalogueTest` : les contrôles qui supposent que les plaques remplissent
-  la grille.
+  retiré.
+- `composition` (décision de l'équipe) : les clés `1`, `2v` et `2x2` restent
+  et gardent leurs chiffres. Elles désignent l'emprise du composant au
+  catalogue et servent à choisir quels composants tirer, pour que toutes les
+  équipes aient le même mélange. Tous sont dessinés sur 1 case ; un composant
+  injouable en petit se retire du catalogue, sans toucher au code. Tableaux
+  de `REGLES.md` § 3 revus (colonnes renommées, plaques vides ajoutées).
+- `CatalogueTest` : la grille n'a plus à être remplie ; il vérifie le 6 × 5
+  à chaque étape et au plus 30 commandes par panneau.
+- `contrat/panel.json` passe à `cols` 6 et `rows` 5 (avec l'accord de
+  l'équipe), et la ligne qui le lit dans `ecrans/tests/etat.test.ts` aussi.
 
 ## L2 — Tirage équitable (Java)
 
@@ -277,16 +281,17 @@ catalogue factice en attendant le contenu définitif).
   renvoie `roles` (lettre de la rotation → place `A`, `B` ou `C` du contrat)
   et `stages` : la démo puis les six étapes, chacune avec `announcer` et
   `holder` (des places), `panels` (place → plaques rangées ligne par ligne :
-  entrée du catalogue, `launch`, `col` et `row` de la case en haut à gauche,
-  à partir de 1 comme dans `panel.json`) et `orders` (place lectrice → ses
+  entrée du catalogue, `launch`, `col` et `row` de sa case, à partir de 1
+  comme dans `panel.json`) et `orders` (place lectrice → ses
   ordres dans l'ordre, chacun la liste des places qui exécutent ses
   actions ; le lancement n'y est pas, il suit le dernier ordre).
 - Méthode : exactement `trapPairs` paires pièges entières, puis des
   commandes hors piège jusqu'aux quotas de `composition` ; le bouton de
   lancement (composant et props de `launch`, libellé de `launch.buttons`)
-  prend une place « 1 / appui » du porteur ; places tirées dans la grille,
-  les plus grandes plaques d'abord. Si le hasard mène à une impasse, l'étape
-  est retirée avec la même graine (100 essais, puis une erreur).
+  prend une place « 1 / appui » du porteur ; chaque plaque sur 1 case tirée
+  parmi les `cols` × `rows`. Si le hasard mène à une impasse (paires pièges,
+  quotas), l'étape est retirée avec la même graine (100 essais, puis une
+  erreur).
 - Pour L6 : restent à tirer les identifiants des modules (`m-01`…), les
   valeurs de départ et les buts. En démo, « une action de chaque famille par
   joueur » (`REGLES.md` § 2) se règle au choix des modules visés : le
@@ -294,13 +299,14 @@ catalogue factice en attendant le contenu définitif).
   parcours ne dépend pas de la JVM.
 - Contrôle : `DrawTest` (`mvn test`), 1 000 graines.
 
-**À compléter** (décision du 28 nov. 2026, soir, `REGLES.md` § 3 « Grille
-fixe ») : `Draw` place chaque plaque sur 1 case d'une grille de 6 × 5 à
+**Grille fixe, livrée le 28 nov. 2026 (soir)** (`REGLES.md` § 3 « Grille
+fixe ») : `Draw` place chaque plaque sur 1 case de la grille de 6 × 5 à
 toutes les étapes, au hasard parmi les 30 cases ; les cases restantes ne
-reçoivent rien (l'écran y met des plaques vides). Le message `panel` envoie
-`cols` 6 et `rows` 5 ; l'écran ne lit plus d'emprise. `DrawTest` : plus de
-grille pleine, mais exactement les commandes de `composition`, sans
-chevauchement, dans 6 × 5.
+reçoivent rien (l'écran y met des plaques vides). L'interface de `Draw.of`
+ne change pas ; seuls les tirages d'une même graine diffèrent d'avant.
+`DrawTest`, sur 1 000 graines : exactement les commandes de `composition`,
+1 case chacune, sans chevauchement, dans le 6 × 5 ; plus de grille pleine.
+Pour L6 : le message `panel` envoie `cols` 6 et `rows` 5 (ceux de l'étape).
 
 ## L3 — Logiques des composants : simples (Java)
 
@@ -506,9 +512,8 @@ vrai une fois prêt.
 
 - Grille fixe (décision du 28 nov. 2026, soir) : le panneau affiche la grille
   `cols` × `rows` du message `panel`, chaque plaque sur 1 case, et met une
-  plaque vide dans chaque case libre. Tant que L1 et L2 n'ont pas suivi, le
-  vrai serveur enverrait encore des grilles de 4 × 3 à 6 × 5 : les cases y
-  seraient de taille différente selon l'étape.
+  plaque vide dans chaque case libre. L1 et L2 ont suivi le 28 nov. au soir :
+  `etapes.json` et `Draw` sont en 6 × 5 à toutes les étapes.
 - Le faux serveur suit déjà la grille fixe : la grille de la prod (6 × 5) à
   toutes les étapes, le nombre de commandes de la `composition` de
   `etapes.json`, le bouton de lancement sur 02 `MpChampignon`. Ses

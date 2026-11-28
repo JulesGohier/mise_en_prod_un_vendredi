@@ -32,7 +32,8 @@ public record Draw(long seed, Map<String, String> roles, List<Stage> stages) {
 
     /**
      * Une plaque : son entrée du catalogue (pour le lancement : composant, libellé et props de
-     * {@code launch}) et sa case en haut à gauche, comptée à partir de 1 comme dans panel.json.
+     * {@code launch}) et sa case, comptée à partir de 1 comme dans panel.json. Toute plaque prend
+     * 1 case, quelle que soit l'emprise de son composant (REGLES.md § 3, grille fixe).
      */
     public record Plate(JsonObject entry, boolean launch, int col, int row) {}
 
@@ -73,7 +74,7 @@ public record Draw(long seed, Map<String, String> roles, List<Stage> stages) {
             announcer = roles.get(s.getJsonObject("launch").getString("announcer"));
             holder = roles.get(s.getJsonObject("launch").getString("holder"));
         }
-        // le hasard peut mener à une impasse (plus de place pour une plaque haute) : on retente, toujours avec la graine
+        // le hasard peut mener à une impasse (paires pièges ou quotas) : on retente, toujours avec la graine
         for (int i = 0; i < ATTEMPTS; i++) {
             Map<String, List<Plate>> panels = panels(cat, s, holder, previous, rng);
             if (panels != null) return new Stage(s.getString("id"), announcer, holder, panels, orders(s, announcer, holder, panels));
@@ -137,37 +138,22 @@ public record Draw(long seed, Map<String, String> roles, List<Stage> stages) {
                 mine.addAll(taken);
                 taken.clear();
             });
-            List<Plate> placed = place(comps, s, mine, launch, rng);
-            if (placed == null) return null;
-            panels.put(seat, placed);
+            panels.put(seat, place(s, mine, launch, rng));
         }
         return sorted(panels);
     }
 
-    /** Places tirées dans la grille, les plus grandes plaques d'abord ; null si l'une ne tient plus. */
-    private static List<Plate> place(JsonObject comps, JsonObject s, List<JsonObject> entries, JsonObject launch, Random rng) {
+    /** Chaque plaque sur 1 case tirée parmi les cols × rows ; les cases restantes ne reçoivent rien. */
+    private static List<Plate> place(JsonObject s, List<JsonObject> entries, JsonObject launch, Random rng) {
         int cols = s.getInt("cols");
-        int rows = s.getInt("rows");
-        boolean singleCell = s.getBoolean("singleCell", false);
-        boolean[][] used = new boolean[rows][cols];
-        List<JsonObject> bySize = new ArrayList<>(entries);
-        bySize.sort(Comparator.comparingInt(e -> -cells(singleCell ? "1" : footprint(comps, e))));
+        List<Integer> cells = new ArrayList<>();
+        for (int i = 0; i < cols * s.getInt("rows"); i++) cells.add(i);
+        if (entries.size() > cells.size())
+            throw new IllegalStateException("étape " + s.getString("id") + " : " + entries.size() + " commandes pour " + cells.size() + " cases");
+        Collections.shuffle(cells, rng);
         List<Plate> plates = new ArrayList<>();
-        for (JsonObject e : bySize) {
-            String fp = singleCell ? "1" : footprint(comps, e);
-            int w = fp.equals("2x2") ? 2 : 1;
-            int h = fp.equals("1") ? 1 : 2;
-            List<int[]> free = new ArrayList<>();
-            for (int r = 0; r + h <= rows; r++)
-                for (int c = 0; c + w <= cols; c++)
-                    if (!used[r][c] && !used[r + h - 1][c] && !used[r][c + w - 1] && !used[r + h - 1][c + w - 1])
-                        free.add(new int[] {c, r});
-            if (free.isEmpty()) return null;
-            int[] at = free.get(rng.nextInt(free.size()));
-            for (int r = at[1]; r < at[1] + h; r++)
-                for (int c = at[0]; c < at[0] + w; c++) used[r][c] = true;
-            plates.add(new Plate(e, e == launch, at[0] + 1, at[1] + 1));
-        }
+        for (int i = 0; i < entries.size(); i++)
+            plates.add(new Plate(entries.get(i), entries.get(i) == launch, cells.get(i) % cols + 1, cells.get(i) / cols + 1));
         plates.sort(Comparator.comparingInt(Plate::row).thenComparingInt(Plate::col));
         return List.copyOf(plates);
     }
@@ -210,20 +196,12 @@ public record Draw(long seed, Map<String, String> roles, List<Stage> stages) {
         return Collections.unmodifiableSortedMap(new TreeMap<>(m));
     }
 
-    private static String footprint(JsonObject comps, JsonObject e) {
-        return comps.getJsonObject(e.getString("component")).getString("footprint");
-    }
-
-    /** Seau de la composition : "1/appui", "2v/choix"… */
+    /**
+     * Seau de la composition : "1/appui", "2v/choix"… L'emprise du catalogue ne dit plus la place prise,
+     * seulement quels composants tirer : toutes les équipes ont le même mélange (lot L1).
+     */
     private static String bucket(JsonObject comps, JsonObject e) {
-        return footprint(comps, e) + "/" + comps.getJsonObject(e.getString("component")).getString("logic");
-    }
-
-    private static int cells(String footprint) {
-        return switch (footprint) {
-            case "2v" -> 2;
-            case "2x2" -> 4;
-            default -> 1;
-        };
+        JsonObject c = comps.getJsonObject(e.getString("component"));
+        return c.getString("footprint") + "/" + c.getString("logic");
     }
 }

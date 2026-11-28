@@ -58,22 +58,18 @@ class DrawTest {
         assertEquals(d.roles().get(roles.get(1)), st.holder(), where + " : porteur");
     }
 
-    /** Quotas par emprise, grille sans chevauchement, bouton chez le porteur, paires pièges groupées. */
+    /** Quotas par emprise, 1 case par plaque dans le 6 × 5 sans chevauchement, bouton chez le porteur, paires pièges groupées. */
     Set<String> panneaux(JsonObject s, Draw.Stage st, String where) {
         Map<String, Integer> quota = new HashMap<>();
         s.getJsonObject("composition").forEach((fp, logics) -> logics.asJsonObject().forEach((logic, n) -> {
             if (((JsonNumber) n).intValue() > 0) quota.put(fp + "/" + logic, ((JsonNumber) n).intValue());
         }));
-        int cols = s.getInt("cols");
-        int rows = s.getInt("rows");
-        boolean singleCell = s.getBoolean("singleCell", false);
         List<String> labels = new ArrayList<>();
         Map<String, Integer> traps = new HashMap<>();
         int launches = 0;
         for (String seat : SEATS) {
             Map<String, Integer> lu = new HashMap<>();
-            boolean[][] used = new boolean[rows][cols];
-            int filled = 0;
+            boolean[][] used = new boolean[5][6];
             for (Draw.Plate p : st.panels().get(seat)) {
                 JsonObject comp = COMPS.getJsonObject(p.entry().getString("component"));
                 lu.merge(comp.getString("footprint") + "/" + comp.getString("logic"), 1, Integer::sum);
@@ -84,19 +80,12 @@ class DrawTest {
                     assertEquals(st.holder(), seat, where + " : bouton hors du porteur");
                     assertEquals(CAT.getJsonObject("launch").getJsonObject("buttons").getString(st.id()), p.entry().getString("label"), where);
                 }
-                String fp = singleCell ? "1" : comp.getString("footprint");
-                int w = fp.equals("2x2") ? 2 : 1;
-                int h = fp.equals("1") ? 1 : 2;
-                for (int r = p.row() - 1; r < p.row() - 1 + h; r++)
-                    for (int c = p.col() - 1; c < p.col() - 1 + w; c++) {
-                        assertTrue(r >= 0 && r < rows && c >= 0 && c < cols, where + " : hors grille, " + p);
-                        assertTrue(!used[r][c], where + " : chevauchement, " + p);
-                        used[r][c] = true;
-                        filled++;
-                    }
+                // grille fixe (REGLES.md § 3) : 1 case par plaque, quelle que soit l'emprise ; les autres restent vides
+                assertTrue(p.row() >= 1 && p.row() <= 5 && p.col() >= 1 && p.col() <= 6, where + " : hors du 6 × 5, " + p);
+                assertTrue(!used[p.row() - 1][p.col() - 1], where + " : chevauchement, " + p);
+                used[p.row() - 1][p.col() - 1] = true;
             }
             assertEquals(quota, lu, where + ", panneau " + seat);
-            assertEquals(cols * rows, filled, where + ", panneau " + seat + " : grille pas remplie");
         }
         assertEquals(1, launches, where);
         Set<String> unique = new HashSet<>(labels);

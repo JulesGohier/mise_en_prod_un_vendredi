@@ -141,6 +141,19 @@
   commune `LogiqueTest` accepte un but atteint en plusieurs actions (relier,
   collecteurs). Détail dans `SPEC_LOTS.md`, lot L4.
 
+### Lots L1 et L2 livrés : grille fixe de 6 × 5 (28 nov. 2026, soir)
+
+- Décision de l'équipe : les clés `1`, `2v` et `2x2` de `composition`
+  restent, avec les mêmes chiffres. Elles disent quels composants tirer
+  (emprise au catalogue), et tous prennent 1 case. Tableaux de `REGLES.md`
+  § 3 revus ; `SPEC_COMPOSANTS.md` § Tailles précisé.
+- `etapes.json` : 6 × 5 à toutes les étapes, `singleCell` retiré. `Draw`
+  place chaque plaque sur 1 case tirée parmi les 30 ; l'interface de
+  `Draw.of` ne change pas. `CatalogueTest` et `DrawTest` ne demandent plus
+  une grille pleine.
+- Contrat : `contrat/panel.json` passe de 4 × 3 à 6 × 5 (accord de
+  l'équipe), avec la ligne de `ecrans/tests/etat.test.ts` qui le lit.
+
 ### À faire ensuite (voir `SPEC_LOTS.md`)
 
 Vague 1 : L1 à L5, en parallèle.
