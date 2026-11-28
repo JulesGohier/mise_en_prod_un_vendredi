@@ -73,6 +73,15 @@
 - `contrat/panel.json` : le bouton de lancement de l'exemple passe de
   `MpPoussoir` à `MpChampignon`, pour suivre la décision.
 
+### Lot L2 livré (28 nov. 2026)
+
+- Décisions validées par l'équipe : scénario des ordres en tourniquet
+  (`REGLES.md` § 4, avec son tableau) ; le serveur tire avec la graine quelle
+  place tient chaque lettre de la rotation du lancement (`REGLES.md` § 2).
+- Ajoutés : `miseenprod.engine.Draw` (rôles, panneaux, places des plaques,
+  scénario des ordres) et son test `DrawTest` sur 1 000 graines. Interface
+  dans `SPEC_LOTS.md`, lot L2.
+
 ### À faire ensuite (voir `SPEC_LOTS.md`)
 
 Vague 1 : L1 à L5, en parallèle.

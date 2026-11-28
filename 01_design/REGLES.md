@@ -59,7 +59,7 @@ La démo vise 3 min au maximum. L'arbitre peut la raccourcir en passant au lance
 - **Lancé trop tôt :** un appui avant cet ordre affiche « Pipeline cassé » et coûte 10 s. L'étape continue.
 - **Lancé trop tard :** après 15 s, l'équipe prend 10 s de pénalité et l'ordre recommence.
 
-Les places A, B et C sont tirées au sort à chaque partie. Sur les six étapes, chacun possède le bouton deux fois et annonce le lancement deux fois. Chaque duo annonceur et porteur apparaît une seule fois.
+Les places A, B et C sont tirées au sort à chaque partie : le serveur tire, avec la graine, quelle place tient chaque lettre du tableau (décidé le 28 nov. 2026). Sur les six étapes, chacun possède le bouton deux fois et annonce le lancement deux fois. Chaque duo annonceur et porteur apparaît une seule fois.
 
 | Étape | Annonce le lancement | A le bouton |
 | --- | --- | --- |
@@ -184,6 +184,17 @@ Chaque joueur reçoit exactement la même répartition. Voici les actions lues p
 | **Total** | **15** | **16** | **16** | **47** |
 
 Les 24 de la prod comprennent le bouton « Livrer le site » pour le joueur qui l'annonce. Les cinq autres lancements s'ajoutent à ce tableau.
+
+**Scénario des ordres** (décidé le 28 nov. 2026), le même pour toutes les équipes. Les actions d'un lecteur sont distribuées en tourniquet (soi, 1er coéquipier, 2e coéquipier, soi…, en sautant celui qui n'en a plus), puis coupées en ordres dans cet ordre. Le 1er coéquipier est la place suivante : A → B → C → A. En prod, le dernier ordre de l'annonceur perd son action chez le porteur du bouton : cette action est « Livrer le site », lue après tous les ordres.
+
+| Étape | Ordres d'un lecteur, dans l'ordre |
+| --- | --- |
+| Démo, cahier des charges | [soi] [1er] [2e] |
+| Développement | [1er] [2e] [1er] [2e] |
+| Build | [soi, 1er] [2e, soi] |
+| Tests | [soi, 1er] [2e, soi] [1er, 2e] |
+| Préprod | [soi, 1er, 2e] × 2 |
+| Prod | [soi, 1er, 2e] × 8 |
 
 En développement, tout passe par la parole. Dans les autres étapes arrive le « ah non, c'est moi qui l'ai ! ». En prod, un même ordre vise toujours au moins deux joueurs différents.
 

@@ -79,7 +79,7 @@ dans un second temps, une fois la V1 validée par une partie complète à trois
 | —     | —   | Composants Vue (bibliothèque `mise-en-prod-ui`) | **livré (prototype)** | revue par l'équipe, tests sur les 29 composants restants — voir `SPEC_COMPOSANTS.md` |
 | 0     | L0  | Socle et contrats                               | **livré**             | —                                                                                    |
 | 1     | L1  | Catalogue des commandes                         | **livré**             | textes relus par l'équipe                                                            |
-| 1     | L2  | Tirage équitable (Java)                         | prêt à coder          | lire le catalogue et la nouvelle clé `composition` (format dans L1)                  |
+| 1     | L2  | Tirage équitable (Java)                         | **livré**             | —                                                                                    |
 | 1     | L3  | Logiques des composants — simples               | prêt à coder          | —                                                                                    |
 | 1     | L4  | Logiques des composants — composées             | prêt à coder          | —                                                                                    |
 | 1     | L5  | Écran joueur (Nuxt)                             | prêt à coder          | —                                                                                    |
@@ -253,7 +253,32 @@ annonceur/porteur du bouton suit le tableau de `REGLES.md` § 2.
 **Dépend de** : L0 (contrats), le format de L1 (peut démarrer contre un
 catalogue factice en attendant le contenu définitif).
 
-**À décider** : voir le point ⚠ en tête de ce fichier.
+**Livré le 28 nov. 2026** :
+
+- Décisions validées par l'équipe : scénario des ordres en tourniquet
+  (`REGLES.md` § 4, avec son tableau) ; le serveur tire avec la graine quelle
+  place tient chaque lettre de la rotation du lancement (`REGLES.md` § 2).
+- `miseenprod.engine.Draw.of(catalogue, etapes, graine)` reçoit les
+  `JsonObject` déjà lus de `config/` ; pur, `java.util.Random` à graine. Il
+  renvoie `roles` (lettre de la rotation → place `A`, `B` ou `C` du contrat)
+  et `stages` : la démo puis les six étapes, chacune avec `announcer` et
+  `holder` (des places), `panels` (place → plaques rangées ligne par ligne :
+  entrée du catalogue, `launch`, `col` et `row` de la case en haut à gauche,
+  à partir de 1 comme dans `panel.json`) et `orders` (place lectrice → ses
+  ordres dans l'ordre, chacun la liste des places qui exécutent ses
+  actions ; le lancement n'y est pas, il suit le dernier ordre).
+- Méthode : exactement `trapPairs` paires pièges entières, puis des
+  commandes hors piège jusqu'aux quotas de `composition` ; le bouton de
+  lancement (composant et props de `launch`, libellé de `launch.buttons`)
+  prend une place « 1 / appui » du porteur ; places tirées dans la grille,
+  les plus grandes plaques d'abord. Si le hasard mène à une impasse, l'étape
+  est retirée avec la même graine (100 essais, puis une erreur).
+- Pour L6 : restent à tirer les identifiants des modules (`m-01`…), les
+  valeurs de départ et les buts. En démo, « une action de chaque famille par
+  joueur » (`REGLES.md` § 2) se règle au choix des modules visés : le
+  scénario ne le garantit pas seul. Les maps sont rangées par place, leur
+  parcours ne dépend pas de la JVM.
+- Contrôle : `DrawTest` (`mvn test`), 1 000 graines.
 
 ## L3 — Logiques des composants : simples (Java)
 
