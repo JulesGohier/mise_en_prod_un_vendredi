@@ -15,7 +15,7 @@ class BasculeTest extends LogiqueTest<Bascule.Config, Boolean, Boolean, Boolean>
 
     @Override ComponentLogic<Bascule.Config, Boolean, Boolean, Boolean> logique() { return logique; }
 
-    @Override JsonObject gagnant(Bascule.Config c, Boolean v, Boolean but) { return p(c.cle(), but); }
+    @Override List<JsonObject> gagnant(Bascule.Config c, Boolean v, Boolean but) { return List.of(p(c.cle(), but)); }
 
     @Override List<JsonObject> invalides(Bascule.Config c) {
         return List.of(p(c.cle(), "true"), p(c.cle(), 1), p(c.cle().equals("on") ? "checked" : "on", true));

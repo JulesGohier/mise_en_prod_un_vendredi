@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import jakarta.json.Json;
+import jakarta.json.JsonArray;
 import jakarta.json.JsonObject;
 import jakarta.json.JsonReader;
 import jakarta.json.JsonValue;
@@ -13,6 +14,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,8 +37,11 @@ abstract class LogiqueTest<C, V, I, G> {
 
     abstract ComponentLogic<C, V, I, G> logique();
 
-    /** Payload de l'action que le composant Vue émet en atteignant le but depuis la valeur. */
-    abstract JsonObject gagnant(C config, V valeur, G but);
+    /**
+     * Payloads des actions que le composant Vue émet pour atteindre le but depuis la valeur : un seul le plus souvent,
+     * plusieurs quand le but se fait pas à pas (relier, collecteurs) ; chacun sauf le dernier donne EN_COURS.
+     */
+    abstract List<JsonObject> gagnant(C config, V valeur, G but);
 
     /** Payloads à refuser pour cette commande, en plus de {@code {}}. */
     abstract List<JsonObject> invalides(C config);
@@ -44,6 +49,11 @@ abstract class LogiqueTest<C, V, I, G> {
     /** Faux si la valeur ne garde pas le but une fois atteint (geste à refaire : bouton, joystick). */
     boolean garde(C config) {
         return true;
+    }
+
+    /** Ordres de suite sur le même module, depuis la valeur de départ (1 si un but atteint épuise le module). */
+    int ordresDeSuite(C config) {
+        return 2;
     }
 
     /** Les commandes du catalogue qui portent cette logique, lues par {@code config()}. */
@@ -72,15 +82,18 @@ abstract class LogiqueTest<C, V, I, G> {
         for (C c : configs()) for (int s = 0; s < GRAINES; s++) {
             Random rng = new Random(s);
             V v = logique().initialValue(c, rng);
-            for (int k = 0; k < 2; k++) { // deux ordres de suite sur le même module
+            for (int k = 0; k < ordresDeSuite(c); k++) {
                 G but = logique().randomGoal(c, v, rng);
                 String ou = c + ", graine " + s + ", but " + but + ", valeur " + v;
                 assertFalse(logique().isSatisfied(c, v, but), "but déjà atteint : " + ou);
-                JsonObject p = gagnant(c, v, but);
-                I i = logique().parseInput(c, p).orElseThrow(() -> new AssertionError(p + " refusé : " + ou));
-                assertTrue(logique().hasEffect(c, v, i), "sans effet : " + ou);
-                assertEquals(Verdict.ATTEINT, logique().judge(c, but, v, i), ou);
-                v = logique().apply(c, v, i);
+                List<JsonObject> ps = gagnant(c, v, but);
+                for (int j = 0; j < ps.size(); j++) {
+                    JsonObject p = ps.get(j);
+                    I i = logique().parseInput(c, p).orElseThrow(() -> new AssertionError(p + " refusé : " + ou));
+                    assertTrue(logique().hasEffect(c, v, i), p + " sans effet : " + ou);
+                    assertEquals(j == ps.size() - 1 ? Verdict.ATTEINT : Verdict.EN_COURS, logique().judge(c, but, v, i), p + " : " + ou);
+                    v = logique().apply(c, v, i);
+                }
                 assertEquals(garde(c), logique().isSatisfied(c, v, but), "valeur après le but : " + ou);
                 assertNotNull(logique().valueJson(c, v), ou);
             }
@@ -110,6 +123,11 @@ abstract class LogiqueTest<C, V, I, G> {
         Map<String, Object> m = new LinkedHashMap<>();
         for (int i = 0; i < cleValeur.length; i += 2) m.put((String) cleValeur[i], cleValeur[i + 1]);
         return Json.createObjectBuilder(m).build();
+    }
+
+    /** Tableau JSON : {@code a(0, 3, 6)}, {@code a("triangle", "rond")}. */
+    static JsonArray a(Object... valeurs) {
+        return Json.createArrayBuilder(Arrays.asList(valeurs)).build();
     }
 
     static JsonObject lire(Path f) {

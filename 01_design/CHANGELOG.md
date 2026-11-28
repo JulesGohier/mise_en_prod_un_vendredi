@@ -130,6 +130,17 @@
   catalogue), et la série de tests commune `LogiqueTest`, que L4 réutilise.
   Interface et conventions dans `SPEC_LOTS.md`, lot L3.
 
+### Lot L4 livré (28 nov. 2026)
+
+- Décisions de l'équipe, écrites dans `SPEC_COMPOSANTS.md` § Validation :
+  aiguille hors de la zone et badge hors de la fourchette ne font rien ;
+  mixage, tous les curseurs changent ; matrice, 2 ou 3 cases, départ éteint ;
+  fils à relier gardés reliés une fois le but atteint.
+- Ajoutés dans `miseenprod.modules` : `Geste.VISER`, `Geste.TIMING`,
+  `Vitesse`, `Relier`, `MultiReglage`, `Sequence`, et leurs tests. La série
+  commune `LogiqueTest` accepte un but atteint en plusieurs actions (relier,
+  collecteurs). Détail dans `SPEC_LOTS.md`, lot L4.
+
 ### À faire ensuite (voir `SPEC_LOTS.md`)
 
 Vague 1 : L1 à L5, en parallèle.

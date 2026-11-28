@@ -16,8 +16,8 @@ class NombreTest extends LogiqueTest<Nombre.Config, Integer, Integer, Integer> {
 
     @Override ComponentLogic<Nombre.Config, Integer, Integer, Integer> logique() { return logique; }
 
-    @Override JsonObject gagnant(Nombre.Config c, Integer v, Integer but) {
-        return c.bits() > 0 ? p("bits", logique.valueJson(c, but), "value", but) : p(c.cle(), but);
+    @Override List<JsonObject> gagnant(Nombre.Config c, Integer v, Integer but) {
+        return List.of(c.bits() > 0 ? p("bits", logique.valueJson(c, but), "value", but) : p(c.cle(), but));
     }
 
     @Override List<JsonObject> invalides(Nombre.Config c) {

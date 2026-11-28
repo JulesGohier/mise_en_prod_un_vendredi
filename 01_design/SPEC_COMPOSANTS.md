@@ -135,16 +135,16 @@ Le navigateur envoie chaque `action` au serveur par WebSocket ; le serveur la co
 | bascule | 06, 07, 09, 10 | la position demandée (`on`, `checked`, `unlocked`) |
 | nombre | 08, 12, 14, 15, 18, 19, 24 | la valeur demandée (cran, tours, %, bits…) ; une autre valeur est un cran sur le chemin (touches ±, flèches, bits un par un) : ni coche ni erreur |
 | choix | 13, 25, 28, 29, 30, 31 | l'option, le port, le fil, la disquette ou la direction demandés ; un autre port, fil, disquette, diode ou direction est une erreur ; une autre position du sélecteur (13, qui passe par les crans d'à côté), le câble débranché (28, étape obligée pour changer de port) ou le lecteur vidé (30) : ni coche ni erreur |
-| multi-réglage | 20, 27 | toutes les valeurs ou toutes les cases demandées |
-| séquence | 16, 17, 21, 22, 26, 32, 35 | le code, le numéro, la commande, la suite ou le tracé exacts |
-| timing | 23 | `hit: true` (aiguille arrêtée dans la zone) |
-| vitesse | 33, 36 | le bon badge et `ms` dans la fourchette ; la zone tenue assez longtemps |
-| relier | 34 | chaque essai (`correct`), puis `complete` |
+| multi-réglage | 20, 27 | toutes les valeurs ou toutes les cases demandées ; un réglage en chemin : ni coche ni erreur. Mixage : chaque curseur reçoit un niveau différent de l'actuel. Matrice : 2 ou 3 cases à allumer, toutes éteintes au départ |
+| séquence | 16, 17, 21, 22, 26, 32, 35 | le code, le numéro, la commande, la suite ou le tracé exacts ; un autre est une erreur, ✓ sans rien saisi ou sans changer les molettes ne fait rien. Collecteurs (35) : chaque bon appui, ni coche ni erreur ; un mauvais est une erreur et remet à 1 |
+| timing | 23 | `hit: true` (aiguille arrêtée dans la zone) ; arrêtée hors de la zone (`hit: false`) : rien |
+| vitesse | 33, 36 | le bon badge et `ms` dans la fourchette ; la zone tenue assez longtemps. Badge passé hors de la fourchette : pas lu, rien |
+| relier | 34 | chaque essai (`correct`), puis `complete` ; un mauvais essai est une erreur. Les fils restent reliés une fois le but atteint |
 | viser | 11 | point recentré (`locked`) |
 | affichage | 37, 38 | rien à vérifier : le serveur envoie le message et la consigne |
 
 - **Voyant** : `status: 'ok'` dès qu'une action est validée, gardé jusqu'au panneau suivant ; `'ko'` pendant 3 s après une erreur, puis `'ok'` si le module était déjà validé, `null` sinon (décision du 28 nov. 2026, qui remplace « 3 s puis `null` »). Les règles d'exemple de la page de démonstration (`playground/rules.ts`) montrent un jugement possible pour chaque composant.
-- **Ni coche ni erreur** (décisions du 28 nov. 2026, lot L3) : maintien lâché avant la fin, valeur intermédiaire d'un nombre, autre position du sélecteur, câble débranché, lecteur vidé, quand un ordre vise ce module. Le temps perdu suffit comme pénalité ; sans ordre sur le module, c'est le moteur qui décide (« Action demandée par aucun ordre », `REGLES.md` § 4).
+- **Ni coche ni erreur** (décisions du 28 nov. 2026, lots L3 et L4) : maintien lâché avant la fin, aiguille arrêtée hors de la zone, badge passé trop vite ou trop lent, valeur intermédiaire d'un nombre ou d'un multi-réglage, autre position du sélecteur, câble débranché, lecteur vidé, bon appui d'un collecteur ou bon fil relié avant le dernier, quand un ordre vise ce module. Le temps perdu suffit comme pénalité ; sans ordre sur le module, c'est le moteur qui décide (« Action demandée par aucun ordre », `REGLES.md` § 4).
 - **Pénalités** : une `action` qui ne correspond à aucun ordre (mauvais badge, mauvais fil, mauvais port…) est une erreur ; c'est le serveur qui ajoute le temps.
 
 ## Catalogue des 38 composants

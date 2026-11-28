@@ -8,7 +8,7 @@ import java.util.function.Function;
 import java.util.random.RandomGenerator;
 
 /**
- * Logiques à un seul but, sans valeur à régler : appui (01-03), maintien (04), rafale (05).
+ * Logiques à un seul but, sans valeur à régler : appui (01-03), maintien (04), rafale (05), viser (11), timing (23).
  * Le but est toujours d'aller au bout du geste ; l'entrée dit s'il est allé au bout.
  */
 public final class Geste implements ComponentLogic<Commande, Void, Boolean, Boolean> {
@@ -22,11 +22,16 @@ public final class Geste implements ComponentLogic<Commande, Void, Boolean, Bool
             "MpSousCapot", p -> vrai(p, "pressed")));
 
     /** {@code { completed: true }} ; lâché avant la fin, {@code { completed: false, progress }} ne fait rien. */
-    public static final Geste MAINTIEN = new Geste("maintien", Map.of(
-            "MpMaintien", p -> JsonValue.FALSE.equals(p.get("completed")) ? Optional.of(false) : vrai(p, "completed")));
+    public static final Geste MAINTIEN = new Geste("maintien", Map.of("MpMaintien", p -> fin(p, "completed")));
 
     /** {@code { full: true }} quand la jauge est pleine. */
     public static final Geste RAFALE = new Geste("rafale", Map.of("MpPompe", p -> vrai(p, "full")));
+
+    /** {@code { locked: true }} à chaque recentrage du point. */
+    public static final Geste VISER = new Geste("viser", Map.of("MpRadar", p -> vrai(p, "locked")));
+
+    /** {@code { hit, angle }} ; arrêtée hors de la zone, {@code hit: false} ne fait rien. */
+    public static final Geste TIMING = new Geste("timing", Map.of("MpAiguille", p -> fin(p, "hit")));
 
     private final String logic;
     /** Par composant : vrai si le payload finit le geste, faux s'il l'abandonne, vide s'il est invalide. */
@@ -39,6 +44,11 @@ public final class Geste implements ComponentLogic<Commande, Void, Boolean, Bool
 
     private static Optional<Boolean> vrai(JsonObject p, String cle) {
         return JsonValue.TRUE.equals(p.get(cle)) ? FINI : Optional.empty();
+    }
+
+    /** {@code true} : fini ; {@code false} : geste raté ou abandonné, sans effet. */
+    private static Optional<Boolean> fin(JsonObject p, String cle) {
+        return JsonValue.FALSE.equals(p.get(cle)) ? Optional.of(false) : vrai(p, cle);
     }
 
     @Override public String logic() { return logic; }

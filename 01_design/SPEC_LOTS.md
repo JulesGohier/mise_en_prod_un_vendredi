@@ -81,7 +81,7 @@ dans un second temps, une fois la V1 validée par une partie complète à trois
 | 1     | L1  | Catalogue des commandes                         | à compléter           | grille fixe de 6 × 5 (28 nov., soir) — voir « À compléter » dans L1 ; textes relus   |
 | 1     | L2  | Tirage équitable (Java)                         | à compléter           | grille fixe de 6 × 5 (28 nov., soir) — voir « À compléter » dans L2                  |
 | 1     | L3  | Logiques des composants — simples               | **livré**             | — (pour L6 : voir « Livré » dans L3)                                                 |
-| 1     | L4  | Logiques des composants — composées             | prêt à coder          | —                                                                                    |
+| 1     | L4  | Logiques des composants — composées             | **livré**             | — (pour L6 : voir « Livré » dans L3 et L4)                                           |
 | 1     | L5  | Écran joueur (Nuxt)                             | **livré**             | branchement au vrai serveur (L7), polices embarquées (L9) — voir « Livré » dans L5   |
 | 2     | L6  | Moteur de partie (Java)                         | prêt à coder          | —                                                                                    |
 | 2     | L7  | Serveur (Jakarta EE 11 / WebSocket)             | prêt à coder          | —                                                                                    |
@@ -356,10 +356,12 @@ de la valeur, but atteignable, entrée invalide refusée, phrase non vide —
   catalogue de la logique, 200 graines) : but différent de la valeur, but
   atteignable (payload du composant Vue → `ATTEINT`), entrée invalide
   refusée, phrase non vide et sans `{`. Une classe par logique (`AppuiTest`…
-  `ChoixTest`) l'hérite et ajoute les cas de § Validation. Pour L4 : hériter
-  de `LogiqueTest<C, V, I, G>`, donner `logique()`, `gagnant()` (le payload
-  qui atteint le but), `invalides()`, et `garde()` à faux si la valeur ne
-  garde pas le but une fois atteint.
+  `ChoixTest`) l'hérite et ajoute les cas de § Validation. Pour une nouvelle
+  logique : hériter de `LogiqueTest<C, V, I, G>`, donner `logique()`,
+  `gagnant()` (les payloads qui atteignent le but, chacun `EN_COURS` sauf le
+  dernier), `invalides()`, `garde()` à faux si la valeur ne garde pas le but
+  une fois atteint, et `ordresDeSuite()` à 1 si un but atteint épuise le
+  module.
 
 ## L4 — Logiques des composants : composées (Java)
 
@@ -370,6 +372,44 @@ relier (34), viser (11).
 **Fini quand** : même critère que L3, pour ces six logiques.
 
 **Dépend de** : L0 (le contrat étendu). Peut avancer en parallèle de L3.
+
+**Livré le 28 nov. 2026** (dans `02_code/backend/src/main/java/miseenprod/modules/`) :
+
+- Décisions de l'équipe, écrites dans `SPEC_COMPOSANTS.md` § Validation :
+  aiguille arrêtée hors de la zone et badge passé hors de la fourchette ne
+  font rien ; un réglage en chemin d'un multi-réglage, un bon appui d'un
+  collecteur et un bon fil relié avant le dernier donnent `EN_COURS` ; un
+  mauvais badge, un mauvais fil, un mauvais appui ou une saisie fausse
+  donnent `RATE`. Mixage : chaque curseur change de niveau à chaque but.
+  Matrice : 2 ou 3 cases à allumer, toute éteinte au départ. Les fils à relier
+  restent reliés une fois le but atteint.
+- Six logiques : `Geste.VISER` et `Geste.TIMING` (même classe que l'appui),
+  `new Vitesse()`, `new Relier()`, `new MultiReglage()`, `new Sequence()`.
+  Avec L3, les 36 mécanismes ont leur logique ; 37 et 38 (affichage) n'en ont
+  pas besoin.
+- Valeurs (`valueJson`) : `null` pour 11, 23, 33 et 36 ; la borne de chaque
+  fil (34, −1 = libre) ; les niveaux (20) ; un booléen par case (27) ; le code
+  des molettes (16) ; le prochain nombre attendu (35) ; `null` pour les autres
+  séquences, que le composant vide après l'envoi. `Sequence` garde entrée,
+  but et valeur en JSON, dans la forme du payload (`"427"`,
+  `["triangle","rond"]`, `[0,3,6]`).
+- Choix faits sans règle écrite (à revoir si besoin) : le serveur refait
+  lui-même `correct` (34, 35) ; ✓ sans rien saisi, ou molettes envoyées sans
+  changement (CL-05), ne fait rien ; le tracé (32) doit être exact, sens
+  compris (un L à l'envers est un autre tracé) ; seules les molettes gardent
+  leur code et sont `isSatisfied` (validées toutes seules en prod). Le serveur
+  n'envoie pas de `message` au badge : le composant affiche lui-même « Trop
+  vite » ou « Trop lent ». Les bornes des fils à relier suivent `rightOrder`
+  (par défaut celui du composant, le même à chaque partie : `props()` ne
+  reçoit pas la graine) ; `allowWrong` est refusé par `config()`. La longueur
+  maximale du terminal (`maxLength`) n'est pas vérifiée.
+- Pour L6 : `randomGoal` de 34 lève `IllegalStateException` une fois tout
+  relié, comme 29 quand tous les fils sont coupés : ne pas y créer d'ordre.
+  Relier (34) et collecteurs (35) atteignent le but en plusieurs actions :
+  `EN_COURS` jusqu'à la dernière.
+- Contrôle : `mvn test` (75 tests). La série commune de L3 sert telle quelle ;
+  `gagnant()` y donne désormais une liste de payloads, et `ordresDeSuite()`
+  passe à 1 pour 34.
 
 ## L5 — Écran joueur (Nuxt)
 

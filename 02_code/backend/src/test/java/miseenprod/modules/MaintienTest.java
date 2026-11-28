@@ -12,7 +12,7 @@ class MaintienTest extends LogiqueTest<Commande, Void, Boolean, Boolean> {
 
     @Override ComponentLogic<Commande, Void, Boolean, Boolean> logique() { return Geste.MAINTIEN; }
 
-    @Override JsonObject gagnant(Commande c, Void v, Boolean but) { return p("completed", true); }
+    @Override List<JsonObject> gagnant(Commande c, Void v, Boolean but) { return List.of(p("completed", true)); }
 
     @Override List<JsonObject> invalides(Commande c) {
         return List.of(p("completed", "true"), p("completed", 1), p("progress", 0.5));

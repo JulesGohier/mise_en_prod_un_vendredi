@@ -8,7 +8,7 @@ class RafaleTest extends LogiqueTest<Commande, Void, Boolean, Boolean> {
 
     @Override ComponentLogic<Commande, Void, Boolean, Boolean> logique() { return Geste.RAFALE; }
 
-    @Override JsonObject gagnant(Commande c, Void v, Boolean but) { return p("full", true); }
+    @Override List<JsonObject> gagnant(Commande c, Void v, Boolean but) { return List.of(p("full", true)); }
 
     @Override List<JsonObject> invalides(Commande c) { return List.of(p("full", false), p("full", "oui")); }
 

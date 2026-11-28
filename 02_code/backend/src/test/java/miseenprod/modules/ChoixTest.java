@@ -19,17 +19,17 @@ class ChoixTest extends LogiqueTest<Choix.Config, List<Integer>, Pose, Pose> {
 
     @Override ComponentLogic<Choix.Config, List<Integer>, Pose, Pose> logique() { return logique; }
 
-    @Override JsonObject gagnant(Choix.Config c, List<Integer> v, Pose but) {
+    @Override List<JsonObject> gagnant(Choix.Config c, List<Integer> v, Pose but) {
         List<String> n = c.noms();
         JsonValue apres = logique.valueJson(c, logique.apply(c, v, but));
-        return switch (c.commande().component()) {
+        return List.of(switch (c.commande().component()) {
             case "MpSelecteur" -> p("index", but.option(), "option", n.get(but.option()));
             case "MpCable" -> p("port", but.option(), "label", n.get(but.option()), "value", n.get(but.option()));
             case "MpDisquette" -> p("index", but.option(), "label", n.get(but.option()));
             case "MpFils" -> p("index", but.place(), "name", n.get(but.place()), "cut", apres);
             case "MpDiodes" -> p("index", but.place(), "state", n.get(but.option()), "states", apres);
             default -> p("direction", n.get(but.option()));
-        };
+        });
     }
 
     @Override List<JsonObject> invalides(Choix.Config c) {

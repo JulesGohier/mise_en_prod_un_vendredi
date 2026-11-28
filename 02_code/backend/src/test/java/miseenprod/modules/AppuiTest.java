@@ -12,8 +12,8 @@ class AppuiTest extends LogiqueTest<Commande, Void, Boolean, Boolean> {
 
     @Override ComponentLogic<Commande, Void, Boolean, Boolean> logique() { return Geste.APPUI; }
 
-    @Override JsonObject gagnant(Commande c, Void v, Boolean but) {
-        return c.component().equals("MpChampignon") ? p("hits", 3) : p("pressed", true, "ms", 140);
+    @Override List<JsonObject> gagnant(Commande c, Void v, Boolean but) {
+        return List.of(c.component().equals("MpChampignon") ? p("hits", 3) : p("pressed", true, "ms", 140));
     }
 
     @Override List<JsonObject> invalides(Commande c) {
