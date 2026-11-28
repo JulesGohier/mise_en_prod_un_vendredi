@@ -9,105 +9,238 @@ Un lot passe à **prêt à coder** quand sa section **À décider** est vide.
 **À vérifier à l'essai** contient ce qui se jouera et s'ajustera ensuite
 (durées, équilibre) : un lot avec des choses à vérifier reste prêt à coder.
 
+**Révision du 28 nov. 2026 (soir)** : la première version de ce fichier ne
+distinguait pas assez les lots. Elle avait un « composant panneau » qui ne
+couvrait que la grille (pas tout l'écran joueur), des « logiques des
+composants » (contrat d'une plaque isolée) confondues avec un vrai « moteur
+de partie » (étapes, ordres, pénalités, score), et aucun lot « socle » ni
+« serveur » explicite. Corrigé ci-dessous : 13 lots, en 4 vagues.
+
+---
+
+## ⚠ Point à vérifier avant le lot 2 (Tirage)
+
+Le tableau de composition des panneaux de `REGLES.md` § 3 (colonnes
+Appuyer/Basculer/Choisir, ex. « 10/10/10 » en prod) a été écrit pour
+l'ancien système à 3 logiques, où **chaque commande prenait 1 case**. Les
+38 composants actuels ont des emprises différentes (1 case, 2 en hauteur,
+2 × 2 — table de `SPEC_COMPOSANTS.md` § Tailles) : un panneau de 6 × 5
+(30 cases) ne peut donc plus forcément recevoir 30 commandes individuelles
+si certaines en prennent 2 ou 4. **Il faut recalculer, pour chaque étape,
+une composition par emprise (pas seulement par logique) qui tienne dans la
+grille.** Je peux faire ce calcul dès que je commence le lot 1 (catalogue) :
+à dire si tu veux que je m'en charge avec le reste du catalogue, ou que
+l'équipe le fasse.
+
+---
+
+## Les quatre vagues
+
+```
+VAGUE 0  (1 lot)        L0  socle et contrats
+                          │
+                          ├──────────────┬──────────────┬──────────────┐
+VAGUE 1  (4 lots)         L1             L2             L3 + L4         L5
+                          catalogue      tirage         logiques des    écran
+                          des            équitable      composants      joueur
+                          commandes      (Java)         (Java)          (Nuxt)
+                          │              │              │               │
+                          └──────┬───────┴───────┬──────┘               │
+VAGUE 2  (2 lots)                L6              L7                     │
+                                  moteur de       serveur                │
+                                  partie (Java)   (Jakarta EE)           │
+                                  │               │                     │
+                      ┌───────────┼───────┬───────┴───────┬─────────────┘
+VAGUE 3  (5 lots)     L8          L9      L10             L11
+                      écrans      polices arbitre et      intégration,
+                      37/38       et sons classement      recette
+                      (incidents)                          │
+                                                            L12
+                                                            défis vocaux
+```
+
+Lot 0 bloque tout. Dans la vague 1, L1 à L5 peuvent avancer en même temps
+(cinq agents). L5 (écran joueur) peut démarrer contre un faux serveur, sans
+attendre L7. La vague 2 attend la fin de la vague 1 qui la concerne
+directement (L6 attend L2+L3+L4, L7 attend L0+L6). La vague 3 attend L6/L7
+et, pour L11, tout le reste.
+
 ---
 
 ## État des lots
 
-| Lot | | État | Ce qui manque |
-| --- | --- | --- | --- |
-| L0 | Composants Vue (bibliothèque `mise-en-prod-ui`) | **livré (prototype)** | revue par l'équipe, tests sur les 29 composants restants |
-| L1 | Catalogue des commandes (38 composants) | à compléter | qui écrit les textes, combien par composant, ton de l'humour |
-| L2 | Composant panneau (grille Nuxt) | prêt à coder | — |
-| L3 | Liaison WebSocket (écrans) | prêt à coder | — |
-| L4 | Moteur Java — socle et 6 logiques simples | à compléter | contrat à écrire pour les entrées composées (tableaux, plages) |
-| L5 | Moteur Java — 6 logiques composées (séquence, multi-réglage, relier, viser, vitesse, timing) | à compléter | dépend de L4 |
-| L6 | Écrans 37/38 (contenu des incidents) | à compléter | mapper les 3 incidents de `REGLES.md` § 8 sur des composants précis |
-| L7 | Polices et sons embarqués | prêt à coder | sons : aucun prévu pour l'instant (voir « décisions ouvertes » de `SPEC_COMPOSANTS.md`) |
-| L8 | Arbitre et classement | prêt à coder | reprend `REGLES.md` § 9, à confirmer que rien n'y dépend du catalogue |
-| L9 | Intégration, recette, répétition générale | à compléter | dépend de tous les lots au-dessus |
-| L10 | Défis vocaux (priorité 2) | à compléter | dépend du test micros de `REGLES.md` § 8, non fait |
+| Vague | Lot |                                                 | État                  | Ce qui manque                                                                        |
+| ----- | --- | ----------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------ |
+| —     | —   | Composants Vue (bibliothèque `mise-en-prod-ui`) | **livré (prototype)** | revue par l'équipe, tests sur les 29 composants restants — voir `SPEC_COMPOSANTS.md` |
+| 0     | L0  | Socle et contrats                               | à compléter           | voir le lot                                                                          |
+| 1     | L1  | Catalogue des commandes                         | à compléter           | voir le point ⚠ ci-dessus ; qui écrit les textes                                     |
+| 1     | L2  | Tirage équitable (Java)                         | à compléter           | voir le point ⚠ ci-dessus                                                            |
+| 1     | L3  | Logiques des composants — simples               | prêt à coder          | —                                                                                    |
+| 1     | L4  | Logiques des composants — composées             | prêt à coder          | —                                                                                    |
+| 1     | L5  | Écran joueur (Nuxt)                             | prêt à coder          | —                                                                                    |
+| 2     | L6  | Moteur de partie (Java)                         | prêt à coder          | —                                                                                    |
+| 2     | L7  | Serveur (Jakarta EE 11 / WebSocket)             | prêt à coder          | —                                                                                    |
+| 3     | L8  | Écrans 37/38 : contenu des incidents            | à compléter           | mapper les 3 incidents sur des composants précis                                     |
+| 3     | L9  | Polices et sons embarqués                       | à vérifier à l'essai  | sons : aucun prévu pour l'instant                                                    |
+| 3     | L10 | Arbitre et classement                           | prêt à coder          | —                                                                                    |
+| 3     | L11 | Intégration, recette, répétition générale       | prêt à coder          | dépend de tous les lots au-dessus                                                    |
+| 3     | L12 | Défis vocaux (priorité 2)                       | à compléter           | test micros non fait (`REGLES.md` § 8)                                               |
 
 ---
 
-## L0 — Composants Vue
+## L0 — Socle et contrats
 
-**Livré** (archive `mise-en-prod-ui.zip`, dans `02_code/frontend/`) :
-les 38 composants, la plaque, la gravure, le voyant, une page de
-démonstration, un test de rendu. Détail complet dans
-`SPEC_COMPOSANTS.md`.
+**Ce qu'il livre** :
 
-**Reste** : tests Firefox/Safari/tactile, et les 29 composants pas encore
-manipulés à la main (seuls 01, 07, 08, 12, 17, 21, 22, 26, 29 l'ont été).
+- Un projet Maven (Jakarta EE 11, Java 21, JUnit) et un projet Nuxt
+  (Vue 3, TypeScript strict, `ssr: false`) qui compilent et démarrent tous
+  les deux, vides.
+- La bibliothèque `mise-en-prod-ui` (déjà livrée, `02_code/frontend/`)
+  intégrée au projet Nuxt comme dépendance ou couche : une page affiche un
+  mécanisme au choix pour prouver le branchement.
+- `contrat/` : un exemple JSON de chaque message de `REGLES.md` § 9 (`join`,
+  `ready`, `input`, `panel`, `order`, `value`, `feedback`, `stage`,
+  `progress`, `result`, `snapshot`, `setup`, `openDemo`, `skipToLaunch`,
+  `restartDemo`, `resume`, `pause`, `abort`, `penalty`, `validate`,
+  `overview`, `ping`/`pong`), plus `action` et `status` du contrat composant
+  (`SPEC_COMPOSANTS.md` § Validation).
+- Les types TypeScript correspondants, côté Nuxt.
+- Le contrat Java des logiques de composant (interface étendue — voir L3),
+  vide ou avec juste sa signature : les lots L3/L4 l'implémentent.
+- Le format de `config/etapes.json` (grilles, quotas par étape, durées —
+  `REGLES.md` § 2 et § 3) : tous les chiffres de réglage y vont, jamais en
+  dur dans le code.
+
+**Fini quand** : les deux projets compilent/démarrent, un test Java et un
+test TypeScript lisent les mêmes exemples de `contrat/` sans erreur, et la
+page de preuve affiche un mécanisme de la bibliothèque dans l'app Nuxt.
+
+**Dépend de** : rien.
 
 ## L1 — Catalogue des commandes
 
-**Ce qu'il livre** : un fichier (`config/catalogue.json` ou équivalent) qui
-donne, pour chacun des 38 composants, une liste de commandes utilisables
-dans le jeu — un libellé, les valeurs ou options possibles, et de quoi
-construire la phrase d'un ordre (« Les gars ! Faut activer le pare-feu ! »).
+**Ce qu'il livre** : un fichier (`config/catalogue.json`) qui donne, pour
+chacun des 38 composants, une liste de commandes utilisables — un libellé,
+les valeurs ou options possibles, et de quoi construire la phrase d'un
+ordre (« Les gars ! Faut activer le pare-feu ! »).
 
 **Pourquoi un nouveau catalogue** : l'ancien (`REGLES.md` § 7, 255
 commandes) a été écrit pour 8 apparences et 3 logiques. Les 38 composants
-actuels couvrent 12 logiques très différentes (certaines prennent une
-simple valeur, d'autres une séquence, un trajet, une paire à relier…) : le
-format d'une entrée doit être repensé par logique, pas seulement copié.
+actuels couvrent 12 logiques très différentes : le format d'une entrée doit
+être repensé par logique, pas seulement copié.
 
-**À décider avant de coder** :
-- Qui écrit les ~250-300 textes (humour de l'équipe, référence au monde du
-  dev comme l'ancien catalogue) : l'équipe, ou une génération assistée
-  suivie d'une relecture ?
+**À décider avant de coder** : voir le point ⚠ en tête de ce fichier
+(composition par emprise). Au-delà :
+
 - Faut-il garder la mécanique des « paires pièges » (`REGLES.md` § 3) ?
 - Un script de contrôle (pas de doublon, longueur des libellés, quotas par
   étape) est-il repris de l'ancien système ou à récrire pour le nouveau ?
 
-## L2 — Composant panneau
+**Dépend de** : rien pour démarrer (contenu), le format exact pour finir
+dépend de L0.
 
-**Ce qu'il livre** : un composant Nuxt qui place les plaques dans la grille
-de l'étape (4×3 à 6×5) selon l'emprise de chaque composant (1 case, 2 en
-hauteur, 2×2 — table dans `SPEC_COMPOSANTS.md` § Tailles), à partir d'une
-liste envoyée par le serveur.
+## L2 — Tirage équitable (Java)
 
-**Fini quand** : la grille 6×5 tient en 1366×768 avec les 38 composants en
-exemple, sans défilement, et la page `/bac-a-sable` de `REGLES.md` § 6 (ou
-son équivalent) affiche chacun à sa vraie taille.
+**Ce qu'il livre** : lecture du catalogue, composition des panneaux par
+étape (quotas, paires pièges), scénario des ordres (répartition par joueur
+de `REGLES.md` § 4), rotation du bouton de lancement (`REGLES.md` § 2),
+tirage reproductible par graine (rejouabilité, `REGLES.md` § 3).
 
-**À décider** : rien — les emprises et la grille sont figées dans
-`SPEC_COMPOSANTS.md` et `REGLES.md` § 3.
+**Fini quand** : 1 000 tirages respectent les quotas par emprise (voir le
+point ⚠), aucun libellé en double dans une étape ni entre deux étapes
+consécutives, chaque paire piège reste groupée, et la rotation
+annonceur/porteur du bouton suit le tableau de `REGLES.md` § 2.
 
-## L3 — Liaison WebSocket
+**Dépend de** : L0 (contrats), le format de L1 (peut démarrer contre un
+catalogue factice en attendant le contenu définitif).
 
-**Ce qu'il livre** : l'envoi de chaque `action` au serveur, l'application de
-`status` et de props reçues (nom, couleurs, messages des écrans), au format
-du contrat de `SPEC_COMPOSANTS.md` § Validation. Le contrat réseau général
-(connexion, battement de cœur, reconnexion, `snapshot`) est déjà dans
-`REGLES.md` § 9 et reste valable.
+**À décider** : voir le point ⚠ en tête de ce fichier.
 
-**Fini quand** : un faux serveur (ou les règles d'exemple de
-`playground/rules.ts`) peut piloter une plaque de bout en bout : action
-envoyée, statut reçu, voyant mis à jour.
+## L3 — Logiques des composants : simples (Java)
 
-## L4 — Moteur Java : socle et logiques simples
+**Ce qu'il livre** : le contrat étendu d'une logique de composant (succède
+à `ModuleDefinition` de `REGLES.md` § 6, à écrire dans L0, pour couvrir des
+entrées composées et pas seulement une valeur scalaire), et une
+implémentation pour les 6 logiques à entrée simple : appui, maintien,
+rafale, bascule, choix, nombre (composants 01-03, 04, 05, 06-07/09-10,
+11-14/18-19/24/28-31).
 
-**Ce qu'il livre** : le contrat des logiques serveur (remplace
-`ModuleDefinition` de `REGLES.md` § 6, à étendre pour couvrir des entrées
-composées, pas seulement une valeur scalaire), et une implémentation pour
-les 6 logiques simples : appui, maintien, rafale, bascule, choix, nombre.
+**Fini quand** : chaque logique passe la même série de tests (but différent
+de la valeur, but atteignable, entrée invalide refusée, phrase non vide —
+`REGLES.md` § 6), et vérifie exactement ce que décrit
+`SPEC_COMPOSANTS.md` § Validation pour ses composants.
 
-**À décider avant de coder** : la forme du contrat pour une entrée qui n'est
-pas une simple valeur (ex. nombre avec plage, maintien avec progression) —
-proposer une extension du contrat de `REGLES.md` § 6 plutôt que table rase,
-et la faire valider.
+**Dépend de** : L0 (le contrat étendu).
 
-## L5 — Moteur Java : logiques composées
+## L4 — Logiques des composants : composées (Java)
 
-**Ce qu'il livre** : les 6 logiques restantes, à entrée composée :
-multi-réglage (20, 27), séquence (16, 17, 21, 22, 26, 32, 35), timing (23),
-vitesse (33, 36), relier (34), viser (11). Chacune vérifie l'exactitude
-indiquée dans `SPEC_COMPOSANTS.md` § Validation.
+**Ce qu'il livre** : les 6 logiques à entrée composée : multi-réglage (20,
+27), séquence (16, 17, 21, 22, 26, 32, 35), timing (23), vitesse (33, 36),
+relier (34), viser (11).
 
-**Dépend de** : L4 (le contrat étendu).
+**Fini quand** : même critère que L3, pour ces six logiques.
 
-## L6 — Écrans 37/38 : contenu des incidents
+**Dépend de** : L0 (le contrat étendu). Peut avancer en parallèle de L3.
+
+## L5 — Écran joueur (Nuxt)
+
+**Ce qu'il livre** : l'écran complet d'un joueur — accueil (prénom, « Prêt »
+— `REGLES.md` § 3 « Déroulé à un poste »), démo (`REGLES.md` § 2 « La
+démo »), bandeau (étape, progression, chrono — `REGLES.md` § 3 « L'écran
+d'un joueur »), affichage de l'ordre en cours avec son compte à rebours,
+composant panneau (grille qui place les plaques selon leur emprise, à
+partir de la liste envoyée par le serveur), retours visuels (flash vert sur
+une action réussie — `REGLES.md` § 4), transitions entre étapes (écran
+« Nouveau panneau », 5 s), vérification de la taille d'écran au lancement,
+page `/bac-a-sable` (chaque composant à sa vraie taille, sans serveur).
+
+**Fini quand** : la grille 6 × 5 tient en 1366 × 768 avec les libellés les
+plus longs, sans défilement ; trois onglets, contre un faux serveur
+(WebSocket simulé, sur le modèle de `socketDeTest.ts` du _PC en panne_),
+jouent une démo et une étape complètes ; CL-25 et CL-27 (`REGLES.md` § 5)
+sont couverts.
+
+**Dépend de** : L0 (socle Nuxt + bibliothèque intégrée). Ne dépend pas de
+L7 (serveur) pour démarrer : avance contre un faux serveur, se branche au
+vrai une fois prêt.
+
+## L6 — Moteur de partie (Java)
+
+**Ce qu'il livre** : la machine d'état pure du jeu — vie d'un ordre
+(création, réservation, exécution, réussite, expiration — `REGLES.md` § 4),
+progression des étapes et de la démo (`REGLES.md` § 2), bouton de
+lancement et sa rotation, réserve de la prod (« tout sert », `REGLES.md`
+§ 4), pénalités (`REGLES.md` § 4, tableau), score et classement, limite de
+12 minutes. Fonction pure `StepResult step(GameState, GameEvent,
+GameConfig)` (`REGLES.md` § 9 « Le moteur ») : ni réseau, ni horloge, ni
+hasard non reproductible (tick 100 ms, graine).
+
+**Fini quand** : les cas limites CL-01 à CL-15 (`REGLES.md` § 5) sont
+testés par JUnit, et un test automatique (trois « robots ») rejoue une
+partie complète — démo, six étapes, lancements, avec des ordres qui expirent
+en prod — sans blocage, jusqu'au site livré ou au chrono épuisé.
+
+**Dépend de** : L2 (tirage, au moins son interface — peut démarrer contre
+un tirage factice), L3 + L4 (logiques des composants, au moins leur
+contrat).
+
+## L7 — Serveur (Jakarta EE 11 / WebSocket)
+
+**Ce qu'il livre** : endpoint WebSocket Jakarta (`REGLES.md` § 9), places et
+jetons par poste, filtrage de chaque message (place, module, valeur,
+moment — CL-26), battement de cœur (`ping` 1 s, pause après 2 s de
+silence), pause et reprise, reconnexion avec `snapshot`, journal de la
+partie (fichiers JSON, pas de base de données), service des fichiers
+statiques Nuxt (`nuxt generate` → WAR) pour `/jouer`, `/arbitre`,
+`/classement`, `/bac-a-sable`.
+
+**Fini quand** : CL-20 à CL-24 et CL-26 (`REGLES.md` § 5 « Technique ») sont
+testés, et un test prouve que rien du panneau ou des ordres d'un autre
+joueur ne fuite dans les messages envoyés à un poste.
+
+**Dépend de** : L0 (contrats), L6 (le moteur, au moins son interface pure).
+
+## L8 — Écrans 37/38 : contenu des incidents
 
 **Ce qu'il livre** : les textes (`title`/`message`/`hint`/`tone`) affichés
 sur les composants 37 et 38 pendant un incident.
@@ -129,28 +262,41 @@ contenu des trois écrans de chaque incident (un par joueur).
 **À décider** : combien de temps un message reste affiché hors incident
 (une erreur isolée sur un seul panneau, le cas échéant).
 
-## L7 — Polices et sons embarqués
+**Dépend de** : L6 (le moteur sait détecter le milieu d'une étape), L5
+(écran joueur, pour y brancher les écrans 37/38).
+
+## L9 — Polices et sons embarqués
 
 **Ce qu'il livre** : Barlow Condensed et JetBrains Mono servies par le
 serveur Java (pas de Google Fonts, réseau sans internet le jour J —
 `REGLES.md` § 9).
 
 **À vérifier à l'essai** : aucun son n'est prévu dans les composants pour
-l'instant (décision ouverte de `SPEC_COMPOSANTS.md`). Si des sons sont
-ajoutés (clic, erreur, validation), ce lot les embarque aussi.
+l'instant. Si des sons sont ajoutés (clic, erreur, validation), ce lot les
+embarque aussi.
 
-## L8 — Arbitre et classement
+**Dépend de** : L5 (écran joueur, pour vérifier le rendu avec les polices
+embarquées).
+
+## L10 — Arbitre et classement
 
 **Ce qu'il livre** : les pages `/arbitre` et `/classement` de `REGLES.md`
 § 9, inchangées par le nouveau système de composants (elles ne connaissent
-que l'état de la partie, pas le détail d'un composant).
+que l'état de la partie, pas le détail d'un composant) : validation d'une
+équipe, export et import des résultats, reprise après redémarrage du
+serveur.
 
-## L9 — Intégration, recette, répétition générale
+**Dépend de** : L7 (serveur).
+
+## L11 — Intégration, recette, répétition générale
 
 **Ce qu'il livre** : build unique, essai sur les vrais PC, fiche arbitre,
-une partie complète à trois de bout en bout. Reprend `REGLES.md` § 7 et § 11.
+une partie complète à trois de bout en bout. Reprend `REGLES.md` § 7 et
+§ 11.
 
-## L10 — Défis vocaux
+**Dépend de** : tous les lots au-dessus (L0 à L10).
+
+## L12 — Défis vocaux (priorité 2)
 
 **Ce qu'il livre** : `REGLES.md` § 8 « Défis vocaux », inchangé par le
 nouveau système de composants.
@@ -158,12 +304,14 @@ nouveau système de composants.
 **À décider** : le test préalable des micros (trois PC, voix qui se
 distinguent ou non) n'a pas été fait — voir `REGLES.md` § 8.
 
+**Dépend de** : L11 (intégration), et le test micros ci-dessus.
+
 ---
 
 ## Notes de méthode
 
-- Si une décision de design change un lot déjà livré (L0), repasser son
-  état à `à compléter` et écrire ce qui change dans son journal, ici.
+- Si une décision de design change un lot déjà livré, repasser son état à
+  `à compléter` et écrire ce qui change dans son journal, ici.
 - Une décision de jeu s'écrit dans `REGLES.md` ou `SPEC_COMPOSANTS.md`
   **avant** d'être codée, puis reportée ici.
 - Prompt à copier pour un lot : reprendre celui de `REGLES.md` § 10
