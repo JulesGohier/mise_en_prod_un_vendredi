@@ -10,7 +10,8 @@
  *             --libre 10000 (démo libre, en ms)  --clavier
  *             --sans-ouverture-auto  --sans-reprise-auto  --statique [dossier]
  *
- * Au clavier du terminal (l'arbitre, en attendant le lot L10) :
+ * L'arbitre, en attendant le lot L10 : la page http://<machine>:8081/faux-arbitre (messages
+ * d'arbitre du contrat, vue `overview`), ou le clavier du terminal :
  *   o ouvrir la démo · s passer au lancement · d recommencer la démo · p pause · r reprise
  *   a annuler la partie · v valider le résultat · q quitter
  */
@@ -64,7 +65,9 @@ export function demarrerFauxServeur(o: OptionsServeur = {}): Promise<{ port: num
   const partie = new FaussePartie({ ...o, config })
   const statique = o.statique ? resolve(o.statique) : null
   const http = createServer((req, res) => {
-    if (statique) servirStatique(statique, req, res)
+    if ((req.url ?? '').split('?')[0] === '/faux-arbitre') {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }).end(readFileSync(join(ICI, 'arbitre.html')))
+    } else if (statique) servirStatique(statique, req, res)
     else res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' }).end('Faux serveur du jeu : WebSocket sur /ws\n')
   })
   const wss = new WebSocketServer({ server: http, path: '/ws' })

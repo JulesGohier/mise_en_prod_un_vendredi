@@ -8,7 +8,7 @@
  * (serveur.ts) : on lui donne un `Lien` par connexion.
  */
 import { randomUUID } from 'node:crypto'
-import type { Order, Phase, Progress, Seat, ServerMessage, Stage } from '../app/types/contrat.ts'
+import type { OverviewMessage, Order, Phase, Progress, Seat, ServerMessage, Stage } from '../app/types/contrat.ts'
 import { ranger, type Emprise } from '../app/lib/grille.ts'
 import { FAUX, LOGIQUES, choisir, fauxComposant, type But, type FauxComposant, type Hasard, type Payload } from './composants.ts'
 import { EXCLAMATIONS, LANCEMENTS, LEURRES, RESERVES, type Commande } from './libelles.ts'
@@ -142,6 +142,7 @@ export class FaussePartie {
     this.postes = Object.fromEntries(PLACES.map((s) => [s, this.nouveauPoste(s)])) as Record<Seat, Poste>
     this.tic = setInterval(() => this.tiquer(), this.cfg.timings.tickMs)
     this.battement = setInterval(() => this.battre(), this.cfg.timings.pingMs)
+    this.vueArbitre = setInterval(() => this.envoyerVue(), 500)
     this.o.journal(`faux serveur : graine ${this.o.graine}, étapes ${this.o.depart} à ${this.o.etapes} après la démo${this.o.clavier ? ', ordres jouables au clavier' : ''}`)
   }
 
@@ -152,6 +153,7 @@ export class FaussePartie {
   arreter() {
     clearInterval(this.tic)
     clearInterval(this.battement)
+    clearInterval(this.vueArbitre)
     if (this.ouverture) clearTimeout(this.ouverture)
     for (const p of Object.values(this.postes)) p.leds.forEach(clearTimeout)
   }
@@ -160,12 +162,58 @@ export class FaussePartie {
   /** une connexion s'ouvre : rien tant qu'elle n'a pas envoyé `join` */
   connecter(lien: Lien) {
     const session = { lien, poste: null as Poste | null }
+    // tant qu'elle n'a pas pris de place, la connexion reçoit la vue de l'arbitre
+    this.arbitres.add(lien)
     return {
       recevoir: (brut: string) => this.recevoir(session, brut),
       fermer: () => {
+        this.arbitres.delete(lien)
         if (session.poste && session.poste.lien === lien) { session.poste.lien = null; this.o.journal(`place ${session.poste.seat} déconnectée`) }
       },
     }
+  }
+
+  // ---------- arbitre (page /faux-arbitre, en attendant le lot L10) ----------
+  /** connexions sans place (l'arbitre) : elles reçoivent `overview` et envoient les messages d'arbitre du contrat */
+  private arbitres = new Set<Lien>()
+  private vueArbitre: ReturnType<typeof setInterval>
+  equipe: string | null = null
+
+  private arbitrer(lien: Lien, m: Record<string, unknown>) {
+    this.arbitres.add(lien)
+    switch (m.type) {
+      case 'setup':
+        if (typeof m.team === 'string') { this.equipe = m.team.trim().slice(0, 40) || null; this.o.journal(`arbitre : équipe ${this.equipe}`) }
+        break
+      case 'penalty':
+        if (typeof m.ms === 'number' && m.ms > 0 && m.ms <= 60000) {
+          this.o.journal(`arbitre : pénalité de ${m.ms / 1000} s (${String(m.reason ?? '')})`)
+          this.penaliser(m.ms)
+        }
+        break
+      case 'openDemo': case 'skipToLaunch': case 'restartDemo': case 'pause': case 'resume': case 'abort': case 'validate':
+        this.commande(m.type)
+        break
+    }
+    this.envoyerVue()
+  }
+
+  /** `overview` : état des postes, avancement, rôles du lancement (REGLES.md § 9) */
+  vue(): OverviewMessage {
+    return {
+      type: 'overview',
+      team: this.equipe,
+      stage: this.stage(),
+      progress: this.progres(),
+      seats: this.liste().map((p) => ({ seat: p.seat, name: p.name, connected: this.present(p), ready: p.name !== null })),
+      launch: this.lancement ? { announcer: this.lancement.annonceur, holder: this.lancement.porteur } : null,
+    }
+  }
+
+  private envoyerVue() {
+    if (!this.arbitres.size) return
+    const v = this.vue()
+    for (const l of this.arbitres) l.envoyer(v)
   }
 
   private recevoir(session: { lien: Lien; poste: Poste | null }, brut: string) {
@@ -184,6 +232,10 @@ export class FaussePartie {
       case 'action':
         if (p && p.lien === session.lien && typeof m.module === 'string' && m.payload && typeof m.payload === 'object') this.agir(p, m.module, m.payload as Payload)
         return
+      case 'setup': case 'penalty': case 'openDemo': case 'skipToLaunch': case 'restartDemo': case 'pause': case 'resume': case 'abort': case 'validate':
+        // une connexion qui a pris une place n'arbitre pas
+        if (!p) this.arbitrer(session.lien, m)
+        return
     }
   }
 
@@ -196,6 +248,7 @@ export class FaussePartie {
       if (p.token !== null) this.o.journal(`place ${seat} reprise par un nouvel onglet`)
       p.token = randomUUID()
     }
+    this.arbitres.delete(session.lien)
     if (p.lien && p.lien !== session.lien) p.lien.fermer(4001, 'Cette place a été ouverte dans un autre onglet.')
     p.lien = session.lien
     p.vu = Date.now()
@@ -236,7 +289,7 @@ export class FaussePartie {
       case 'pause': if (EN_JEU.includes(this.phase)) this.mettreEnPause(false); break
       case 'resume': if (this.phase === 'paused') this.reprendre(); break
       case 'abort': this.remettreAZero(true); break
-      case 'validate': if (this.phase === 'finished') this.remettreAZero(false); break
+      case 'validate': if (this.phase === 'finished') { this.equipe = null; this.remettreAZero(false) } break
     }
   }
 

@@ -38,8 +38,9 @@ Gel du code : mercredi 2 déc., 18 h.
   (lit `02_code/contrat/`), `npm run typecheck`, `npm run dev`
   (http://localhost:3000/), `npm run generate` (fichiers statiques pour le WAR).
   Faux serveur du jeu : `npm run faux-serveur` (WebSocket sur le port 8081,
-  utilisé par `npm run dev` ; arbitre au clavier du terminal ; options en tête
-  de `faux-serveur/serveur.ts`). Test dans Chrome : `npm run test:navigateur`
+  utilisé par `npm run dev` ; page d'arbitre d'essai sur
+  http://localhost:8081/faux-arbitre ; options en tête de
+  `faux-serveur/serveur.ts`). Test dans Chrome : `npm run test:navigateur`
   (Chrome installé, rien de téléchargé).
 - Où sont les contrats : exemples de messages dans `02_code/contrat/<type>.json`,
   leurs types TS dans `02_code/frontend/ecrans/app/types/contrat.ts`, réglages

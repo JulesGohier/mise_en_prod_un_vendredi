@@ -381,7 +381,10 @@ vrai une fois prêt.
 - Faux serveur (`faux-serveur/`, `npm run faux-serveur`) : il parle le format
   de `02_code/contrat/`, joue tout le déroulé avec les durées, pénalités et
   grilles de `config/etapes.json`, mais avec ses propres panneaux, ordres et
-  jugement. L'arbitre se fait au clavier du terminal en attendant L10.
+  jugement. En attendant L10, il sert une page d'arbitre d'essai,
+  `/faux-arbitre` : elle envoie les messages d'arbitre du contrat (`setup`,
+  `openDemo`, `pause`, `penalty`…) et affiche l'`overview` que le faux serveur
+  pousse à toute connexion sans place. Le clavier du terminal marche aussi.
 - Tests : `npm test` (état, client, grille, CL-27, trois robots qui
   jouent contre le faux serveur, CL-20, CL-21, CL-12, CL-15, gel, voyants) ;
   `npm run test:navigateur` (Chrome installé, piloté par puppeteer-core :
@@ -526,6 +529,11 @@ que l'état de la partie, pas le détail d'un composant) : validation d'une
 serveur. La page `/arbitre` demande un code (`REGLES.md` § 9).
 
 **Dépend de** : L7 (serveur).
+
+**Pour démarrer** : la page d'essai `/faux-arbitre` du faux serveur (L5,
+`02_code/frontend/ecrans/faux-serveur/arbitre.html`) parle déjà les messages
+d'arbitre du contrat et lit l'`overview` ; elle n'a ni code d'accès, ni
+export des résultats.
 
 ## L11 — Intégration, recette, répétition générale
 

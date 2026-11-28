@@ -205,3 +205,34 @@ test('voyant : vert jusqu\'au panneau suivant (même après ledMs et un rafraîc
     assert.ok(robots.every((x) => x.etat.modules.every((m) => m.status === null)), 'nouveau panneau : voyants éteints')
   } finally { await fin() }
 })
+
+test('arbitre (page /faux-arbitre) : vue overview, équipe, ouverture de la démo, pause, reprise, pénalité', async () => {
+  const serveur = await demarrerFauxServeur({ port: 0, hote: '127.0.0.1', config: configRapide(), etapes: 1, graine: 4, ouvertureAuto: false, repriseAuto: false, journal: silence })
+  const robots = PLACES.map((s) => robot(serveur.port, s))
+  const vues: ServerMessage[] = []
+  const arbitre = new WebSocket(`ws://127.0.0.1:${serveur.port}/ws`)
+  arbitre.onmessage = (e) => vues.push(JSON.parse(String(e.data)) as ServerMessage)
+  const envoyer = (m: object) => arbitre.send(JSON.stringify(m))
+  const derniere = () => vues.filter((m) => m.type === 'overview').at(-1) as Extract<ServerMessage, { type: 'overview' }> | undefined
+  try {
+    await jusqua(() => arbitre.readyState === 1 && !!derniere(), 3000, 'la première vue')
+    conforme(derniere()!)
+    envoyer({ type: 'setup', team: 'Les Vendredis' })
+    await prets(robots)
+    await jusqua(() => derniere()?.team === 'Les Vendredis' && derniere()!.seats.every((s) => s.ready && s.connected), 3000, 'l\'équipe et les trois postes prêts')
+    assert.equal(robots[0].etat.stage.phase, 'lobby', 'sans ouverture automatique, on attend l\'arbitre')
+    envoyer({ type: 'openDemo' })
+    await jusqua(() => robots.every((r) => r.etat.stage.phase === 'demo-free'), 3000, 'la démo ouverte par l\'arbitre')
+    const stop = fairejouer(serveur.partie, robots)
+    await jusqua(() => robots.every((r) => r.etat.stage.phase === 'playing'), 15000, 'l\'étape 1')
+    stop()
+    assert.ok(derniere()?.launch, 'la vue donne les rôles du lancement')
+    envoyer({ type: 'pause' })
+    await jusqua(() => robots.every((r) => r.etat.stage.phase === 'paused'), 3000, 'la pause')
+    envoyer({ type: 'resume' })
+    await jusqua(() => robots.every((r) => r.etat.stage.phase === 'playing'), 3000, 'la reprise')
+    envoyer({ type: 'penalty', ms: 15000, reason: 'Écran montré à un coéquipier' })
+    await jusqua(() => robots.every((r) => r.etat.progress.penaltyMs === 15000), 3000, 'la pénalité, vue par tous')
+    for (const m of vues) conforme(m)
+  } finally { arbitre.close(); robots.forEach((r) => r.fermer()); await serveur.fermer() }
+})

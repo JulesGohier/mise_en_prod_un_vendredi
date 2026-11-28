@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arbitre · faux serveur · Mise en prod un vendredi</title>
+<!--
+  Page d'arbitre du faux serveur (lot L5), servie sur /faux-arbitre. Ce n'est pas la page
+  /arbitre du jeu (lot L10) : elle sert à piloter le faux serveur pendant les essais.
+  Elle parle le format de 02_code/contrat/ : elle envoie setup, openDemo, skipToLaunch,
+  restartDemo, pause, resume, penalty, abort, validate, et reçoit overview.
+  Aucune ressource chargée depuis internet.
+-->
+<style>
+  :root { color-scheme: dark; --fond: #121729; --carte: #1b2238; --bord: #2a3150; --texte: #eef1f6; --doux: #8d97ad; --jaune: #ffd23f; --vert: #7ef0bd; --rouge: #ff6b6b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: var(--fond); color: var(--texte); font: 600 16px ui-monospace, 'JetBrains Mono', monospace; }
+  h1 { margin: 0 0 4px; color: var(--jaune); font: 700 32px 'Barlow Condensed', 'Arial Narrow', sans-serif; }
+  .note { margin: 0 0 20px; color: var(--doux); font-size: 14px; }
+  .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+  section { padding: 16px 18px; border: 2px solid var(--bord); border-radius: 14px; background: var(--carte); }
+  h2 { margin: 0 0 12px; font-size: 15px; color: var(--doux); text-transform: uppercase; letter-spacing: .06em; }
+  .gros { font-size: 26px; font-weight: 800; }
+  .ligne { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { padding: 6px 4px; text-align: left; border-bottom: 1px solid var(--bord); }
+  th { color: var(--doux); font-size: 13px; }
+  .oui { color: var(--vert); } .non { color: var(--rouge); }
+  input { height: 40px; padding: 0 12px; border: 2px solid var(--bord); border-radius: 10px; background: #070a14; color: #fff; font: inherit; }
+  button { height: 40px; padding: 0 14px; border: 2px solid #070a14; border-radius: 10px; background: var(--jaune); color: #121829; font: 800 15px inherit; font-family: inherit; cursor: pointer; }
+  button.danger { background: var(--rouge); }
+  button.calme { background: #7aa2ff; }
+  button:disabled { background: #4a5270; color: var(--doux); cursor: not-allowed; }
+  a { color: var(--jaune); }
+  .connexion { float: right; font-size: 14px; }
+  .barre { height: 12px; border-radius: 6px; background: #070a14; overflow: hidden; margin-top: 8px; }
+  .barre span { display: block; height: 100%; background: #7aa2ff; transition: width .3s; }
+</style>
+</head>
+<body>
+  <span class="connexion" id="connexion">connexion…</span>
+  <h1>Arbitre · faux serveur</h1>
+  <p class="note">Page d'essai du lot L5, pour piloter le faux serveur. La vraie page <code>/arbitre</code> (code d'accès, validation, résultats) viendra avec le lot L10.</p>
+
+  <div class="grille">
+    <section>
+      <h2>Équipe</h2>
+      <div class="ligne"><input id="equipe" placeholder="Nom de l'équipe" maxlength="40"><button id="b-setup">Enregistrer</button></div>
+      <p class="ligne">Équipe : <b id="v-equipe">—</b></p>
+    </section>
+
+    <section>
+      <h2>Partie</h2>
+      <p class="gros" id="v-phase">—</p>
+      <p class="ligne" id="v-etape">—</p>
+      <p class="ligne">Chrono <b id="v-chrono">00:00</b> · pénalités <b id="v-penalites">0 s</b></p>
+      <p class="ligne">Déploiement <b id="v-progres">0 / 0</b></p>
+      <div class="barre"><span id="v-barre" style="width: 0"></span></div>
+      <p class="ligne" id="v-lancement"></p>
+    </section>
+
+    <section>
+      <h2>Postes</h2>
+      <table>
+        <thead><tr><th>Place</th><th>Prénom</th><th>Connecté</th><th>Prêt</th><th></th></tr></thead>
+        <tbody id="v-postes"></tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>Commandes</h2>
+      <div class="ligne">
+        <button id="b-openDemo">Ouvrir la démo</button>
+        <button id="b-skipToLaunch">Passer au lancement</button>
+        <button id="b-restartDemo">Recommencer la démo</button>
+      </div>
+      <div class="ligne">
+        <button id="b-pause" class="calme">Pause</button>
+        <button id="b-resume" class="calme">Reprise</button>
+        <button id="b-penalty">Pénalité 15 s (écran montré)</button>
+      </div>
+      <div class="ligne">
+        <button id="b-validate">Valider le résultat</button>
+        <button id="b-abort" class="danger">Annuler la partie</button>
+      </div>
+    </section>
+  </div>
+
+<script>
+  const PHASES = {
+    lobby: 'Accueil : en attente des joueurs', 'demo-free': 'Démo libre', 'demo-guided': 'Démo guidée',
+    countdown: 'Compte à rebours', playing: 'Étape en cours', transition: 'Nouveau panneau', paused: 'En pause', finished: 'Partie terminée',
+  }
+  const $ = (id) => document.getElementById(id)
+  const chrono = (ms) => { const s = Math.floor(ms / 1000); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` }
+  let ws = null
+  let vue = null
+
+  function envoyer(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)) }
+
+  function ouvrir() {
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:'
+    ws = new WebSocket(`${proto}//${location.host}/ws`)
+    $('connexion').textContent = 'connexion…'
+    ws.onopen = () => { $('connexion').innerHTML = '<span class="oui">● en ligne</span>' }
+    ws.onmessage = (e) => {
+      const m = JSON.parse(e.data)
+      if (m.type === 'ping') envoyer({ type: 'pong' })
+      if (m.type === 'overview') afficher(m)
+    }
+    // reconnexion toutes les 0,5 s
+    ws.onclose = () => { $('connexion').innerHTML = '<span class="non">● reconnexion…</span>'; setTimeout(ouvrir, 500) }
+  }
+
+  function afficher(m) {
+    vue = m
+    const ph = m.stage.phase
+    $('v-equipe').textContent = m.team ?? '—'
+    $('v-phase').textContent = PHASES[ph] ?? ph
+    $('v-etape').textContent = ph === 'lobby' ? '' : m.stage.stage === 0 ? 'Démo (hors chrono)' : `Étape ${m.stage.stage}/6 · ${m.stage.name}`
+    $('v-chrono').textContent = chrono(m.progress.elapsedMs)
+    $('v-penalites').textContent = `${Math.round(m.progress.penaltyMs / 1000)} s`
+    $('v-progres').textContent = `${m.progress.done} / ${m.progress.total}`
+    $('v-barre').style.width = `${m.progress.total ? (100 * m.progress.done) / m.progress.total : 0}%`
+    $('v-lancement').textContent = m.launch ? `Lancement : annoncé par ${m.launch.announcer}, bouton chez ${m.launch.holder}` : ''
+    $('v-postes').innerHTML = m.seats.map((s) => `<tr><td><b>${s.seat}</b></td><td>${s.name ? s.name.replace(/[<>&]/g, '') : '—'}</td>`
+      + `<td class="${s.connected ? 'oui' : 'non'}">${s.connected ? 'oui' : 'non'}</td><td class="${s.ready ? 'oui' : 'non'}">${s.ready ? 'oui' : 'non'}</td>`
+      + `<td><a href="/jouer?place=${s.seat}" target="_blank">ouvrir</a></td></tr>`).join('')
+    const enJeu = ['demo-free', 'demo-guided', 'countdown', 'playing', 'transition'].includes(ph)
+    const demo = m.stage.stage === 0 && ['demo-free', 'demo-guided'].includes(ph)
+    $('b-openDemo').disabled = ph !== 'lobby'
+    $('b-skipToLaunch').disabled = !demo
+    $('b-restartDemo').disabled = m.stage.stage !== 0 || ph === 'lobby'
+    $('b-pause').disabled = !enJeu
+    $('b-resume').disabled = ph !== 'paused'
+    $('b-penalty').disabled = !(enJeu || ph === 'paused') || m.stage.stage === 0
+    $('b-validate').disabled = ph !== 'finished'
+  }
+
+  $('b-setup').onclick = () => envoyer({ type: 'setup', team: $('equipe').value })
+  for (const c of ['openDemo', 'skipToLaunch', 'restartDemo', 'pause', 'resume', 'validate']) $(`b-${c}`).onclick = () => envoyer({ type: c })
+  $('b-penalty').onclick = () => envoyer({ type: 'penalty', ms: 15000, reason: 'Écran montré à un coéquipier' })
+  $('b-abort').onclick = () => { if (confirm('Annuler la partie ? Elle repart de l\'accueil avec un nouveau tirage.')) envoyer({ type: 'abort' }) }
+  ouvrir()
+</script>
+</body>
+</html>

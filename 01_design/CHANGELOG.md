@@ -116,6 +116,8 @@
 - L5 suit (panneau avec plaques vides, bac à sable par étape, faux serveur).
   L1 et L2 repassent à « à compléter » : `etapes.json`, `composition`,
   `Draw` (voir leurs sections dans `SPEC_LOTS.md`).
+- Faux serveur : page d'arbitre d'essai `/faux-arbitre` (messages d'arbitre
+  du contrat, vue `overview`), en attendant la page `/arbitre` de L10.
 
 ### À faire ensuite (voir `SPEC_LOTS.md`)
 
