@@ -1,13 +1,12 @@
 <script setup lang="ts">
 /**
  * Accueil d'un poste (REGLES.md § 2 « Déroulé à un poste ») : le joueur entre son prénom et
- * clique sur « Prêt ». Si la fenêtre est trop petite (REGLES.md § 3), l'accueil le dit et
- * « Prêt » reste grisé. Un clic sur « Prêt » demande aussi le plein écran au navigateur.
+ * clique sur « Prêt ». Aucune taille d'écran imposée (décision du 28 nov. 2026).
  */
 import type { Seat } from '~/types/contrat'
 import type { EtatConnexion } from '~/lib/connexion'
 
-const props = defineProps<{ seat: Seat; name: string | null; connexion: EtatConnexion; messageTaille: string | null }>()
+const props = defineProps<{ seat: Seat; name: string | null; connexion: EtatConnexion }>()
 const emit = defineEmits<{ pret: [name: string] }>()
 
 /** longueur maximale du prénom affiché dans le bandeau */
@@ -15,7 +14,7 @@ const MAX_PRENOM = 20
 const prenom = ref('')
 const envoye = ref(false)
 const valide = computed(() => prenom.value.trim().length > 0)
-const possible = computed(() => valide.value && !props.messageTaille && props.connexion === 'ouverte' && !envoye.value)
+const possible = computed(() => valide.value && props.connexion === 'ouverte' && !envoye.value)
 watch(() => props.name, () => { envoye.value = false })
 
 function pret() {
@@ -29,8 +28,6 @@ function pret() {
   <section class="accueil">
     <h1 class="accueil__titre">Mise en prod un vendredi</h1>
     <p class="accueil__place">Place <strong>{{ seat }}</strong></p>
-
-    <p v-if="messageTaille" class="accueil__alerte" role="alert">{{ messageTaille }}</p>
 
     <template v-if="connexion !== 'ouverte'">
       <p class="accueil__attente">Connexion au serveur du jeu…</p>
@@ -66,7 +63,6 @@ function pret() {
 .accueil__titre { margin: 0; font-family: var(--mp-font-engrave); font-size: 56px; color: #ffd23f; }
 .accueil__place { margin: 0; font-size: 22px; }
 .accueil__place strong { font-size: 30px; }
-.accueil__alerte { max-width: 760px; margin: 0; padding: 14px 20px; border: 2px solid #ff6b6b; border-radius: 12px; font-size: 18px; color: #ffd0d0; background: rgba(255, 107, 107, .12); }
 .accueil__attente { margin: 0; font-size: 20px; color: #c3cad8; }
 .accueil__pret { margin: 0; font-size: 28px; }
 .accueil__formulaire { display: flex; align-items: center; gap: 14px; }

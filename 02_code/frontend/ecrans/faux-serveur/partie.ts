@@ -84,6 +84,8 @@ interface Poste {
   dernierGeste: Map<string, number>
   derniereErreur: Map<string, { avant: string; t: number }>
   leds: Map<string, ReturnType<typeof setTimeout>>
+  /** modules validés dans l'étape : leur voyant reste vert jusqu'au panneau suivant */
+  valides: Set<string>
 }
 
 /** générateur reproductible (mulberry32) */
@@ -144,7 +146,7 @@ export class FaussePartie {
   }
 
   private nouveauPoste(seat: Seat): Poste {
-    return { seat, token: null, name: null, lien: null, vu: 0, panneau: [], ordre: null, scenario: [], prochainDans: null, figeJusqua: 0, erreurs: [], dernierGeste: new Map(), derniereErreur: new Map(), leds: new Map() }
+    return { seat, token: null, name: null, lien: null, vu: 0, panneau: [], ordre: null, scenario: [], prochainDans: null, figeJusqua: 0, erreurs: [], dernierGeste: new Map(), derniereErreur: new Map(), leds: new Map(), valides: new Set() }
   }
 
   arreter() {
@@ -200,6 +202,8 @@ export class FaussePartie {
     session.poste = p
     this.o.journal(`place ${seat} connectée${p.name ? ` (${p.name})` : ''}`)
     this.envoyer(p, this.instantane(p))
+    // le snapshot ne porte pas les voyants : on rallume ceux des modules déjà validés
+    for (const id of p.valides) this.envoyer(p, { type: 'status', module: id, status: 'ok' })
     this.verifierReprise()
   }
 
@@ -265,6 +269,7 @@ export class FaussePartie {
       p.scenario = this.scenario(e, p.seat)
       p.figeJusqua = 0
       p.erreurs = []
+      this.eteindre(p)
     }
     this.libellesEtapePrecedente = utilises
     this.fait = 0
@@ -457,6 +462,7 @@ export class FaussePartie {
     for (const p of this.liste()) {
       this.libererOrdre(p)
       Object.assign(p, { ordre: null, scenario: [], panneau: [], prochainDans: null, figeJusqua: 0, erreurs: [] })
+      this.eteindre(p)
       if (!garderNoms) p.name = null
       this.envoyer(p, this.instantane(p))
     }
@@ -573,7 +579,7 @@ export class FaussePartie {
     const valeur = f.appliquer ? f.appliquer(m.props, m.value, payload) : m.value
     if (m.value !== null && JSON.stringify(valeur) === avant) return // CL-05 : réglé sur sa valeur du moment, rien ne se passe
     m.value = valeur
-    if (this.phase === 'demo-free') { renvoyer(); this.allumer(p, m, 'ok'); return }
+    if (this.phase === 'demo-free') { renvoyer(); this.allumer(p, m, 'ok', true); return }
 
     // une ligne d'ordre en cours vise-t-elle ce module ?
     for (const lecteur of this.liste()) {
@@ -646,11 +652,27 @@ export class FaussePartie {
     this.envoyerProgres()
   }
 
-  /** voyant : ok ou ko pendant ledMs, puis éteint */
-  private allumer(p: Poste, m: ModuleFaux, s: 'ok' | 'ko') {
+  /**
+   * Voyant (décision du 28 nov. 2026) : vert dès qu'une action est validée, jusqu'au panneau
+   * suivant ; orange pendant ledMs après une erreur, puis vert si le module était déjà validé,
+   * éteint sinon. `bref` : vert pendant ledMs seulement (démo libre, rien n'y est demandé).
+   */
+  private allumer(p: Poste, m: ModuleFaux, s: 'ok' | 'ko', bref = false) {
     this.envoyer(p, { type: 'status', module: m.id, status: s })
     clearTimeout(p.leds.get(m.id))
-    p.leds.set(m.id, setTimeout(() => this.envoyer(p, { type: 'status', module: m.id, status: null }), this.cfg.timings.ledMs))
+    p.leds.delete(m.id)
+    if (s === 'ok' && !bref) { p.valides.add(m.id); return }
+    p.leds.set(m.id, setTimeout(() => {
+      p.leds.delete(m.id)
+      this.envoyer(p, { type: 'status', module: m.id, status: p.valides.has(m.id) ? 'ok' : null })
+    }, this.cfg.timings.ledMs))
+  }
+
+  /** nouveau panneau : plus aucun voyant allumé, plus aucune minuterie en cours */
+  private eteindre(p: Poste) {
+    p.leds.forEach(clearTimeout)
+    p.leds.clear()
+    p.valides.clear()
   }
 
   // ---------- messages ----------

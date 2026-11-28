@@ -6,7 +6,7 @@
 
 /** places tirées au sort à chaque partie (REGLES.md § 2) */
 export type Seat = 'A' | 'B' | 'C'
-/** voyant de la plaque : allumé 3 s, puis null */
+/** voyant de la plaque : 'ok' jusqu'au panneau suivant ; 'ko' 3 s, puis 'ok' si déjà validé, null sinon (REGLES.md § 4) */
 export type LedStatus = 'ok' | 'ko' | null
 export type Phase = 'lobby' | 'demo-free' | 'demo-guided' | 'countdown' | 'playing' | 'transition' | 'paused' | 'finished'
 type Bare<T extends string> = T extends string ? { type: T } : never

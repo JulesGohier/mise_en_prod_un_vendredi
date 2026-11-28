@@ -3,11 +3,11 @@
  * L'écran complet d'un joueur (REGLES.md § 3 « L'écran d'un joueur ») :
  * bandeau (56 px), ordre (128 px), panneau (le reste), sans défilement ;
  * accueil avant la partie, résultat à la fin, et les voiles de la partie
- * (nouveau panneau, compte à rebours, pause, gel, connexion perdue, CL-25).
+ * (nouveau panneau, compte à rebours, pause, gel, connexion perdue).
+ * Aucune taille d'écran imposée : la grille s'adapte à la fenêtre (décision du 28 nov. 2026).
  */
 import type { Seat } from '~/types/contrat'
 import { bullesVisibles, chronoMs, estFige, panneauJouable, resteOrdreMs, restePhaseMs } from '~/lib/etat'
-import { messageTaille, voileRetourPleinEcran } from '~/lib/ecran'
 import { proteger } from '~/lib/protection'
 import { reglages, uneCase } from '~/lib/reglages'
 import { secondesRestantes } from '~/lib/temps'
@@ -24,27 +24,19 @@ const { ecran } = useAppConfig()
 const jeu = useJeu(props.seat)
 const { etat, connexion, raison, dejaConnecte } = jeu
 const maintenant = useHorloge()
-const { fenetre, pleinEcranVu, min, passerEnPleinEcran } = useFenetre()
 
 const phase = computed(() => etat.stage.phase)
 const vue = computed(() => (phase.value === 'lobby' ? 'accueil' : phase.value === 'finished' ? 'resultat' : 'jeu'))
 
-const taille = computed(() => messageTaille(fenetre.value, min))
-const voileFenetre = computed(() => voileRetourPleinEcran({ enPartie: vue.value === 'jeu', fenetre: fenetre.value, min, pleinEcranVu: pleinEcranVu.value }))
 const voileConnexion = computed(() => connexion.value === 'refusee' || (dejaConnecte.value && connexion.value !== 'ouverte' && vue.value !== 'accueil'))
 
 const fige = computed(() => estFige(etat, maintenant.value))
-const actif = computed(() => connexion.value === 'ouverte' && panneauJouable(etat, maintenant.value) && !voileFenetre.value)
+const actif = computed(() => connexion.value === 'ouverte' && panneauJouable(etat, maintenant.value))
 const bulles = computed(() => bullesVisibles(etat, maintenant.value))
 
 const reste = (duree: number) => String(Math.max(1, secondesRestantes(restePhaseMs(etat, duree, maintenant.value))))
 const nomEtape = computed(() => (etat.stage.stage > 0 ? `Étape ${etat.stage.stage}/${reglages.nbEtapes} · ${etat.stage.name}` : etat.stage.name))
 const reprise = computed(() => etat.phasePrecedente === 'paused')
-
-function pret(name: string) {
-  passerEnPleinEcran()
-  jeu.pret(name)
-}
 
 let retirer: (() => void) | null = null
 onMounted(() => { retirer = proteger(document) })
@@ -58,7 +50,7 @@ onBeforeUnmount(() => retirer?.())
       :seat="etat.seat" :name="etat.name" :connexion="connexion"
     />
 
-    <Accueil v-if="vue === 'accueil'" class="ecran-joueur__corps" :seat="seat" :name="etat.name" :connexion="connexion" :message-taille="taille" @pret="pret" />
+    <Accueil v-if="vue === 'accueil'" class="ecran-joueur__corps" :seat="seat" :name="etat.name" :connexion="connexion" @pret="jeu.pret" />
 
     <Resultat v-else-if="vue === 'resultat'" class="ecran-joueur__corps" :result="etat.result" />
 
@@ -92,12 +84,7 @@ onBeforeUnmount(() => retirer?.())
       </div>
     </template>
 
-    <div v-if="voileFenetre" class="ecran-joueur__voile-tout">
-      <Voile ton="alerte" titre="Reviens en plein écran" texte="La fenêtre est trop petite ou n'est plus en plein écran. Le chrono continue !">
-        <button type="button" @click="passerEnPleinEcran">Plein écran</button>
-      </Voile>
-    </div>
-    <div v-else-if="voileConnexion" class="ecran-joueur__voile-tout">
+    <div v-if="voileConnexion" class="ecran-joueur__voile-tout">
       <Voile v-if="connexion === 'refusee'" ton="alerte" titre="Connexion refusée" :texte="raison" />
       <Voile v-else ton="alerte" titre="Connexion perdue" texte="Reconnexion en cours… ne ferme pas cet onglet." />
     </div>

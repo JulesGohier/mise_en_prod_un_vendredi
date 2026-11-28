@@ -4,13 +4,15 @@
  * - la valeur affichée est celle du serveur ; pendant un geste, la valeur provisoire du
  *   composant remonte (`valeur`) et sera recalée par le prochain `value` ;
  * - le geste fini remonte tel quel (`action`), c'est ce qui part au serveur ;
- * - chaque `status: ok` allume le voyant 3 s (serveur) et un bref halo vert (décision du 28 nov.).
+ * - chaque `status: ok` allume le voyant vert, qui reste allumé jusqu'au panneau suivant
+ *   (le serveur décide), et un halo vert de 2 s autour de la plaque (`flashMs`, app.config.ts).
  */
 import { MpPlate } from 'mise-en-prod-ui'
 import type { ModuleEnJeu } from '~/lib/etat'
 import { aUnModele, composantDe } from '~/lib/bibliotheque'
 
 const props = defineProps<{ module: ModuleEnJeu; zone: string; disabled: boolean }>()
+const { ecran } = useAppConfig()
 const emit = defineEmits<{ action: [payload: Record<string, unknown>]; valeur: [valeur: unknown] }>()
 
 const item = computed(() => composantDe(props.module.component))
@@ -29,7 +31,7 @@ const liaison = computed(() => {
       <component :is="item.component" v-if="item" v-bind="liaison" @action="(p: Record<string, unknown>) => emit('action', p)" />
       <div v-else class="plaque__inconnu">{{ module.component }} ?</div>
     </MpPlate>
-    <span v-if="module.flash" :key="module.flash" class="plaque__halo" aria-hidden="true" />
+    <span v-if="module.flash" :key="module.flash" class="plaque__halo" :style="{ animationDuration: `${ecran.flashMs}ms` }" aria-hidden="true" />
   </div>
 </template>
 
@@ -43,7 +45,8 @@ const liaison = computed(() => {
   pointer-events: none;
   opacity: 0;
   box-shadow: 0 0 0 4px var(--mp-ok), 0 0 22px 8px var(--mp-ok);
-  animation: plaque-halo .45s ease-out;
+  animation: plaque-halo 2s ease-out;
 }
-@keyframes plaque-halo { from { opacity: 1; } to { opacity: 0; } }
+/* bien visible, puis s'efface sur la fin */
+@keyframes plaque-halo { 0%, 55% { opacity: 1; } 100% { opacity: 0; } }
 </style>

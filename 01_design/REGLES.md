@@ -135,8 +135,7 @@ La prod s'arrête à 6 × 5 pour que tout puisse servir sans rendre la partie in
 | Ordre | L'ordre à annoncer et son compte à rebours | 128 px |
 | Panneau | La grille de modules, sans défilement | Le reste, soit 584 px |
 
-- **Écran minimal : 1366 × 768**, navigateur en plein écran, zoom à 100 %. Sur cette taille, une case de la grille 6 × 5 fait environ 210 × 100 px.
-- **Vérification au lancement.** Si la fenêtre est trop petite, la page l'indique et le joueur ne peut pas se déclarer prêt.
+- **Écran de référence : 1366 × 768**, navigateur en plein écran, zoom à 100 %. Sur cette taille, une case de la grille 6 × 5 fait environ 210 × 100 px. Aucune taille n'est imposée : la grille s'adapte à la fenêtre, et l'écran ne vérifie rien (décision du 28 nov. 2026, qui retire la vérification au lancement et CL-25). Sous 1366 × 768, certains gestes deviennent petits.
 - **Libellés :** 22 caractères au maximum. Ils sont gravés sur la plaque par la bibliothèque de composants (`MpEngraving`) : une ligne, en capitales, à la plus grande taille qui tient. En 6 × 5 sur 1366 × 768, un libellé de 22 caractères sort à environ 10 px (décision du 28 nov. 2026, qui remplace « 2 lignes, texte d'au moins 14 px »).
 - **Police :** une police à chasse fixe pour les ordres et les valeurs, qui distingue bien `0`, `O`, `1`, `l` et `I`. Les noms gravés des plaques suivent la gravure de la bibliothèque (Barlow Condensed).
 - **Place du poste :** elle vient de l'adresse, `/jouer?place=A` ; chaque PC garde la sienne en marque-page, et le PC de secours ouvre la même (décision du 28 nov. 2026).
@@ -205,7 +204,7 @@ En développement, tout passe par la parole. Dans les autres étapes arrive le �
 
 1. **Création.** Le serveur prend la forme suivante dans le scénario du lecteur. Il choisit des modules libres, avec un but différent de leur valeur du moment.
 2. **Réservation.** Un module n'appartient qu'à un seul ordre en cours.
-3. **Exécution.** Chaque action réussie se coche chez le lecteur. Celui qui agit voit un flash vert : le voyant de la plaque s'allume 3 s et la plaque prend un bref halo vert (décision du 28 nov. 2026). Une action cochée reste acquise.
+3. **Exécution.** Chaque action réussie se coche chez le lecteur. Celui qui agit voit un flash vert : un halo vert de 2 s autour de la plaque, et son voyant qui passe au vert et le reste jusqu'au panneau suivant (décision du 28 nov. 2026). Une erreur allume le voyant en orange 3 s ; il revient ensuite au vert si le module était déjà validé, sinon il s'éteint. Une action cochée reste acquise.
 4. **Réussite.** Toutes les actions sont faites. La barre de l'étape avance et le lecteur reçoit l'ordre suivant 1 s plus tard.
 5. **Expiration.** Le temps est écoulé. L'équipe prend 5 s de pénalité et le lecteur reçoit un ordre de même forme avec d'autres commandes. La répartition reste donc exacte.
 
@@ -216,7 +215,7 @@ Un joueur qui a fini ses ordres de l'étape voit « Reste à l'écoute ». Il pe
 - **Aucun leurre :** chaque commande des trois panneaux doit être réussie dans un ordre, une seule fois. Le bouton « Livrer le site » est la 72e.
 - **Réserve :** le serveur garde, pour chaque panneau, les commandes qu'il reste à demander. Un nouvel ordre les pioche là.
 - **Ordre expiré :** ses commandes retournent dans la réserve, même celles déjà cochées. L'ordre de remplacement garde la même forme. En fin d'étape, il peut redemander les mêmes commandes, avec un but adapté à leur valeur du moment.
-- **Pas de marquage :** le panneau ne montre pas les commandes déjà servies. En retoucher une est une erreur.
+- **Commandes servies marquées :** le voyant vert d'une commande validée reste allumé jusqu'à la fin de l'étape, prod comprise (décision du 28 nov. 2026, qui remplace « Pas de marquage »). En retoucher une est une erreur.
 
 ### Erreurs
 
@@ -279,7 +278,7 @@ Le serveur tranche toujours, et il traite les messages dans leur ordre d'arrivé
 | CL-22 | Un PC joueur tombe en panne | On ouvre la même place sur le PC de secours avec un code donné par l'arbitre |
 | CL-23 | Le serveur s'arrête | La partie en cours est rejouée. Les résultats déjà validés restent dans un fichier |
 | CL-24 | Deux onglets prennent la même place | Le dernier connecté remplace l'autre, après validation de l'arbitre en cours de partie |
-| CL-25 | La fenêtre est réduite en cours de partie | Un message demande de revenir en plein écran. Le chrono continue |
+| CL-25 | La fenêtre est réduite en cours de partie | Rien : l'écran s'adapte à la fenêtre et le chrono continue. Retiré le 28 nov. 2026 (aucune taille d'écran imposée) |
 | CL-26 | Quelqu'un envoie un message fabriqué | Le serveur le rejette : place, module, valeur et moment sont vérifiés |
 | CL-27 | Raccourcis, menu du clic droit, sélection de texte | Menu et sélection sont désactivés sur le panneau. Les raccourcis du système restent sous la surveillance de l'arbitre |
 

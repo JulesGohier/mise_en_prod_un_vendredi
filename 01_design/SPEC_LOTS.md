@@ -336,18 +336,19 @@ vrai une fois prêt.
 
 **Livré le 28 nov. 2026** (dans `02_code/frontend/ecrans/`) :
 
-- Décisions de l'équipe, reportées dans `REGLES.md` § 3 et § 4 et dans
+- Décisions de l'équipe, reportées dans `REGLES.md` § 3, § 4 et § 5 et dans
   `SPEC_COMPOSANTS.md` : libellés gravés par `MpEngraving` tel quel (une
   ligne, environ 10 px pour 22 caractères en 6 × 5), place du poste dans
-  l'adresse (`/jouer?place=A`), flash vert = voyant de la plaque et bref
-  halo `--mp-ok` autour d'elle.
-- `/jouer?place=A|B|C` : accueil (prénom, « Prêt », grisé si la fenêtre fait
-  moins de 1366 × 768, plein écran demandé au clic), démo libre et guidée,
+  l'adresse (`/jouer?place=A`), flash vert = halo `--mp-ok` de 2 s et voyant
+  vert gardé jusqu'au panneau suivant, prod comprise (« Pas de marquage »
+  retiré) ; aucune taille d'écran imposée (vérification au lancement et
+  CL-25 retirées, donc hors du critère « Fini quand » ci-dessus).
+- `/jouer?place=A|B|C` : accueil (prénom, « Prêt »), démo libre et guidée,
   bandeau (étape, progression, chrono, pénalités), ordre et compte à rebours
   (actions numérotées en prod, « Reste à l'écoute »), composant panneau,
   voyants et halo, bulles (« Pas encore ! », « Pipeline cassé »), gel,
   voiles « Nouveau panneau », compte à rebours, pause, connexion perdue,
-  CL-25, résultat. CL-27 : menu, sélection et glisser bloqués.
+  résultat. CL-27 : menu, sélection et glisser bloqués.
 - `/bac-a-sable` : les 38 composants rangés en planches pleines pour chaque
   grille, à leur vraie taille, avec des libellés de 22 caractères, sans
   serveur ; la page mesure elle-même défilement et libellés tronqués.
@@ -357,11 +358,12 @@ vrai une fois prêt.
   de `02_code/contrat/`, joue tout le déroulé avec les durées, pénalités et
   grilles de `config/etapes.json`, mais avec ses propres panneaux, ordres et
   jugement. L'arbitre se fait au clavier du terminal en attendant L10.
-- Tests : `npm test` (état, client, grille, CL-25, CL-27, trois robots qui
-  jouent contre le faux serveur, CL-20, CL-21, CL-12, CL-15, gel) ;
+- Tests : `npm test` (état, client, grille, CL-27, trois robots qui
+  jouent contre le faux serveur, CL-20, CL-21, CL-12, CL-15, gel, voyants) ;
   `npm run test:navigateur` (Chrome installé, piloté par puppeteer-core :
-  grilles en 1366 × 768, trois onglets qui jouent la démo et l'étape 1 au
-  clavier, écran de prod, CL-20, CL-25, CL-27).
+  grilles en 1366 × 768, petite fenêtre jouable, trois onglets qui jouent la
+  démo et l'étape 1 au clavier, voyant vert gardé, écran de prod, CL-20,
+  CL-27 ; `VISIBLE=1` pour le regarder dans une vraie fenêtre).
 
 **Conventions que le vrai serveur (L7) doit suivre** (choisies par L5, pas
 écrites ailleurs ; à valider par l'équipe quand L7 démarre) :
@@ -379,8 +381,12 @@ vrai une fois prêt.
   prêt quand `name` n'est plus `null`.
 - Après chaque `action`, le serveur renvoie la `value` du module (même si
   elle n'a pas changé) : l'écran affiche la valeur provisoire du geste, et le
-  `value` la recale. Le voyant s'éteint par un `status: null`, envoyé par le
-  serveur.
+  `value` la recale.
+- Voyant : le serveur envoie `status: ok` à chaque action validée et ne
+  l'éteint plus avant le panneau suivant ; après une erreur, `ko`, puis 3 s
+  plus tard `ok` si le module était déjà validé dans l'étape, `null` sinon.
+  Le `snapshot` ne porte pas les voyants : après chaque `snapshot`, le
+  serveur renvoie un `status: ok` pour chaque module déjà validé de l'étape.
 - Démo → étape 1 : phase `countdown` portant l'étape 1 (panneau de l'étape 1
   envoyé au début du compte à rebours). Entre deux étapes : phase
   `transition`, avec le nouveau panneau envoyé au début. Reprise après une
@@ -401,7 +407,7 @@ vrai une fois prêt.
 - `REGLES.md` § 3 « État visible » (chaque module affiche sa valeur en texte)
   n'est pas tenu par tous les composants de la bibliothèque (tige, case, clé,
   potentiomètre…). Ce n'est pas du ressort de L5.
-- Le minimum de 1366 × 768 et les hauteurs du bandeau et de l'ordre sont dans
+- Les hauteurs du bandeau et de l'ordre et la durée du halo (2 s) sont dans
   `app/app.config.ts` : `02_code/config/` était réservé à L1 pendant ce lot.
 
 ## L6 — Moteur de partie (Java)

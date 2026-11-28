@@ -3,10 +3,13 @@
 //
 //   npm run test:navigateur        (CHROME=/chemin/vers/chrome si Chrome n'est pas à sa place)
 //   CAPTURES=dossier npm run test:navigateur   garde des captures d'écran de chaque étape
+//   VISIBLE=1 npm run test:navigateur          ouvre une vraie fenêtre Chrome pour regarder
 //
 // Vérifie : la grille de chaque étape tient en 1366 × 768 avec des libellés de 22 caractères,
 // sans défilement ; trois onglets jouent la démo et une étape complètes au clavier, par l'écran
-// (ordres lus dans la page, gestes sur les plaques) ; CL-20, CL-25, CL-27 ; aucune erreur.
+// (ordres lus dans la page, gestes sur les plaques) ; voyant vert qui reste allumé ; aucune taille
+// d'écran imposée (décision du 28 nov. 2026) ; CL-20, CL-27 ; aucune erreur. Chaque test ferme
+// ses onglets même s'il échoue.
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync } from 'node:fs'
@@ -18,6 +21,7 @@ import { CONFIG } from '../outils.ts'
 const CHROME = process.env.CHROME ?? ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium', 'C:/Program Files/Google/Chrome/Application/chrome.exe'].find(existsSync)
 const PUBLIC = fileURLToPath(new URL('../../.output/public', import.meta.url))
 const CAPTURES = process.env.CAPTURES
+const VISIBLE = !!process.env.VISIBLE
 const ECRAN = { width: 1366, height: 768 }
 
 let navigateur: Browser
@@ -45,7 +49,13 @@ before(async () => {
     config: { ...CONFIG, timings: { ...t, demoFreeMs: 2000, launchCountdownMs: 1500, transitionMs: 1500, ledMs: 1000, nextOrderDelayMs: 300 } },
   })
   base = `http://127.0.0.1:${serveur.port}`
-  navigateur = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-first-run', '--no-default-browser-check'] })
+  navigateur = await puppeteer.launch({
+    executablePath: CHROME,
+    // VISIBLE=1 : une vraie fenêtre Chrome, ralentie, pour regarder les trois onglets jouer
+    headless: !VISIBLE,
+    slowMo: VISIBLE ? 25 : 0,
+    args: ['--no-first-run', '--no-default-browser-check', ...(VISIBLE ? ['--window-size=1400,920'] : [])],
+  })
 })
 
 after(async () => {
@@ -55,6 +65,7 @@ after(async () => {
 
 test('bac à sable : chaque grille tient en 1366 × 768 avec des libellés de 22 caractères, sans défilement', async () => {
   const page = await ouvrir('/bac-a-sable')
+  try {
   const bilan: string[] = []
   for (const s of CONFIG.stages) {
     for (let n = 1; ; n++) {
@@ -76,22 +87,20 @@ test('bac à sable : chaque grille tient en 1366 × 768 avec des libellés de 22
   const [w, h] = prod.match(/case (\d+) × (\d+)/)!.slice(1).map(Number)
   assert.ok(w >= 205 && w <= 215 && h >= 98 && h <= 104, `case de 6 × 5 d'environ 210 × 100 : ${w} × ${h}`)
   console.log(bilan.join('\n'))
-  await page.close()
+  } finally { await page.close() }
 })
 
-test('accueil : fenêtre trop petite, message et « Prêt » grisé', async () => {
+test('accueil : aucune taille d\'écran imposée, « Prêt » possible dans une petite fenêtre', async () => {
   const page = await navigateur.newPage()
-  await page.setViewport({ width: 1280, height: 680 })
-  await page.goto(`${base}/jouer?place=A`, { waitUntil: 'networkidle0' })
-  await page.waitForSelector('.accueil__alerte')
-  assert.match(await page.$eval('.accueil__alerte', (e) => e.textContent ?? ''), /1280 × 680.*1366 × 768/)
-  await page.type('#prenom', 'Lya')
-  assert.equal(await page.$eval('.accueil__bouton', (b) => (b as HTMLButtonElement).disabled), true, '« Prêt » grisé')
-  await capture(page, 'accueil-trop-petit')
-  await page.setViewport(ECRAN)
-  await page.waitForSelector('.accueil__alerte', { hidden: true })
-  assert.equal(await page.$eval('.accueil__bouton', (b) => (b as HTMLButtonElement).disabled), false, '« Prêt » possible en 1366 × 768')
-  await page.close()
+  try {
+    await page.setViewport({ width: 1024, height: 640 })
+    await page.goto(`${base}/jouer?place=A`, { waitUntil: 'networkidle0' })
+    await page.waitForSelector('#prenom')
+    await page.type('#prenom', 'Lya')
+    assert.equal(await page.$eval('.accueil__bouton', (b) => (b as HTMLButtonElement).disabled), false, '« Prêt » possible')
+    assert.equal(await page.$('[role="alert"]'), null, 'aucun message de taille')
+    await capture(page, 'accueil-petite-fenetre')
+  } finally { await page.close() }
 })
 
 // ---------- trois onglets ----------
@@ -151,6 +160,7 @@ async function jouerJusqua(pages: Page[], fini: () => Promise<boolean>, delai: n
 
 test('trois onglets jouent une démo et une étape complètes contre le faux serveur', async () => {
   const pages: Page[] = []
+  try {
   for (const place of ['A', 'B', 'C']) pages.push(await ouvrir(`/jouer?place=${place}`))
 
   // accueil : prénom, « Prêt »
@@ -182,6 +192,15 @@ test('trois onglets jouent une démo et une étape complètes contre le faux ser
   await capture(pages[0], 'etape-2')
   assert.equal(await pages[0].$eval('.panneau', (e) => e.getAttribute('data-grille')), '4x4')
 
+  // voyant : une action validée allume le voyant vert, qui reste allumé (ici bien après ledMs = 1 s)
+  const allumees = async () => (await Promise.all(pages.map((p) => p.$$eval('.plaque', (ps) => ps.filter((x) => x.querySelector('.mp-led--on')).map((x) => (x as HTMLElement).dataset.module ?? ''))))).map((l) => l.join())
+  await jouerJusqua(pages, async () => (await allumees()).some((l) => l.length > 0), 30000, 'une première action validée en étape 2')
+  const vertes = await allumees()
+  await capture(pages[vertes.findIndex((l) => l.length > 0)], 'voyant-vert')
+  await new Promise((ok) => setTimeout(ok, 2500))
+  const encore = await allumees()
+  vertes.forEach((l, i) => { for (const id of l.split(',').filter(Boolean)) assert.ok(encore[i].split(',').includes(id), `voyant de ${id} toujours vert`) })
+
   // CL-27 : ni menu du clic droit ni sélection sur le panneau
   const p0 = pages[0]
   await p0.bringToFront()
@@ -196,17 +215,17 @@ test('trois onglets jouent une démo et une étape complètes contre le faux ser
   await p0.click('.ordre', { count: 2 })
   assert.equal(await p0.evaluate(() => getSelection()?.toString() ?? ''), '', 'double clic : rien de sélectionné')
 
-  // CL-25 : fenêtre réduite en cours de partie → message, le chrono continue
-  const chrono = () => p0.$eval('.bandeau__temps', (e) => e.textContent ?? '')
-  await p0.setViewport({ width: 1200, height: 700 })
-  await p0.waitForSelector('.ecran-joueur__voile-tout')
-  assert.match(await p0.$eval('.ecran-joueur__voile-tout', (e) => e.textContent ?? ''), /Reviens en plein écran.*Le chrono continue/)
-  await capture(p0, 'cl-25')
-  const t1 = await chrono()
-  await new Promise((ok) => setTimeout(ok, 1200))
-  assert.notEqual(await chrono(), t1, 'le chrono continue')
+  // fenêtre réduite en cours de partie : aucun voile, le panneau reste jouable et sans défilement
+  await p0.setViewport({ width: 1100, height: 650 })
+  await new Promise((ok) => setTimeout(ok, 300))
+  const petite = await p0.evaluate(() => ({
+    voile: !!document.querySelector('.ecran-joueur__voile-tout'),
+    defilement: document.documentElement.scrollHeight > innerHeight || document.documentElement.scrollWidth > innerWidth,
+    grise: !!document.querySelector('.mp-mech--disabled'),
+  }))
+  assert.deepEqual(petite, { voile: false, defilement: false, grise: false })
+  await capture(p0, 'petite-fenetre')
   await p0.setViewport(ECRAN)
-  await p0.waitForSelector('.ecran-joueur__voile-tout', { hidden: true })
 
   // CL-20 : l'onglet B rafraîchi retrouve sa place et son panneau
   const pb = pages[1]
@@ -216,8 +235,11 @@ test('trois onglets jouent une démo et une étape complètes contre le faux ser
   await pb.waitForSelector('.plaque')
   assert.equal((await plaques(pb)).map((x) => x.id + x.libelle).join(), avant)
   assert.match(await pb.$eval('.bandeau__place', (e) => e.textContent ?? ''), /Place B · Jules/)
+  // après le rafraîchissement, les voyants verts de B sont revenus
+  const vertesB = vertes[1].split(',').filter(Boolean)
+  if (vertesB.length) await pb.waitForFunction((ids: string[]) => ids.every((id) => document.querySelector(`.plaque[data-module="${id}"] .mp-led--on`)), {}, vertesB)
 
-  for (const p of pages) await p.close()
+  } finally { for (const p of pages) await p.close() }
   assert.deepEqual(erreurs, [], 'aucune erreur dans les pages')
 })
 

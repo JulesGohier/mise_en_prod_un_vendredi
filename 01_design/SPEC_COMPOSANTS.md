@@ -141,7 +141,7 @@ Le navigateur envoie chaque `action` au serveur par WebSocket ; le serveur la co
 | viser | 11 | point recentré (`locked`) |
 | affichage | 37, 38 | rien à vérifier : le serveur envoie le message et la consigne |
 
-- **Voyant** : `status: 'ok'` ou `'ko'` pendant 3 s (décision du 28 nov. 2026), puis `null`. Les règles d'exemple de la page de démonstration (`playground/rules.ts`) montrent un jugement possible pour chaque composant.
+- **Voyant** : `status: 'ok'` dès qu'une action est validée, gardé jusqu'au panneau suivant ; `'ko'` pendant 3 s après une erreur, puis `'ok'` si le module était déjà validé, `null` sinon (décision du 28 nov. 2026, qui remplace « 3 s puis `null` »). Les règles d'exemple de la page de démonstration (`playground/rules.ts`) montrent un jugement possible pour chaque composant.
 - **Pénalités** : une `action` qui ne correspond à aucun ordre (mauvais badge, mauvais fil, mauvais port…) est une erreur ; c'est le serveur qui ajoute le temps.
 
 ## Catalogue des 38 composants
@@ -253,6 +253,6 @@ Décisions encore ouvertes :
 
 Décidé le 28 nov. 2026 :
 
-- Voyant : allumé 3 s après une réponse.
+- Voyant : vert jusqu'au panneau suivant après une action validée ; orange 3 s après une erreur (révisé le 28 nov. 2026, soir). Halo vert de 2 s autour de la plaque validée.
 - Sons : aucun dans la V1. Clic, erreur, validation et ambiance pourront venir une fois la V1 validée.
-- Taille d'écran : 1366 × 768 au minimum. Au-delà, l'écran s'adapte : la grille grandit avec la fenêtre.
+- Taille d'écran : 1366 × 768 est la taille de référence, mais aucune taille n'est imposée ni vérifiée : la grille s'adapte à la fenêtre (révisé le 28 nov. 2026, soir).

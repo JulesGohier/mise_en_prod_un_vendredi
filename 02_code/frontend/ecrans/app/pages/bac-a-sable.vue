@@ -5,7 +5,8 @@
  * Même mise en page que l'écran joueur (bandeau 56 px, zone de l'ordre 128 px, panneau),
  * avec le vrai composant panneau. Tous les composants du catalogue sont rangés en planches
  * pleines, pour chaque grille des étapes, avec des libellés de 22 caractères. La valeur devient
- * simplement celle que le composant envoie ; chaque action allume le voyant 3 s et le halo.
+ * simplement celle que le composant envoie ; chaque action allume le voyant (jusqu'au changement
+ * de planche, comme en jeu jusqu'au panneau suivant) et le halo de 2 s.
  *
  * La zone de l'ordre affiche une mesure : taille de la fenêtre et d'une case, défilement,
  * libellés tronqués. La même mesure est posée en JSON sur `data-mesure` (tests navigateur).
@@ -51,21 +52,17 @@ const aller = (q: Record<string, string | number>) => router.replace({ query: { 
 
 // sans serveur : la valeur est celle que le composant envoie, et chaque geste fini allume le voyant
 const derniere = ref('')
-const minuteries = new Map<string, ReturnType<typeof setTimeout>>()
 function action(id: string, payload: Record<string, unknown>) {
   const m = modules.value.find((x) => x.id === id)
   if (!m) return
   derniere.value = `${m.component} · ${JSON.stringify(payload)}`
   m.status = 'ok'
   m.flash++
-  clearTimeout(minuteries.get(id))
-  minuteries.set(id, setTimeout(() => { m.status = null }, 3000))
 }
 function valeur(id: string, v: unknown) {
   const m = modules.value.find((x) => x.id === id)
   if (m) m.value = v
 }
-onBeforeUnmount(() => minuteries.forEach(clearTimeout))
 
 // mesure de la mise en page
 interface Mesure { fenetre: string; case: string; defilement: boolean; horsCadre: number; tronques: number; policeMin: number }

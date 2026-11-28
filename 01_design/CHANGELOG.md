@@ -100,6 +100,16 @@
   `singleCell` (4 × 3) ; faux serveur sur la composition de `etapes.json`, bouton
   de lancement sur 02 `MpChampignon`.
 
+### Révision de L5 (28 nov. 2026, soir)
+
+- Décisions de l'équipe : le voyant vert d'une action validée reste allumé
+  jusqu'au panneau suivant, prod comprise (« Pas de marquage » retiré de
+  `REGLES.md` § 4) ; halo vert de 2 s ; plus aucune taille d'écran imposée
+  (vérification au lancement et CL-25 retirées de `REGLES.md` § 3 et § 5).
+- Écran joueur, faux serveur et tests mis à jour. Les tests navigateur
+  ferment leurs onglets même en cas d'échec, et `VISIBLE=1` les montre dans
+  une vraie fenêtre Chrome.
+
 ### À faire ensuite (voir `SPEC_LOTS.md`)
 
 Vague 1 : L1 à L5, en parallèle.

@@ -174,3 +174,33 @@ test('mode clavier du faux serveur (tests navigateur) : démo et étape 1 jouabl
     await jusqua(() => robots.every((r) => r.etat.result?.delivered), 20000, 'le résultat')
   } finally { stop(); robots.forEach((r) => r.fermer()); await serveur.fermer() }
 })
+
+test('voyant : vert jusqu\'au panneau suivant (même après ledMs et un rafraîchissement), orange 3 s puis éteint', async () => {
+  const { serveur, robots, fin } = await partie({ etapes: 2, jouer: false })
+  try {
+    await prets(robots)
+    let stop = fairejouer(serveur.partie, robots)
+    await jusqua(() => robots.every((r) => r.etat.stage.stage === 1 && r.etat.stage.phase === 'playing'), 15000, 'l\'étape 1')
+    // on laisse jouer jusqu'à une première action validée en étape 1, puis on arrête
+    const vert = () => robots.flatMap((r) => r.etat.modules.filter((m) => m.status === 'ok').map((m) => ({ r, id: m.id })))
+    await jusqua(() => vert().length > 0, 5000, 'un voyant vert')
+    stop()
+    const { r, id } = vert()[0]
+    await attendre(serveur.partie.cfg.timings.ledMs * 3)
+    assert.equal(r.etat.modules.find((m) => m.id === id)?.status, 'ok', 'toujours vert après ledMs')
+    r.jouer = false
+    r.rouvrir()
+    await jusqua(() => r.etat.modules.find((m) => m.id === id)?.status === 'ok', 3000, 'le voyant vert après rafraîchissement')
+    // une erreur sur le leurre : orange, puis éteint (il n'a jamais été validé)
+    const leurre = r.etat.modules.find((m) => LEURRES.includes(m.label))!
+    r.connexion.action(leurre.id, { hits: 1 })
+    await jusqua(() => r.etat.modules.find((m) => m.id === leurre.id)?.status === 'ko', 2000, 'le voyant orange')
+    await jusqua(() => r.etat.modules.find((m) => m.id === leurre.id)?.status === null, 2000, 'le voyant éteint')
+    // panneau suivant : plus aucun voyant
+    r.jouer = true
+    stop = fairejouer(serveur.partie, robots)
+    await jusqua(() => robots.every((x) => x.etat.stage.stage === 2), 15000, 'l\'étape 2')
+    stop()
+    assert.ok(robots.every((x) => x.etat.modules.every((m) => m.status === null)), 'nouveau panneau : voyants éteints')
+  } finally { await fin() }
+})
