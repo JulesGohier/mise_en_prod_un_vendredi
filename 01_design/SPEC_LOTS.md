@@ -80,7 +80,7 @@ dans un second temps, une fois la V1 validée par une partie complète à trois
 | 0     | L0  | Socle et contrats                               | **livré**             | —                                                                                    |
 | 1     | L1  | Catalogue des commandes                         | à compléter           | grille fixe de 6 × 5 (28 nov., soir) — voir « À compléter » dans L1 ; textes relus   |
 | 1     | L2  | Tirage équitable (Java)                         | à compléter           | grille fixe de 6 × 5 (28 nov., soir) — voir « À compléter » dans L2                  |
-| 1     | L3  | Logiques des composants — simples               | prêt à coder          | —                                                                                    |
+| 1     | L3  | Logiques des composants — simples               | **livré**             | — (pour L6 : voir « Livré » dans L3)                                                 |
 | 1     | L4  | Logiques des composants — composées             | prêt à coder          | —                                                                                    |
 | 1     | L5  | Écran joueur (Nuxt)                             | **livré**             | branchement au vrai serveur (L7), polices embarquées (L9) — voir « Livré » dans L5   |
 | 2     | L6  | Moteur de partie (Java)                         | prêt à coder          | —                                                                                    |
@@ -319,6 +319,47 @@ de la valeur, but atteignable, entrée invalide refusée, phrase non vide —
 `SPEC_COMPOSANTS.md` § Validation pour ses composants.
 
 **Dépend de** : L0 (le contrat étendu).
+
+**Livré le 28 nov. 2026** (dans `02_code/backend/src/main/java/miseenprod/modules/`) :
+
+- Décisions de l'équipe, écrites dans `SPEC_COMPOSANTS.md` § Validation : une
+  valeur intermédiaire d'un nombre ou du sélecteur 13, le câble débranché (28)
+  et le lecteur vidé (30) donnent `EN_COURS` (ni coche ni erreur) ; un
+  maintien lâché avant la fin (`completed: false`) est sans effet
+  (`hasEffect` faux). Un autre port, fil, disquette, diode ou direction, ou la
+  mauvaise position d'une bascule, donne `RATE`.
+- Six logiques : `Geste.APPUI`, `Geste.MAINTIEN`, `Geste.RAFALE` (une classe :
+  pas de valeur, un seul but, aller au bout du geste), `new Bascule()`,
+  `new Nombre()`, `new Choix()`. `logic()` donne le nom de `catalogue.json` ;
+  le moteur choisit la logique par `components[component].logic`. `config()`
+  lit une entrée de `commands` ou `demo`, et aussi l'entrée du bouton de
+  lancement fabriquée par `Draw` (sans phrase : le libellé, initiale en
+  minuscule, en tient lieu). `Commande` porte ce que toutes lisent de l'entrée.
+- Valeurs (`valueJson`, le v-model du composant) : `null` pour 01-05 et le
+  joystick 31 (le manche revient au centre) ; un booléen (bascules) ; un
+  nombre, ou pour le DIP 24 ses bits, poids fort en premier ; un index pour
+  13, 28 et 30 (−1 = au repos) ; l'état de chaque diode (25) ; « coupé » par
+  fil (29). Valeur de départ tirée parmi les buts possibles, sauf le câble au
+  repos, le lecteur vide et les fils intacts.
+- Choix faits sans règle écrite (à revoir si besoin) : appui, maintien, rafale
+  et joystick ne sont jamais `isSatisfied` (geste à refaire, comme un bouton,
+  `REGLES.md` § 4) ; les champs redondants du payload (`option`, `label`,
+  `name`) doivent correspondre à l'index, les tableaux (`bits`, `cut`,
+  `states`) ne sont pas relus ; les listes en props (`options`, `ports`,
+  `wires`, `disks`, `states`, `labels`, `directions`) n'ont pas de valeur par
+  défaut : l'entrée doit les donner (elles le font toutes).
+- Pour L6 : `randomGoal` des fils (29) lève `IllegalStateException` quand tous
+  sont coupés (un fil ne revient pas, voir L1) : ne pas y créer d'ordre.
+  `hasEffect` faux : ne rien faire du tout (ni `apply`, ni `judge`). Les
+  `Map` de `config()` gardent l'ordre du catalogue : même graine, même but.
+- Contrôle : `mvn test`. `LogiqueTest` (série commune, sur chaque commande du
+  catalogue de la logique, 200 graines) : but différent de la valeur, but
+  atteignable (payload du composant Vue → `ATTEINT`), entrée invalide
+  refusée, phrase non vide et sans `{`. Une classe par logique (`AppuiTest`…
+  `ChoixTest`) l'hérite et ajoute les cas de § Validation. Pour L4 : hériter
+  de `LogiqueTest<C, V, I, G>`, donner `logique()`, `gagnant()` (le payload
+  qui atteint le but), `invalides()`, et `garde()` à faux si la valeur ne
+  garde pas le but une fois atteint.
 
 ## L4 — Logiques des composants : composées (Java)
 

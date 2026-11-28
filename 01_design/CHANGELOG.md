@@ -119,6 +119,17 @@
 - Faux serveur : page d'arbitre d'essai `/faux-arbitre` (messages d'arbitre
   du contrat, vue `overview`), en attendant la page `/arbitre` de L10.
 
+### Lot L3 livré (28 nov. 2026)
+
+- Décisions de l'équipe, écrites dans `SPEC_COMPOSANTS.md` § Validation :
+  ni coche ni erreur pour une valeur intermédiaire d'un nombre ou du
+  sélecteur 13, pour le câble débranché (28) et le lecteur vidé (30) ; un
+  maintien lâché avant la fin ne fait rien.
+- Ajoutés dans `miseenprod.modules` : `Geste` (appui, maintien, rafale),
+  `Bascule`, `Nombre`, `Choix` et `Commande` (lecture d'une entrée du
+  catalogue), et la série de tests commune `LogiqueTest`, que L4 réutilise.
+  Interface et conventions dans `SPEC_LOTS.md`, lot L3.
+
 ### À faire ensuite (voir `SPEC_LOTS.md`)
 
 Vague 1 : L1 à L5, en parallèle.
