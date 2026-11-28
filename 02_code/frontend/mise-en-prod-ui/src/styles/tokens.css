@@ -1,0 +1,24 @@
+/* Jetons de couleur et de forme du jeu « Mise en prod un vendredi ».
+   Aucune couleur en dur dans les composants communs : on change un jeton, tout suit. */
+:root {
+  --mp-ink: #121829;            /* contours, encre */
+  --mp-plate-hi: #eef1f6;       /* plaque : reflet */
+  --mp-plate: #dfe4ee;          /* plaque : teinte */
+  --mp-plate-lo: #c3cad8;       /* plaque : ombre */
+  --mp-plate-edge: #737d94;     /* tranche de la plaque */
+  --mp-console: #070a14;        /* rainure du pupitre autour de la plaque */
+  --mp-engrave: #2a3150;        /* gravure */
+  --mp-ok: #6ee7b0;             /* validé : réservé au voyant de la plaque */
+  --mp-ko: #ffab5e;             /* raté : réservé au voyant de la plaque */
+  --mp-info: #ffe066;           /* voyants d'information des mécanismes */
+  --mp-launch: #d7202f;         /* boutons de lancement, rien d'autre */
+  --mp-screen: #05070e;         /* fond des écrans */
+  --mp-screen-text: #7ef0bd;    /* texte des écrans */
+  --mp-font-engrave: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --mp-font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+.mp-mech { display: block; width: 100%; height: 100%; overflow: visible; user-select: none; -webkit-user-select: none; }
+.mp-mech--disabled { filter: grayscale(.85) brightness(.9); pointer-events: none; }
+.mp-mech text { user-select: none; }
+.mp-hit:focus-visible { stroke: #ff8a00; stroke-width: 4px; stroke-dasharray: 8 5; }

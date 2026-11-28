@@ -1,0 +1,255 @@
+# Mise en prod un vendredi · Spec des composants (Vue / Nuxt)
+
+Nov 28, 2026 · @Jules
+
+## Objet et périmètre
+
+On construit le panneau de jeu en Vue 3 (TypeScript, Nuxt en `ssr: false`) à partir de 38 composants réutilisables : 36 mécanismes et 2 écrans, chacun branché sur une même plaque générique. Le code de départ est livré avec ce document (archive `mise-en-prod-ui.zip`).
+
+- **Ce qui est livré** : la plaque (`MpPlate`), le nom gravé (`MpEngraving`), le voyant de validation (`MpLed`), les 38 composants, les pièces SVG communes, une page de démonstration et un test de rendu.
+- **Ce qui n'est pas dans ce périmètre** : le moteur de jeu côté serveur, la génération des ordres, les écrans du parcours (accueil, attente, lancement).
+- **Références** : l'[atelier des composants de la maquette](https://claude.ai/artifact/81FN8kQxjXNAhp5qk7nx3Z) (aspect et gestes validés), et les [specs du jeu](https://claude.ai/artifact/6znBNLTgQkDsEZbRowfefU) (règles, grilles, étapes).
+- **État** : les 38 composants se rendent avec leurs props par défaut et 1 à 2 variantes chacun, la vérification des types passe, et 9 composants ont été manipulés à la souris et au clavier dans Chrome. Aucun test avec des joueurs.
+
+Principe directeur : tout ce qu'on affiche passe par des props ou des slots (couleurs, libellés, nombre d'éléments, consignes). Pour changer la logique d'un geste, on crée un nouveau composant ou une variante, sans toucher aux autres.
+
+## Architecture
+
+Un panneau est une grille CSS de plaques ; chaque plaque contient un seul mécanisme ; chaque mécanisme est un composant Vue qui dessine en SVG à partir de pièces communes. Le serveur Java décide de tout ce qui est règle (ordre en cours, bonne réponse, pénalités) ; le navigateur ne fait qu'afficher et remonter les gestes.
+
+```
+Panneau (grille CSS, 4×3 ou 6×5)
+└─ MpPlate                 nom gravé + voyant + vis, 100 % de sa case
+   ├─ MpEngraving          (slot label)
+   ├─ MpLed                status venu du serveur
+   └─ Mp<Mécanisme>        (slot par défaut) SVG dans son propre viewBox
+      └─ core/svg.ts, color.ts, useMechanism.ts, frame.ts
+```
+
+| Couche | Dossier | Qui la modifie |
+| --- | --- | --- |
+| Jetons de couleur et polices | `src/styles/tokens.css` | rarement : change l'aspect de tout le jeu |
+| Pièces et outils communs | `src/core/` | rarement : toute modification touche les 38 composants |
+| Plaque, gravure, voyant | `src/components/` | rarement |
+| Mécanismes | `src/components/mechanisms/` | souvent : un fichier par composant, indépendants entre eux |
+| Catalogue | `src/catalogue.ts` | à chaque ajout : nom, logique serveur, emprise, variantes de test |
+| Démonstration et tests | `playground/`, `tests/` | à chaque ajout |
+
+- **Rendu** : chaque mécanisme est une fonction de rendu (`h()`), sans template, parce que le dessin est calculé (projection 2,5D, angles, positions). Le texte des écrans et le nom gravé sont en HTML et CSS, donc modifiables sans toucher au SVG.
+- **Dépendances** : Vue 3.5 uniquement. Aucune image, aucune bibliothèque graphique : tout est vectoriel, net à toutes les tailles.
+- **Intégration Nuxt** : copier `src/` ou l'ajouter comme couche, charger `tokens.css` et les deux polices (Barlow Condensed, JetBrains Mono), `ssr: false` (détail dans le README).
+
+## Socle commun
+
+Trois composants d'habillage et quatre fichiers d'outils servent à tous les mécanismes ; un mécanisme ne dessine que ce qui lui est propre.
+
+| Élément | Rôle | Ce qu'on lui passe |
+| --- | --- | --- |
+| `MpPlate` | La plaque : bandeau du nom en haut (environ 20 % de la hauteur), voyant à droite du bandeau, vis aux coins, mécanisme centré dessous. Prend 100 % de sa case. | `label`, `status` ('ok', 'ko', null), `showLed`, `screws` ; slot par défaut = le mécanisme ; slot `label` = gravure sur mesure |
+| `MpEngraving` | Le nom gravé : une ligne, en capitales, taille maximale qui tient (calcul CSS, unités de conteneur). | `label`, ou un slot |
+| `MpLed` | Le voyant de validation, un seul par plaque. N'affiche que ce que le serveur décide. | `status`, `okColor`, `koColor` |
+| `core/svg.ts` | Projection 2,5D (`K = 0,7`) et pièces : `box`, `cyl`, `well` (cuvette), `slot` (fente), `led`, `lcd` (écran), `keycap` (touche), `pushbutton`, `prism`, `flatText`. | coordonnées du repère du mécanisme |
+| `core/color.ts` | Couleurs passées en props : toute couleur CSS ; teintes claires et sombres calculées par `color-mix()`. | `'#5b8cff'`, `'rgb(220 40 90)'`, `'var(--x)'` ou une palette complète |
+| `core/useMechanism.ts` | Gestes et temps : `drag`, `spin` (tourner autour d'un axe), `tween`, `press` (touche), minuteries nettoyées au démontage, `useLocalModel` (v-model facultatif), `hitArea` (zone cliquable accessible). | — |
+| `core/frame.ts` | Cadre SVG du mécanisme (`viewBox` ajusté, centré, « contain ») et props communes `disabled`, `ariaLabel`. | — |
+
+Les coordonnées d'un geste sont converties dans le repère du mécanisme (`getScreenCTM`) : un composant reste juste à toutes les tailles d'affichage.
+
+## Contrat d'un mécanisme
+
+Tous les mécanismes suivent le même contrat, ce qui permet d'en ajouter ou d'en remplacer un sans toucher à la plaque ni au reste du panneau.
+
+| Point | Règle |
+| --- | --- |
+| État | `modelValue` + `update:modelValue` (v-model). Facultatif : sans v-model, le composant garde son propre état. |
+| Pendant le geste | `update:modelValue` suit le doigt (valeur provisoire). Rien ne part au serveur. |
+| Geste fini | événement `action` avec un objet de données (voir le catalogue). C'est lui qu'on envoie au serveur. |
+| Événements en plus | `cancel` (01), `open` (03), `digit` (17), `full` (26), `pick` (33), `complete` (34, 35). |
+| Contenu | Couleurs, libellés, nombres d'éléments, zones, délais : toujours des props, avec une valeur par défaut. |
+| Communes | `disabled` (grisé, aucune interaction), `ariaLabel` (nom lu par les lecteurs d'écran). |
+| Validation | Aucun mécanisme ne décide si c'est bon : le serveur juge l'`action` et renvoie `status` à la plaque. |
+| Pointeur | Pointer events (souris et tactile), capture du pointeur pendant un glisser, zones cliquables d'au moins 32 px affichés. |
+| Clavier | Chaque zone cliquable est focusable ; Entrée ou Espace = clic ; flèches pour les réglages (potentiomètre, levier, sélecteur, vanne, curseur, molettes, joystick…). |
+| Variante | Pour une autre logique de geste : copier le composant le plus proche, garder ce contrat, changer le geste. |
+
+```vue
+<MpPlate :label="module.label" :status="module.status">
+  <MpVanne v-model="module.state" :max-crans="10" :green-zone="[6, 8]" @action="(p) => ws.send({ type: 'action', module: module.id, payload: p })" />
+</MpPlate>
+```
+
+## Couleurs
+
+Aucune couleur n'est écrite en dur dans les pièces communes : elles lisent des jetons CSS, et chaque mécanisme reçoit ses couleurs en props.
+
+| Jeton | Valeur | Règle d'usage |
+| --- | --- | --- |
+| `--mp-ink` | #121829 | contours, encre |
+| `--mp-plate-hi` / `--mp-plate` / `--mp-plate-lo` | #eef1f6 / #dfe4ee / #c3cad8 | dégradé de la plaque |
+| `--mp-engrave` | #2a3150 | gravure du nom |
+| `--mp-ok` | #6ee7b0 | validé : réservé au voyant de la plaque |
+| `--mp-ko` | #ffab5e | raté : réservé au voyant de la plaque |
+| `--mp-launch` | #d7202f | boutons de lancement, rien d'autre |
+| `--mp-info` | #ffe066 | diodes d'information des mécanismes (crans, bits, ports…) |
+| `--mp-screen` / `--mp-screen-text` | #05070e / #7ef0bd | fond et texte des écrans |
+
+- **Couleur en prop** : toute couleur CSS est acceptée (`'#5b8cff'`, `'rgb(220 40 90)'`, `'hsl(…)'`, `'var(--ma-couleur)'`). Les reflets et les ombres d'une pièce sont calculés par le navigateur avec `color-mix()` : changer une couleur à chaud met à jour tout le volume.
+- **Palette sur mesure** : à la place d'une couleur, on peut passer `{ light, base, mid, dark, deep }`.
+- **Exemples** : couleur de gaine du câble (`cableColor`), couleurs des fils à couper (`wires[].color`), des fils à relier (`colors`), des badges, des disquettes, des pads, des capuchons de la table de mixage, de la zone verte des cadrans.
+- **Teintes de départ** (bleu, jaune, vert, violet, orange, turquoise, blanc, gris) : `PALETTES` dans `core/color.ts`, mêmes valeurs que la maquette.
+
+## Tailles, grille et responsive
+
+Le panneau est une grille CSS ; chaque plaque remplit sa case et tout ce qu'elle contient se déduit de sa taille. Aucune position n'est fixée en pixels.
+
+| Grille ou emprise | Taille d'une case ou d'un bloc (écran 1366 × 768) | Composants |
+| --- | --- | --- |
+| Grille 4×3 (démo) | 317 × 171 | tous, sur 1 case |
+| Grille 6×5 (prod), 1 case | 210 × 100 | 01 à 12, 19, 23, 25, 31, 32, 38 |
+| 6×5, 2 cases l'une au-dessus de l'autre | 210 × 206 | 13 à 16, 18, 20, 24, 26 à 30, 33 à 36 |
+| 6×5, bloc 2 × 2 | 426 × 206 | 17, 21, 22, 37 |
+
+- **Plaque** : `MpPlate` est un conteneur (`container-type: size`). Bandeau du nom : `clamp(16px, 20cqh, 64px)` ; voyant : 55 % du bandeau ; mécanisme : tout le reste, avec une petite marge.
+- **Nom gravé** : une ligne ; taille = la plus grande qui tient (hauteur du bandeau ou largeur libre divisée par le nombre de lettres).
+- **Mécanisme** : SVG avec un `viewBox` cadré sur sa vraie emprise, `preserveAspectRatio="xMidYMid meet"` : il grandit et se centre seul dans la zone libre.
+- **Pourquoi 2 cases en hauteur** : une case de 6×5 est plate (210 × 100) ; deux cases côte à côte ne grossissent pas le mécanisme, deux cases empilées le grossissent d'environ 2 fois.
+- **Écrans plus grands** : rien à changer, la grille grandit et les plaques suivent. En dessous de 1366 × 768, les cases de 6×5 deviennent trop petites pour certains gestes (cadran, molettes) : à éviter.
+
+## Validation et échanges avec le serveur
+
+Le navigateur envoie chaque `action` au serveur par WebSocket ; le serveur la compare à l'ordre en cours et renvoie le statut du voyant. Le contenu affiché (nom gravé, couleurs, messages des écrans) vient aussi du serveur, sous forme de props.
+
+```json
+{ "type": "action", "module": "m-07", "payload": { "crans": 4 } }
+{ "type": "status", "module": "m-07", "status": "ok" }
+{ "type": "props",  "module": "m-31", "props": { "message": "DISQUE PLEIN", "hint": "purge les logs", "tone": "warning" } }
+```
+
+| Logique serveur | Composants | Ce que le serveur vérifie |
+| --- | --- | --- |
+| appui | 01, 02, 03 | un appui pendant que l'ordre est actif |
+| maintien | 04 | `completed: true` (charge complète) |
+| rafale | 05 | jauge pleine |
+| bascule | 06, 07, 09, 10 | la position demandée (`on`, `checked`, `unlocked`) |
+| nombre | 08, 12, 14, 15, 18, 19, 24 | la valeur demandée (cran, tours, %, bits…) |
+| choix | 13, 25, 28, 29, 30, 31 | l'option, le port, le fil, la disquette ou la direction demandés |
+| multi-réglage | 20, 27 | toutes les valeurs ou toutes les cases demandées |
+| séquence | 16, 17, 21, 22, 26, 32, 35 | le code, le numéro, la commande, la suite ou le tracé exacts |
+| timing | 23 | `hit: true` (aiguille arrêtée dans la zone) |
+| vitesse | 33, 36 | le bon badge et `ms` dans la fourchette ; la zone tenue assez longtemps |
+| relier | 34 | chaque essai (`correct`), puis `complete` |
+| viser | 11 | point recentré (`locked`) |
+| affichage | 37, 38 | rien à vérifier : le serveur envoie le message et la consigne |
+
+- **Voyant** : `status: 'ok'` ou `'ko'` pendant environ 1,5 s, puis `null`. Les règles d'exemple de la page de démonstration (`playground/rules.ts`) montrent un jugement possible pour chaque composant.
+- **Pénalités** : une `action` qui ne correspond à aucun ordre (mauvais badge, mauvais fil, mauvais port…) est une erreur ; c'est le serveur qui ajoute le temps.
+
+## Catalogue des 38 composants
+
+Chaque ligne donne le composant Vue, son emprise en grille 6×5, ce que porte son v-model, ce qu'il émet quand le geste est fini, et les props de contenu qu'on peut régler. Le détail (types, valeurs par défaut) est en tête de chaque fichier.
+
+| N° | Composant | Emprise | v-model | `action` émis | Props de contenu |
+| --- | --- | --- | --- | --- | --- |
+| 01 | `MpPoussoir` | 1 case | — | `{ pressed, ms }` (+ `cancel`) | `color`, `glow` |
+| 02 | `MpChampignon` | 1 case | — | `{ hits }` | `color`, `collarColor`, `flashColor` |
+| 03 | `MpSousCapot` | 1 case | — | `{ pressed }` (+ `open`) | `color`, `lidTint`, `stripeColor`, `closeAfter` |
+| 04 | `MpMaintien` | 1 case | progression 0–1 | `{ completed, progress }` | `color`, `ledColor`, `ledCount`, `duration` |
+| 05 | `MpPompe` | 1 case | niveau 0–100 | `{ full }` | `color`, `segmentColors`, `step`, `leak`, `resetAfter` |
+| 06 | `MpTige` | 1 case | booléen | `{ on }` | `tilt` |
+| 07 | `MpBascule` | 1 case | booléen | `{ on }` | `onLabel`, `offLabel`, `glowColor` |
+| 08 | `MpLevierCrans` | 1 case | cran | `{ notch }` | `notches`, `handleColor`, `ledColor`, `showNumbers` |
+| 09 | `MpCase` | 1 case | booléen | `{ checked }` | `color` |
+| 10 | `MpCle` | 1 case | booléen | `{ unlocked }` | `color` |
+| 11 | `MpRadar` | 1 case | — | `{ locked }` | `color`, `tolerance`, `drift`, `relockAfter` |
+| 12 | `MpPotar` | 1 case | 0–max | `{ value }` | `max`, `ledColors`, `pointerColor` |
+| 13 | `MpSelecteur` | 2 en hauteur | index | `{ index, option }` | `options`, `ledColor`, `sweep` |
+| 14 | `MpManivelle` | 2 en hauteur | tours | `{ turns }` | `handleColor`, `fanGlow`, `unit`, `allowReverse`, `resetAfter` |
+| 15 | `MpVanne` | 2 en hauteur | crans | `{ crans }` | `maxCrans`, `greenZone`, `color`, `zoneColor` |
+| 16 | `MpMolettes` | 2 en hauteur | code ('427') | `{ code }` sur ✓ | `wheels`, `okColor`, `okLabel` |
+| 17 | `MpCadran` | 2 × 2 | numéro | `{ number }` sur ✓ (+ `digit`) | `digits`, `maxDigits`, `okColor`, `clearColor` |
+| 18 | `MpCurseur` | 2 en hauteur | min–max | `{ value }` | `min`, `max`, `step`, `unit`, `color`, `keyStep` |
+| 19 | `MpCompteur` | 1 case | min–max | `{ value }` | `min`, `max`, `step`, `pad`, `minusLabel`, `plusLabel` |
+| 20 | `MpMixage` | 2 en hauteur | niveaux \[ \] | `{ levels }` | `count`, `max`, `names`, `colors` |
+| 21 | `MpPave` | 2 × 2 | saisie | `{ code, complete }` sur ✓ | `keys` (disposition), `length`, `mask`, `clearKey`, `okKey`, couleurs |
+| 22 | `MpTerminal` | 2 × 2 | mots \[ \] | `{ command }` sur ⏎ | `words`, `maxLength`, `prompt`, libellés et couleurs |
+| 23 | `MpAiguille` | 1 case | — | `{ hit, angle }` | `zone`, `sweep`, `period`, `zoneColor`, `buttonColor` |
+| 24 | `MpDip` | 2 en hauteur | bits \[ \] | `{ bits, value }` | `count`, `labels`, `color`, `ledColor`, `showValue` |
+| 25 | `MpDiodes` | 1 case | états \[ \] | `{ index, state, states }` | `count`, `columns`, `states` (nom + couleur), `labels` |
+| 26 | `MpPads` | 2 en hauteur | suite \[ \] | `{ sequence, symbols }` sur ✓ (+ `full`) | `pads` (forme + couleur), `maxLength`, couleurs |
+| 27 | `MpMatrice` | 2 en hauteur | cases \[ \] | `{ cells, lit }` | `rows`, `cols`, `colLabels`, `rowLabels`, `color` |
+| 28 | `MpCable` | 2 en hauteur | port | `{ port, label, value }` | `ports`, `cableColor`, `plugColor`, `ledColor` |
+| 29 | `MpFils` | 2 en hauteur | coupés \[ \] | `{ index, name, cut }` | `wires` (couleur + nom), `restoreAfter`, `sparkColor` |
+| 30 | `MpDisquette` | 2 en hauteur | disquette | `{ index, label }` | `disks` (étiquette + couleur), `emptyLabel` |
+| 31 | `MpJoystick` | 1 case | direction | `{ direction }` | `directions`, `color`, `arrowColor` |
+| 32 | `MpSchema` | 1 case | chemin \[ \] | `{ path }` | `rows`, `cols`, `color` |
+| 33 | `MpBadge` | 2 en hauteur | — | `{ badge, name, ms }` (+ `pick`) | `badges` (nom + couleur), `message`, `minMs`, `maxMs` |
+| 34 | `MpRelier` | 2 en hauteur | liaisons \[ \] | `{ left, right, correct }` (+ `complete`) | `colors`, `rightOrder`, `allowWrong`, `doneColor` |
+| 35 | `MpCollecteurs` | 2 en hauteur | prochain nombre | `{ value, correct }` (+ `complete`) | `count`, `order`, `perRow`, `litColor`, `errorColor`, `reshuffle` |
+| 36 | `MpDynamo` | 2 en hauteur | niveau | `{ held }` | `maxCrans`, `greenZone`, `decay`, `holdMs`, couleurs |
+| 37 | `MpEcran` | 2 × 2 | — | — | `title`, `message`, `hint`, `tone`, `accent`, slot |
+| 38 | `MpPetitEcran` | 1 case | — | — | `message`, `hint`, `tone`, `accent`, slot |
+
+Exemple de modularité : `<MpCable :ports="[{ label: 'HDMI' }, { label: 'USB' }]" cable-color="rgb(220 40 90)" />` donne un câble rose à deux prises, sans toucher au code du composant.
+
+## Écrans d'affichage 37 et 38
+
+Les écrans ne se manipulent pas : le serveur y écrit l'erreur courante et, entre parenthèses, la consigne à suivre. Ils n'ont pas de voyant (`showLed: false` sur la plaque, la vis du coin revient).
+
+| Prop | Grand (`MpEcran`) | Petit (`MpPetitEcran`) |
+| --- | --- | --- |
+| `title` | ligne de titre, ex. « ⚠ INCIDENT EN COURS » | — |
+| `message` | message principal, retour à la ligne automatique | mot-clé d'état, ex. « DISQUE PLEIN » |
+| `hint` | consigne, affichée entre parenthèses | idem |
+| `tone` | `alert` rouge clair, `warning` orange, `ok` vert, `info` bleu : couleur du titre | couleur du message |
+| `accent` | couleur libre qui remplace la tonalité | idem |
+| slot par défaut | n'importe quel HTML posé à plat sur la vitre (icône, liste, compte à rebours…) | idem |
+| Emprise 6×5 | bloc 2 × 2 | 1 case |
+
+- Le texte est en HTML dans un `foreignObject` : il passe à la ligne seul et reste lisible à toutes les tailles.
+- L'écran annonce ses changements aux lecteurs d'écran (`role="status"`, `aria-live="polite"`).
+- **Ce n'est jamais un affichage à un seul joueur.** Pendant un incident (`REGLES.md` § 8), l'écran (37 ou 38) de **chaque** joueur s'allume en même temps, avec un contenu différent pour chacun selon son rôle dans l'incident (ex. l'un voit le nom de la bonne sauvegarde, un autre doit le choisir parmi plusieurs noms proches) : ils résolvent toujours l'incident ensemble, à la voix. Reste à décider : combien de temps un message reste affiché hors incident (une erreur isolée sur un seul panneau, le cas échéant).
+
+## Tests et critères d'acceptation
+
+Trois vérifications tournent déjà sur le code livré ; les critères ci-dessous valent pour chaque composant ajouté ou modifié.
+
+| Vérification | Commande | Résultat actuel |
+| --- | --- | --- |
+| Rendu de chaque composant et de ses variantes, sur une plaque | `npm test` | les 38 se rendent, sans erreur ni valeur `NaN` ou `undefined` dans le dessin |
+| Types (mode strict) | `npm run typecheck` | aucune erreur |
+| Gestes dans un vrai navigateur (Chrome) | page de démonstration, `npm run dev` | 9 composants vérifiés : 01, 07, 08, 12 (au clavier), 17, 21, 22, 26, 29 ; voyant vert reçu à chaque bonne réponse |
+
+Critères d'acceptation d'un composant :
+
+- [ ] Il remplit sa plaque aux trois tailles (4×3, 6×5 sur 1 case, 6×5 sur son emprise) sans déborder ni être coupé.
+- [ ] Toutes ses couleurs, libellés et nombres d'éléments sont des props ; changer une prop met à jour le dessin sans recharger.
+- [ ] Il émet `action` une seule fois par geste fini, avec les données listées au catalogue.
+- [ ] Il marche avec et sans v-model.
+- [ ] Les cas limites tiennent : clics répétés, suite déjà pleine, valeur hors bornes, geste abandonné (doigt sorti de la zone), `disabled`.
+- [ ] Il se manipule au tactile et au clavier (Tab, Entrée ou Espace, flèches pour les réglages).
+- [ ] Aucune minuterie ne continue après son démontage.
+- [ ] Il est ajouté au catalogue avec au moins une variante, et `npm test` passe.
+
+Pas encore testé : les 29 autres composants dans un navigateur, Safari et Firefox, une tablette tactile, et le comportement à 4 joueurs sur le réseau de la salle.
+
+## Reste à faire
+
+Les composants sont prêts à être branchés ; ce qui suit reste à construire ou à décider par l'équipe.
+
+| Tâche | Où | Détail |
+| --- | --- | --- |
+| Composant panneau | Nuxt | grille 4×3 ou 6×5 qui place les plaques selon leur emprise (1 case, 2 en hauteur, 2 × 2), à partir de la liste envoyée par le serveur |
+| Liaison WebSocket | Nuxt | envoyer chaque `action`, appliquer `status` et `props` reçus (format dans la partie serveur) |
+| Jugement des actions | Java | une règle par logique serveur (12 logiques, voir le tableau de la partie serveur) ; les règles d'exemple de `playground/rules.ts` servent de point de départ |
+| Pénalités | Java | temps ajouté par erreur (mauvais badge, mauvais fil, mauvais port…) |
+| Contenu des écrans 37 et 38 | Java | message, consigne et tonalité pour chaque incident |
+| Polices hors ligne | Java + Nuxt | servir Barlow Condensed et JetBrains Mono depuis le serveur du jeu, sans Google Fonts |
+| Tests navigateur | Nuxt | les 29 composants pas encore manipulés ; Firefox, Safari, une tablette |
+| Performance | Nuxt | 30 plaques animées à la fois (radar, aiguille, dynamo) sur les machines de la salle |
+
+Décisions encore ouvertes :
+
+- Pendant un incident, l'écran de **chaque** joueur s'allume en même temps avec son propre contenu (jamais un seul qui voit, les autres qui attendent) — voir `REGLES.md` § 8 et la note ci-dessus. Reste à fixer la durée d'affichage d'un message hors incident.
+- Durée d'affichage du voyant après une réponse (1,5 s proposé).
+- Sons (clic, erreur, validation) : pas prévus dans les composants pour l'instant.
+- Taille d'écran minimale acceptée pour la grille 6×5 (1366 × 768 proposé).

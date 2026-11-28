@@ -1,0 +1,583 @@
+# Mise en prod un vendredi : specs du défi bonus
+
+Nov 28, 2026 · @Jules
+
+
+> **Version en ligne, avec les schémas :** https://claude.ai/artifact/6znBNLTgQkDsEZbRowfefU
+> **Ce document est le PDF/texte de référence pour l'historique des décisions de jeu (parcours, ordres, pénalités, architecture, cas limites). Les sections 6, 7 et 10 ci-dessous décrivent une version antérieure du système de composants (3 logiques, 8 apparences) : elles sont dépassées depuis le tri des composants du 28 nov. 2026. Pour le système actuel (38 composants, 12 logiques), voir `SPEC_COMPOSANTS.md` et `SPEC_LOTS.md`.**
+
+## 1. Résumé et décisions
+
+Trois joueurs mènent ensemble le projet du site de la Nuit de l'info, du cahier des charges à la mise en prod. Chacun a un panneau de commandes que lui seul voit. Chacun lit des ordres que l'équipe doit exécuter, sur son panneau ou sur celui d'un coéquipier. Le meilleur temps gagne.
+
+| Sujet | Décision de ces specs |
+| --- | --- |
+| Équipe | 3 joueurs pour le classement, avec le même rôle |
+| Parcours | Une démo hors chrono en 4 × 3, puis 6 étapes : cahier des charges, développement, build, tests, préprod, prod |
+| Fin d'une étape | Un bouton rouge dans la grille d'un joueur, qui change à chaque étape. Une erreur de lancement coûte 10 s |
+| Panneaux | Ils grandissent de 12 à 30 commandes par joueur. En prod, les 90 commandes de l'équipe servent toutes |
+| Durée | 12 min maximum au chrono. Durée visée : 6 à 10 min, à vérifier en test |
+| Matériel | 1 PC portable et 1 souris par joueur. Pas de téléphone |
+| Technique | Nuxt côté écrans, Java et Jakarta EE 11 côté serveur, WebSocket, réseau local sans internet |
+| Première version | La démo et les 6 étapes avec 3 logiques de commande : appuyer, basculer, choisir |
+| Ensuite | 3 incidents (priorité 1), puis les défis au volume de la voix (priorité 2) |
+
+Tous les chiffres de réglage (durées, quotas, pénalités) sont des **valeurs de départ**. Ils vont dans un fichier de configuration et seront ajustés en test.
+
+Le principe contre le joueur qui prend le lead : les trois ont la même charge en même temps. Personne ne voit les ordres ni le panneau des autres.
+
+## 2. Une partie, de la démo à la prod
+
+Après une démo, six étapes suivent la vie d'un projet. Chaque étape se termine quand l'équipe a réussi ses ordres, puis lancé la suite avec un bouton caché dans une grille. La livraison est le tout dernier bouton.
+
+| Étape | Grille | Ordres lus par joueur | Actions par ordre | Actions de l'équipe | Ordre des actions | Temps par ordre | Bouton qui la termine |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Démo | 4 × 3 | 3 | 1 | 9 | Sans objet | Sans limite | Initialiser le projet |
+| 1. Cahier des charges | 4 × 3 | 3 | 1 | 9 | Sans objet | 15 s | Valider les specs |
+| 2. Développement | 4 × 4 | 4 | 1 | 12 | Sans objet | 15 s | Lancer le build |
+| 3. Build | 5 × 4 | 2 | 2 | 12 | Libre | 25 s | Lancer les tests |
+| 4. Tests | 6 × 4 | 3 | 2 | 18 | Libre | 25 s | Envoyer en préprod |
+| 5. Préprod | 5 × 5 | 2 | 3 | 18 | Libre | 40 s | Déployer en prod |
+| 6. Prod | 6 × 5 | 10 | 3 | 89 | Imposé | 40 s | Livrer le site |
+
+Hors démo, chaque joueur lit 24 ordres et l'équipe réalise 158 actions, plus 6 lancements. En prod, un des 30 ordres n'a que 2 actions : la place restante est le bouton « Livrer le site ».
+
+### La démo
+
+Elle sert uniquement à prendre l'interface en main : ni chrono, ni pénalité, ni ordre qui expire. Elle utilise ses propres commandes, très simples.
+
+1. **Libre, 60 s.** « Touchez à tout ! » Chacun manipule son panneau, sans aucun ordre.
+2. **Guidée.** Chacun lit 3 ordres d'une action : un pour lui, un pour chaque coéquipier. Chacun exécute une action de chaque logique.
+3. **Premier lancement.** Un joueur reçoit « Faut initialiser le projet ! » et un autre a le bouton rouge. Quand il appuie, un compte à rebours de 3 s part, puis le chrono démarre avec l'étape 1.
+
+La démo vise 3 min au maximum. L'arbitre peut la raccourcir en passant au lancement, ou la recommencer.
+
+### Le bouton de lancement
+
+- **Une vraie commande de la grille :** un gros bouton rouge, à une place tirée au sort, présent dès le début de l'étape. D'autres gros boutons, comme `DEPLOY` ou `SHIP IT`, peuvent semer le doute.
+- **Le moment :** quand tous les ordres de l'étape sont réussis, un joueur reçoit l'ordre de lancement, avec 15 s. Un **autre** joueur a le bouton.
+- **Lancé trop tôt :** un appui avant cet ordre affiche « Pipeline cassé » et coûte 10 s. L'étape continue.
+- **Lancé trop tard :** après 15 s, l'équipe prend 10 s de pénalité et l'ordre recommence.
+
+Les places A, B et C sont tirées au sort à chaque partie. Sur les six étapes, chacun possède le bouton deux fois et annonce le lancement deux fois. Chaque duo annonceur et porteur apparaît une seule fois.
+
+| Étape | Annonce le lancement | A le bouton |
+| --- | --- | --- |
+| 1. Cahier des charges | A | B |
+| 2. Développement | B | C |
+| 3. Build | C | A |
+| 4. Tests | C | B |
+| 5. Préprod | A | C |
+| 6. Prod | B | A |
+
+Pour la démo, les deux rôles sont tirés au sort, hors de cette rotation.
+
+### Déroulé à un poste
+
+1. **Installation (environ 2 min).** L'arbitre saisit le nom de l'équipe. Chacun s'assoit, entre son prénom et clique sur « Prêt ».
+2. **Démo (3 min au maximum).** L'arbitre l'ouvre, et l'équipe la termine avec « Initialiser le projet ».
+3. **Les six étapes.** Entre deux étapes, un écran « Nouveau panneau » dure 5 s, chrono arrêté.
+4. **Résultat.** L'écran affiche « Site en ligne » ou « Déploiement annulé », le temps, les pénalités et quelques statistiques.
+5. **Remise à zéro (environ 1 min).** L'arbitre valide le résultat, et le poste est prêt pour l'équipe suivante.
+
+Il faut prévoir des créneaux d'environ **20 min**, soit 3 équipes par heure et par poste. C'est une estimation à confirmer avec la première partie chronométrée.
+
+## 3. Les panneaux
+
+Le panneau change à chaque étape et grandit de 12 à 30 commandes par joueur. Les premières étapes ont beaucoup de commandes jamais demandées. En prod, il n'y en a plus aucune : les 90 commandes de l'équipe servent toutes.
+
+*(schéma dans la version en ligne de ce document)*
+
+| Étape | Grille | Appuyer | Basculer | Choisir | Pour l'équipe | Commandes demandées au plus, lancement compris | Paires pièges |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Démo | 4 × 3 | 4 | 4 | 4 | 36 | 10 sur 36 | 0 |
+| 1. Cahier des charges | 4 × 3 | 4 | 4 | 4 | 36 | 10 sur 36 | 0 |
+| 2. Développement | 4 × 4 | 6 | 5 | 5 | 48 | 13 sur 48 | 0 |
+| 3. Build | 5 × 4 | 7 | 6 | 7 | 60 | 13 sur 60 | 2 |
+| 4. Tests | 6 × 4 | 8 | 8 | 8 | 72 | 19 sur 72 | 3 |
+| 5. Préprod | 5 × 5 | 9 | 8 | 8 | 75 | 19 sur 75 | 4 |
+| 6. Prod | 6 × 5 | 10 | 10 | 10 | 90 | **90 sur 90** | 5 |
+
+Les colonnes Appuyer, Basculer et Choisir donnent la composition d'un panneau. Le bouton de lancement compte parmi les boutons à appuyer de son porteur.
+
+La prod s'arrête à 6 × 5 pour que tout puisse servir sans rendre la partie interminable. En 7 × 5, cette seule étape demanderait 104 actions et un lancement, au lieu de 89 et un lancement.
+
+**Aucun libellé n'apparaît deux fois dans une étape, ni dans deux étapes qui se suivent.** Il peut revenir plus tard. Une paire piège réunit deux libellés proches, comme `git push` et `git pull`. Les deux sont toujours présents ensemble, sur un même panneau ou sur deux.
+
+### L'écran d'un joueur
+
+| Zone | Contenu | Hauteur dans la maquette |
+| --- | --- | --- |
+| Bandeau | Étape, progression du déploiement, chrono | 56 px |
+| Ordre | L'ordre à annoncer et son compte à rebours | 128 px |
+| Panneau | La grille de modules, sans défilement | Le reste, soit 584 px |
+
+- **Écran minimal : 1366 × 768**, navigateur en plein écran, zoom à 100 %. Sur cette taille, une case de la grille 6 × 5 fait environ 210 × 100 px.
+- **Vérification au lancement.** Si la fenêtre est trop petite, la page l'indique et le joueur ne peut pas se déclarer prêt.
+- **Libellés :** 22 caractères au maximum, 2 lignes, texte d'au moins 14 px.
+- **Police :** une police à chasse fixe pour les commandes et les valeurs, qui distingue bien `0`, `O`, `1`, `l` et `I`.
+- **Couleurs :** elles sont décoratives et ne portent jamais seules une information. Aucun ordre ne désigne un module par sa couleur ou sa position.
+- **État visible :** chaque module affiche sa valeur en texte, par exemple « Activé » ou « 3 ».
+- **Matériel identique :** une souris par joueur, et si possible les mêmes écrans à tous les postes.
+
+**Maquette de la démo :** [les écrans, l'arbitre et les 8 apparences](https://claude.ai/artifact/81FN8kQxjXNAhp5qk7nx3Z). Le premier écran se joue en mode Play. Les coéquipiers y sont simulés, et la partie libre y passe à la suite après 8 manipulations, sans attendre les 60 s.
+
+Elle est dessinée pour la grille **4 × 3**, avec des cases d'environ 317 × 171 px. En 6 × 5, les commandes telles quelles ne tiennent pas. Il faudra une **version compacte** : commandes plus petites, relief réduit et texte gardé à 14 px. Il faut la maquetter avant de terminer le lot 1.
+
+### Équité entre les équipes
+
+- **Fixe pour tout le monde :** la composition ci-dessus et le **scénario des ordres**. Le scénario dit qui lit, combien d'actions et qui les exécute.
+- **Tiré au sort à chaque partie :** les libellés, leur place, les modules visés et les valeurs demandées. Observer une autre équipe sert donc peu.
+- **Rejouable :** le serveur enregistre la graine du tirage avec le résultat. Elle permet de recréer les panneaux en cas de contestation.
+
+## 4. Les ordres et les règles
+
+Chaque joueur a **un seul ordre à lire à la fois**, donc l'équipe en a jusqu'à trois en cours. L'écran ne dit jamais qui possède la commande. Le lecteur l'annonce, la cherche aussi chez lui, et celui qui l'a agit.
+
+Un ordre s'affiche avec une exclamation et des actions à l'infinitif :
+
+> Les gars ! Faut activer le pare-feu !
+
+En prod, les trois actions sont numérotées et doivent être faites dans cet ordre.
+
+| Logique | Phrase générée |
+| --- | --- |
+| Appuyer | « Lancer git pull », « Appuyer sur le CSS qui tient » |
+| Basculer | « Activer / Désactiver … », « Monter / Baisser … », « Cocher / Décocher … » |
+| Choisir | « Mettre le port de l'API sur 8080 » |
+
+### Répartition des actions
+
+Chaque joueur reçoit exactement la même répartition. Voici les actions lues par **un** joueur.
+
+| Étape | Sur son propre panneau | Chez le 1er coéquipier | Chez le 2e coéquipier | Total |
+| --- | --- | --- | --- | --- |
+| 1. Cahier des charges | 1 | 1 | 1 | 3 |
+| 2. Développement | 0 | 2 | 2 | 4 |
+| 3. Build | 2 | 1 | 1 | 4 |
+| 4. Tests | 2 | 2 | 2 | 6 |
+| 5. Préprod | 2 | 2 | 2 | 6 |
+| 6. Prod | 10 | 10 | 10 | 30 |
+| **Total** | **17** | **18** | **18** | **53** |
+
+Les 30 de la prod comprennent le bouton « Livrer le site » pour le joueur qui l'annonce. Les cinq autres lancements s'ajoutent à ce tableau.
+
+En développement, tout passe par la parole. Dans les autres étapes arrive le « ah non, c'est moi qui l'ai ! ». En prod, un même ordre vise toujours au moins deux joueurs différents.
+
+### Vie d'un ordre
+
+*(schéma dans la version en ligne de ce document)*
+
+1. **Création.** Le serveur prend la forme suivante dans le scénario du lecteur. Il choisit des modules libres, avec un but différent de leur valeur du moment.
+2. **Réservation.** Un module n'appartient qu'à un seul ordre en cours.
+3. **Exécution.** Chaque action réussie se coche chez le lecteur. Celui qui agit voit un flash vert. Une action cochée reste acquise.
+4. **Réussite.** Toutes les actions sont faites. La barre de l'étape avance et le lecteur reçoit l'ordre suivant 1 s plus tard.
+5. **Expiration.** Le temps est écoulé. L'équipe prend 5 s de pénalité et le lecteur reçoit un ordre de même forme avec d'autres commandes. La répartition reste donc exacte.
+
+Un joueur qui a fini ses ordres de l'étape voit « Reste à l'écoute ». Il peut encore avoir des actions à exécuter.
+
+### La prod : tout sert
+
+- **Aucun leurre :** chaque commande des trois panneaux doit être réussie dans un ordre, une seule fois. Le bouton « Livrer le site » est la 90e.
+- **Réserve :** le serveur garde, pour chaque panneau, les commandes qu'il reste à demander. Un nouvel ordre les pioche là.
+- **Ordre expiré :** ses commandes retournent dans la réserve, même celles déjà cochées. L'ordre de remplacement garde la même forme. En fin d'étape, il peut redemander les mêmes commandes, avec un but adapté à leur valeur du moment.
+- **Pas de marquage :** le panneau ne montre pas les commandes déjà servies. En retoucher une est une erreur.
+
+### Erreurs
+
+- **Action demandée par aucun ordre :** erreur, 2 s de pénalité. La valeur change quand même.
+- **Droit de corriger :** remettre un module sur sa valeur d'avant dans les 3 s ne coûte rien de plus.
+- **Action trop tôt en prod :** c'est une erreur. Quand son tour arrive, un interrupteur ou un sélecteur déjà à la bonne valeur est validé tout seul. Un bouton doit être rappuyé.
+- **Anti-matraquage :** 3 erreurs du même joueur en 5 s figent son panneau pendant 3 s.
+- **Curseurs :** l'action part quand on relâche. Les molettes se règlent en cliquant sur la position voulue.
+
+### Pénalités
+
+| Événement | Pénalité |
+| --- | --- |
+| Erreur de manipulation | 2 s |
+| Ordre expiré | 5 s |
+| Bouton de lancement pressé trop tôt, ou pas à temps | 10 s |
+| Incident non résolu (priorité 1) | 10 s |
+| Défi vocal raté (priorité 2) | 5 s |
+| Écran montré à un coéquipier, décidé par l'arbitre | 15 s |
+
+On a le droit de tout dire. Il est interdit de regarder ou de photographier l'écran d'un autre, et de toucher à son matériel. Placez les joueurs en triangle, écrans tournés vers l'extérieur : ils se voient et s'entendent, mais ne voient pas les panneaux des autres.
+
+### Score et classement
+
+- **Temps final** = chrono des six étapes + pénalités. La démo ne compte pas.
+- **Limite :** à 12:00 au chrono, hors pénalités, la partie s'arrête sur « Déploiement annulé ».
+- **Site livré :** ces équipes sont classées par temps final. À égalité, on compte le moins d'erreurs, puis le moins d'ordres expirés.
+- **Site non livré :** ces équipes passent après. On compte d'abord les actions des ordres réussis et les lancements (sur 164), puis le moins d'erreurs.
+
+## 5. Cas limites
+
+Le serveur tranche toujours, et il traite les messages dans leur ordre d'arrivée. Les cas de jeu et techniques doivent être couverts par des tests, les cas humains par la fiche de l'arbitre.
+
+### Jeu
+
+| N° | Situation | Décision |
+| --- | --- | --- |
+| CL-01 | Une action arrive au moment où l'ordre expire | Elle compte si le serveur la reçoit avant de traiter le tic d'expiration |
+| CL-02 | Un ordre expire à moitié fait | 5 s de pénalité. Les actions cochées ne comptent pas au classement. Les modules gardent leur valeur |
+| CL-03 | Un module revient sur son ancienne valeur après une action cochée | L'action reste acquise. Le retour est une erreur, sauf correction dans les 3 s d'une autre erreur |
+| CL-04 | Double clic involontaire | Les répétitions sur le même module sont ignorées pendant 300 ms |
+| CL-05 | Une molette est réglée sur sa valeur du moment, ou un curseur relâché sans changement | Rien ne se passe : ni action, ni erreur |
+| CL-06 | Une action arrive pendant le gel anti-matraquage | Elle est ignorée, et la valeur ne change pas |
+| CL-07 | Pas assez de modules libres pour créer un ordre | Ne doit pas arriver : avant la prod, au plus 9 modules sont réservés. En prod, la réserve contient exactement ce qu'il reste à demander. Des tests le vérifient |
+| CL-08 | Des actions arrivent après le lancement, avant l'étape suivante | Elles sont ignorées |
+| CL-09 | La limite de 12:00 est atteinte pendant un ordre | La partie s'arrête. Seuls les ordres réussis et les lancements faits comptent |
+| CL-10 | « Livrer le site » est pressé exactement à 12:00 | Le site est livré si le serveur reçoit l'appui avant le tic de fin |
+| CL-11 | Deux joueurs agissent au même instant | Les actions sont traitées l'une après l'autre. Aucune n'est perdue |
+| CL-12 | Le bouton de lancement est pressé avant son ordre | 10 s de pénalité, puis les nouveaux appuis sur ce bouton sont ignorés 3 s. Aucun ordre n'est perdu. Cela ne compte pas pour l'anti-matraquage |
+| CL-13 | L'appui arrive juste avant la réussite du dernier ordre | Il est trop tôt : l'ordre d'arrivée au serveur tranche |
+| CL-14 | L'ordre de lancement expire | 10 s de pénalité, et le même ordre repart avec 15 s |
+| CL-15 | Le bouton de la démo est pressé avant son ordre | Le message « Pas encore ! » s'affiche, sans pénalité |
+
+### Technique
+
+| N° | Situation | Décision |
+| --- | --- | --- |
+| CL-20 | Un joueur rafraîchit la page | Il retrouve sa place et son panneau grâce à un jeton conservé dans l'onglet |
+| CL-21 | Un poste se déconnecte plus de 2 s | La partie se met en pause. L'arbitre la reprend avec un compte à rebours de 3 s |
+| CL-22 | Un PC joueur tombe en panne | On ouvre la même place sur le PC de secours avec un code donné par l'arbitre |
+| CL-23 | Le serveur s'arrête | La partie en cours est rejouée. Les résultats déjà validés restent dans un fichier |
+| CL-24 | Deux onglets prennent la même place | Le dernier connecté remplace l'autre, après validation de l'arbitre en cours de partie |
+| CL-25 | La fenêtre est réduite en cours de partie | Un message demande de revenir en plein écran. Le chrono continue |
+| CL-26 | Quelqu'un envoie un message fabriqué | Le serveur le rejette : place, module, valeur et moment sont vérifiés |
+| CL-27 | Raccourcis, menu du clic droit, sélection de texte | Menu et sélection sont désactivés sur le panneau. Les raccourcis du système restent sous la surveillance de l'arbitre |
+
+### Humain
+
+| N° | Situation | Décision |
+| --- | --- | --- |
+| CL-30 | Une équipe n'a que 2 joueurs | Elle joue avec un volontaire, hors classement. Le mode à 2 n'est pas prévu |
+| CL-31 | Un joueur rejoue avec une autre équipe | Seul le premier passage compte pour le classement |
+| CL-32 | Un volontaire a déjà joué | Son équipe est hors classement |
+| CL-33 | Un joueur a du mal à distinguer les couleurs | Aucune règle ne dépend des couleurs |
+| CL-34 | Un joueur ne peut pas parler fort ou entendre dans le bruit | L'équipe peut jouer au calme, avec les défis vocaux désactivés. L'arbitre le note au classement |
+| CL-35 | Contestation du résultat | L'arbitre consulte le journal de la partie. Sa décision est finale |
+| CL-36 | Panne du jeu qui gêne l'équipe | L'arbitre annule la partie, et l'équipe la rejoue avec un nouveau tirage |
+
+> **⚠ Section dépassée (28 nov. 2026).** Écrite avant le tri des composants, pour un système à 3 logiques (`press`, `toggle`, `choose`) et 8 apparences. Le jeu retenu a 38 composants pour 12 logiques serveur — voir `SPEC_COMPOSANTS.md` pour le contrat à jour (props, événements, catalogue des composants) et `SPEC_LOTS.md` pour ce qui reste à construire. Gardée ici pour l'historique du principe (logique Java pure ↔ composant Vue muet, contrat `ModuleDefinition`) : le principe reste valable, seul le détail des logiques change.
+
+## 6. Les modules : contrat Java et Vue *(ancienne version — voir la note ci-dessus)*
+
+Un module se compose d'une **logique en Java**, sur le serveur, et d'une ou plusieurs **apparences en Vue**, dans l'application Nuxt. Le serveur décide de tout. Les écrans affichent une valeur et envoient ce que fait le joueur. Entre les deux, il n'y a que des messages JSON.
+
+```text
+backend/src/main/java/.../modules/
+  ModuleDefinition.java     le contrat
+  ModuleRegistry.java       registre des logiques
+  PressModule.java
+  ToggleModule.java
+  ChooseModule.java
+
+frontend/app/components/modules/
+  skins.ts                  registre des apparences
+  press/   PushButton.vue, BigButton.vue
+  toggle/  Switch.vue, Lever.vue, Checkbox.vue
+  choose/  Knob.vue, Slider.vue, Segments.vue
+```
+
+### Le contrat de la logique
+
+```java
+// C : configuration, V : valeur, I : entrée du joueur ou but d'un ordre
+public interface ModuleDefinition<C, V, I> {
+    String kind();
+    V initialValue(C config, RandomGenerator rng);      // hasard à graine
+    Optional<I> parseInput(C config, JsonObject raw);   // vide si invalide
+    V apply(C config, V value, I input);
+    I randomGoal(C config, V value, RandomGenerator rng);
+    boolean matches(I goal, I input);
+    boolean isSatisfied(V value, I goal);
+    String describe(C config, I goal);                  // "Activer le pare-feu"
+}
+```
+
+| Logique | Valeur | Entrée et but | `isSatisfied` | Apparences |
+| --- | --- | --- | --- | --- |
+| `press` | Aucune (`null`) | `{ type: 'press' }` | Toujours faux | `button`, `big` |
+| `toggle` | Vrai ou faux | `{ type: 'set', value: true }` | La valeur est celle du but | `switch`, `lever`, `checkbox` |
+| `choose` | Une des valeurs de la liste | `{ type: 'set', value: '8080' }` | La valeur est celle du but | `knob`, `slider`, `segments` |
+
+`randomGoal` ne propose jamais la valeur du moment. `describe` n'utilise que le libellé, l'article et les verbes du catalogue.
+
+### Le contrat d'un composant Vue
+
+```ts
+defineProps<{ config: Config; value: Value; disabled: boolean }>();
+defineEmits<{ input: [input: Input] }>();
+```
+
+- Le composant **affiche** `value` et **émet** `input`. Il ne connaît ni les ordres, ni le score, ni le réseau.
+- La valeur du serveur fait foi. Un curseur peut suivre la souris pendant le glissement, puis se recale sur cette valeur.
+- Il remplit la case qu'on lui donne et ne fixe pas sa propre taille.
+- Sa zone cliquable est large : au moins 44 × 24 px pour chaque position ou bouton.
+- La page `/bac-a-sable` affiche chaque apparence avec les libellés les plus longs, à la taille de la grille 6 × 5. Elle n'a pas besoin du serveur : la valeur y devient simplement celle que le composant envoie.
+
+### Ajouter un module
+
+| Ce que vous voulez ajouter | Ce qu'il faut toucher |
+| --- | --- |
+| Une nouvelle commande, par exemple « Serveurs café » | Une entrée dans le catalogue |
+| Une nouvelle apparence | Un fichier `.vue`, une ligne dans `skins.ts`, les entrées du catalogue et la liste des apparences du serveur |
+| Une nouvelle logique, par exemple « maintenir » ou « brancher un câble » | Une classe Java, un composant Vue, une ligne dans chaque registre, des entrées au catalogue, sa composition dans les étapes et des tests |
+
+Le moteur ne contient aucun cas particulier par logique : il passe uniquement par le contrat. Une logique qui dépend de la durée demandera peut-être d'étendre ce contrat. Chaque définition passe la même série de tests : but différent de la valeur, but atteignable, entrée invalide refusée et phrase non vide.
+
+**Le bouton de lancement est un module comme les autres :** logique `press`, apparence `big`, avec en plus `role: 'launch'`. La logique et le composant ne changent pas. C'est le moteur qui applique les règles de lancement à ce rôle.
+
+> **⚠ Section dépassée.** Le fichier `catalogue.json` décrit ici (255 commandes, 8 apparences) correspondait à l'ancien système. Le catalogue des 38 composants actuels reste **à écrire** — voir `SPEC_LOTS.md`, lot « Catalogue des commandes ».
+
+## 7. Catalogue des commandes *(ancienne version — à régénérer)*
+
+Le fichier `catalogue.json` fourni avec ces specs est prêt : **255 commandes dont 16 paires pièges, 36 commandes de démo et 7 boutons de lancement**. Un script a contrôlé l'absence de libellés en double, la limite de 22 caractères, le nombre de valeurs, les quotas des six étapes et la rotation du bouton. Il a aussi réussi 5 000 tirages simulés des commandes. Il ne simule pas les ordres d'une partie, et les textes restent à relire ensemble.
+
+| Apparence | Logique | Commandes | Exemples |
+| --- | --- | --- | --- |
+| `button` | Appuyer | 63 | git blame, redémarrer le stagiaire, vider le frigo de l'asso |
+| `big` | Appuyer | 27 | YOLO, SKIP TESTS, LGTM |
+| `switch` | Basculer | 33 | pare-feu, chaos monkey, Wi-Fi du voisin |
+| `lever` | Basculer | 22 | levier à raclette, frein à main du CI |
+| `checkbox` | Basculer | 29 | CGU non lues, case "vendredi OK" |
+| `knob` | Choisir | 28 | serveurs café, niveau de panique |
+| `slider` | Choisir | 27 | RAM téléchargée, couverture de tests |
+| `segments` | Choisir | 26 | stratégie de merge, coupable désigné |
+
+### Format d'une entrée
+
+```json
+{
+  "id": "choose-serveurs-cafe",
+  "kind": "choose",
+  "skin": "knob",
+  "article": "les ",
+  "label": "serveurs café",
+  "values": ["1", "2", "3", "4", "5"]
+}
+```
+
+L'identifiant est calculé à partir de la logique et du libellé, sans l'article. Un bouton porte un champ `verb`, une bascule un champ `verbs` avec ses deux verbes, et une paire piège un même champ `trapGroup`. La case affiche le libellé. L'article ne sert qu'à construire la phrase.
+
+### Tirage des panneaux
+
+Les six étapes sont tirées l'une après l'autre. Les commandes de l'étape précédente sont écartées à chaque fois.
+
+1. Tirer les paires pièges de l'étape : 0, 0, 2, 3, 4 puis 5.
+2. Compléter avec des commandes hors piège jusqu'à la composition de la section 3, en gardant une place de bouton pour le lancement.
+3. Placer le bouton de lancement chez son porteur, puis répartir les commandes pour que chaque panneau ait sa composition. Les deux membres d'une paire peuvent tomber sur le même panneau ou sur deux.
+4. Mélanger les places dans chaque grille.
+
+La préprod et la prod, les deux plus grosses étapes consécutives, utilisent 163 commandes du catalogue sur 255. La démo pioche dans sa propre liste, rangée sous la clé `demo`. Les boutons de lancement sont sous la clé `launch`. Ajouter des commandes augmente la variété sans toucher au code, et le script de contrôle doit repasser après chaque ajout.
+
+### Apparences : par quoi commencer
+
+Les segments passent sur deux lignes au-delà de 4 valeurs. La première version code seulement quatre apparences : `big` (le gros bouton rouge), `button`, `switch` et `segments`. Toute apparence pas encore codée utilise celle de sa logique, avec le même catalogue. Le jeu est donc complet dès le début, puis s'embellit avec les quatre autres apparences. Un levier encore affiché en interrupteur garde ses verbes, ici « Monter » et « Baisser ». Chaque bascule affiche alors son état avec ces mots : activé, monté ou coché.
+
+## 8. Incidents et défis vocaux
+
+Ces deux ajouts ne commencent que lorsqu'une partie complète se joue à trois. Chacun se désactive dans la configuration, et le jeu reste complet sans eux.
+
+### Incidents (priorité 1)
+
+Trois incidents tombent dans le développement, les tests et la prod, après la moitié des ordres de l'étape. L'écran d'un joueur passe au rouge avec une réplique à jouer à fond. Chaque joueur en reçoit une par partie, dans un ordre tiré au sort. Toutes les équipes vivent les mêmes incidents, dans le même ordre.
+
+Pendant un incident, les ordres sont masqués et leurs comptes à rebours s'arrêtent. Le chrono continue. Sans réussite après 20 s, l'équipe prend 10 s de pénalité et la partie reprend.
+
+| Étape | Réplique | Rôle de chacun | Erreur |
+| --- | --- | --- | --- |
+| Développement | « Oh putain, la MR, tout est en conflit ! » | Chacun choisit entre deux versions. La bonne réponse du joueur 1 s'affiche chez le 2, celle du 2 chez le 3, celle du 3 chez le 1 | Une mauvaise réponse coûte 2 s et retire les trois conflits |
+| Tests | « Oh putain les gars, j'ai push sur main ! » | Les trois maintiennent ensemble leur bouton « Rollback » pendant 2 s | Si l'un lâche, la jauge repart de zéro |
+| Prod | « Euh… j'ai drop la base. C'était la prod. » | Celui qui parle voit le nom de la bonne sauvegarde. Un autre la choisit parmi quatre noms proches. Le troisième lance la restauration | Restaurer la mauvaise coûte 2 s et change le nom |
+
+Un réglage **version soft** remplace « Oh putain les gars » par « Oh non les gars » et « Oh putain » par « Au secours ». Il s'applique aussi aux exclamations des ordres.
+
+Pour plus tard : « Qui a commit le .env ?! » et « Bah ça marchait sur ma machine ! », qui mélange les places des modules.
+
+### Défis vocaux (priorité 2)
+
+Le jeu mesure **uniquement le volume**. Les joueurs peuvent dire ce qu'ils veulent.
+
+| Défi | Réussite | Fiabilité attendue, à tester |
+| --- | --- | --- |
+| Hurlez tous | Les trois micros dépassent leur seuil fort pendant 1 s, pas forcément au même instant exact | La plus sûre |
+| Le chef de projet rôde | Pendant 15 s, personne ne dépasse son plafond plus de 1 s. Les ordres continuent | Sensible au bruit de la salle |
+| Un fort, deux discrets | Un joueur désigné dépasse son seuil, les deux autres restent sous leur plafond | Risquée : chaque micro entend les voisins |
+| Panique en cascade | Chacun monte la voix à son tour | Risquée, pour la même raison |
+
+- **Calibrage :** chacun chuchote, parle normalement, puis fort. Ensuite, à tour de rôle, chacun parle fort et le jeu mesure ce que captent les deux autres micros.
+- **Échec :** pour un défi sans les ordres, 8 s sans réussite coûtent 5 s et la partie reprend. Pour « Le chef de projet rôde », se faire repérer coûte 5 s et termine le défi.
+- **Programme :** 3 défis au maximum, dans les étapes sans incident (cahier des charges, build et préprod), au même moment pour toutes les équipes.
+- **Rôle tournant :** si « Un fort, deux discrets » est gardé, il occupe ces trois places, à la place des autres défis, pour que chacun tienne une fois le rôle fort.
+- **Micros :** des casques ou micros-cravates près de la bouche sépareront mieux les voix, à mon avis.
+- **HTTPS obligatoire :** le micro n'est accessible qu'en [contexte sécurisé](https://developer.mozilla.org/docs/Web/API/MediaDevices/getUserMedia), donc en HTTPS ou depuis `localhost`. Pour les autres PC, il faut un certificat local, par exemple créé avec `mkcert` et installé sur chaque machine, et le serveur Java configuré en HTTPS. La connexion passe alors en wss://.
+- **Réglages du navigateur :** demander `echoCancellation`, `noiseSuppression` et `autoGainControl` à `false`, puis vérifier ce qui est réellement appliqué.
+- **Vie privée :** le son est analysé sur le PC. Rien n'est enregistré, et seul l'état (silencieux, normal, fort) part au serveur. Les joueurs sont prévenus.
+
+**Test avant de coder les défis :** trois PC avec leurs micros et une simple barre de volume, au calme puis dans le bruit. Si les voix se distinguent mal, on garde seulement les deux premiers défis.
+
+## 9. Architecture et sécurité
+
+Un serveur Java (Jakarta EE 11) détient toute la partie et envoie à chaque écran uniquement ce qu'il doit voir. Les écrans sont une application Nuxt que ce serveur distribue sur le réseau local. Tous les échanges de jeu passent par WebSocket. Rien ne dépend d'internet pendant l'événement.
+
+*(schéma dans la version en ligne de ce document)*
+
+- **Écrans :** Nuxt (Vue 3) et TypeScript, en application d'une seule page (`ssr: false`). `nuxt generate` produit des fichiers statiques, placés dans le WAR. Écrans et WebSocket ont ainsi la même adresse. Le serveur doit renvoyer l'application pour `/jouer`, `/arbitre`, `/classement` et `/bac-a-sable`, même après un rafraîchissement.
+- **Serveur :** Java 21 conseillé (Jakarta EE 11 demande au moins Java 17), Jakarta WebSocket 2.2, JSON-B ou JSON-P, Maven et JUnit.
+- **Serveur d'application à choisir :** prenez celui que vous connaissez. Il doit gérer Jakarta EE 11. Tomcat 11 gère Servlet et WebSocket, mais pas toute la plateforme.
+- **Sans internet :** les polices, les sons et les images sont fournis par le serveur. La maquette charge ses polices depuis Google Fonts : le jeu devra les embarquer.
+- **Navigateur et résultats :** Chrome. Les résultats vont dans des fichiers JSON, sans base de données.
+
+```text
+contrat/      un exemple JSON de chaque message, lu par les tests des deux côtés
+config/       etapes.json, catalogue.json
+backend/      Maven, un WAR
+  engine/     moteur pur : étapes, ordres, score, tirage. Ni servlet ni WebSocket
+  modules/    logiques (section 6)
+  web/        WebSocket, horloge, fichiers de l'application
+  results/    journal et résultats
+frontend/     Nuxt
+  app/pages/       jouer, arbitre, classement, bac-a-sable
+  app/components/  apparences des modules, bandeau, ordre
+```
+
+### Le moteur
+
+`StepResult step(GameState state, GameEvent event, GameConfig config)` renvoie le nouvel état et les messages à envoyer. C'est une fonction pure, en Java, sans servlet ni WebSocket. Elle n'utilise ni réseau, ni horloge, ni hasard non reproductible : le temps arrive par des événements tick toutes les 100 ms, et le tirage utilise une graine. On peut ainsi tester une partie entière avec JUnit et rejouer un journal.
+
+### Les messages
+
+| Sens | Message | Contenu |
+| --- | --- | --- |
+| Joueur vers serveur | `join`, `ready` | Poste, place, prénom, jeton |
+| Joueur vers serveur | `input` | Identifiant du module sur son panneau, entrée, numéro d'envoi |
+| Serveur vers un joueur | `panel` | Son panneau seulement, avec configurations et valeurs |
+| Serveur vers un joueur | `order` | Les phrases de son ordre, leurs coches et le temps restant. Jamais les identifiants des modules visés |
+| Serveur vers un joueur | `value`, `feedback`, `stage`, `progress`, `result` | Nouvelle valeur, réussite, erreur ou gel, état de la partie |
+| Serveur vers un joueur | `snapshot` | Tout ce qu'il doit voir, après une reconnexion |
+| Arbitre vers serveur | `setup`, `openDemo`, `skipToLaunch`, `restartDemo` | Nom de l'équipe et commandes de la démo |
+| Arbitre vers serveur | `resume`, `pause`, `abort`, `penalty`, `validate` | Actions pendant et après la partie |
+| Serveur vers l'arbitre | `overview` | État des postes, avancement, rôles du lancement |
+| Dans les deux sens | `ping`, `pong` | Battement de cœur |
+
+### La connexion WebSocket
+
+- **Une connexion par onglet**, ouverte pendant toute la partie. Le serveur pousse chaque changement dès qu'il arrive, sans que l'écran le demande.
+- **Un seul fil par partie :** les messages et les tics passent dans la même file et sont traités un par un (CL-11). Sur un serveur Jakarta EE complet, l'horloge utilise `ManagedScheduledExecutorService`.
+- **Envois en file :** le serveur n'écrit qu'un message à la fois sur chaque connexion, et un poste lent ne doit pas bloquer la partie.
+- **Battement de cœur :** un `ping` par seconde. Après plus de 2 s de silence, la partie se met en pause (CL-21). Une coupure réseau n'est pas toujours signalée tout de suite par la connexion elle-même.
+- **Reconnexion :** l'écran réessaie toutes les 0,5 s et renvoie son jeton. Le serveur répond par un `snapshot`.
+- **Ressenti immédiat :** la commande s'enfonce dès le clic. Sa valeur ne change qu'à la réponse du serveur, attendue en quelques millisecondes sur un réseau câblé, à vérifier sur place.
+
+### Face à un public d'informaticiens
+
+- Les panneaux et ordres des autres ne sont **jamais envoyés** au navigateur, même cachés.
+- Le serveur vérifie la place, le module, la valeur et le moment de chaque message, et il limite leur fréquence. Le score n'est calculé que chez lui.
+- Chaque place est liée à un jeton. La page arbitre demande un code.
+- La graine du tirage ne quitte pas le serveur avant la fin de la partie.
+- Les joueurs utilisent **vos PC**, en plein écran, sur un réseau réservé au jeu, sous l'œil de l'arbitre. Les outils de développement ne se bloquent pas par du code : la surveillance compte aussi.
+
+Plusieurs postes demandent un serveur et un réseau par poste. C'est le plus simple, et une panne n'arrête qu'un poste. Le classement commun s'obtient alors en rassemblant les fichiers de résultats : la page `/classement` doit savoir en importer.
+
+> **⚠ Section remplacée par `SPEC_LOTS.md`.** Le découpage ci-dessous datait du système à 3 logiques. `SPEC_LOTS.md` reprend le même esprit (lots courts, dépendances, « terminé quand », prompt à copier) pour le système à 38 composants.
+
+## 10. Lots pour Claude Code *(ancienne version — voir `SPEC_LOTS.md`)*
+
+Les lots 0 à 7 forment le jeu minimal : une partie complète à trois, avec arbitre et classement. Après le lot 0, les lots 1, 2 et 3 peuvent avancer en parallèle.
+
+*(schéma dans la version en ligne de ce document — la section 10 est de toute façon remplacée par `SPEC_LOTS.md`, voir la note ci-dessous)*
+
+| Lot | Contenu | Après | Priorité | Terminé quand |
+| --- | --- | --- | --- | --- |
+| 0. Socle et contrats | Projets Maven et Nuxt, un exemple JSON de chaque message dans `contrat/`, contrat des modules en Java, types TypeScript, format de `etapes.json` | Rien | 0 | Les deux projets compilent, et les tests Java et TypeScript lisent les mêmes exemples |
+| 1. Modules et grille (Nuxt) | Apparences `big` (lanceur rouge compris), `button`, `switch` et `segments` d'après la maquette, grille, page `/bac-a-sable` | 0 | 0 | La grille 6 × 5 tient en 1366 × 768 avec les libellés les plus longs, sans défilement |
+| 2. Tirage équitable (Java) | Lecture du catalogue (démo et lanceurs compris), panneaux, paires pièges, scénario des ordres, rotation du bouton | 0 | 0 | 1 000 tirages respectent les tableaux des sections 3 et 4 |
+| 3. Moteur (Java) | Les 3 logiques, vie des ordres, erreurs, pénalités, étapes, démo, lancements, réserve de la prod, fin et classement | 0 | 0 | CL-01 à CL-15 sont testés, et trois robots finissent des parties avec des ordres expirés en prod sans blocage |
+| 4. Serveur (Jakarta EE 11) | WebSocket, fichiers de l'application, horloge, places et jetons, filtrage, battement de cœur, pause, reprise, journal | 2, 3 | 0 | CL-20 à CL-24 et CL-26 sont testés. Un test prouve que rien d'un autre joueur ne fuite |
+| 5. Écran joueur (Nuxt) | Accueil, démo, bandeau, ordre, panneau, retours, transitions, vérification de l'écran, d'après la maquette | 1, 4 | 0 | Trois onglets jouent une partie complète. CL-25 et CL-27 sont couverts |
+| 6. Arbitre et classement | Pages `/arbitre` et `/classement`, validation, export et import des résultats | 4 | 0 | Un résultat validé survit au redémarrage du serveur |
+| 7. Intégration | Une seule commande pour construire le WAR avec l'application, lancement, réseau, essai sur les vrais PC, fiche arbitre | 5, 6 | 0 | Trois parties de suite sans intervention technique |
+| 8. Incidents | Les 3 incidents de la section 8 et la version soft | 7 | 1 | Chaque incident se réussit, s'échoue et se désactive |
+| 9. Apparences et habillage | `lever`, `checkbox`, `knob`, `slider`, une par une. Puis animations et sons | 1 | 1 | Chaque apparence passe le bac à sable |
+| 10. Défis vocaux | HTTPS et wss en local, calibrage, « Hurlez tous » et « Le chef de projet rôde » | 7 et test des micros | 2 | Le jeu marche avec et sans micro |
+
+**S'il manque du temps**, on retire dans cet ordre : les défis vocaux, les apparences et l'habillage, puis les incidents un par un, en commençant par la base.
+
+### Prompt à copier pour chaque lot
+
+```text
+Tu réalises le lot [N° et nom] du jeu « Mise en prod un vendredi ».
+Lis d'abord SPECS.md en entier, puis les sections liées à ce lot.
+Périmètre : uniquement ce lot. Les lots dont il dépend sont déjà dans le dépôt.
+Contraintes :
+- serveur : Java 21, Jakarta EE 11, Maven ; engine/ et modules/ n'importent ni servlet ni WebSocket ;
+- exception : le type JsonObject (JSON-P) est permis dans le contrat des modules ;
+- écrans : Nuxt avec ssr: false, TypeScript strict ;
+- aucune ressource chargée depuis internet ;
+- les messages suivent les exemples de contrat/ ;
+- ne change pas les contrats du lot 0 sans me le signaler et expliquer pourquoi ;
+- les réglages viennent de config/, pas du code.
+Terminé quand : [critère du tableau], et les tests et la compilation passent.
+Si les specs sont ambiguës ou se contredisent, dis-le avant de coder.
+À la fin, indique ce qui est fait, ce qui ne l'est pas et comment le vérifier.
+```
+
+Donnez à Claude Code le fichier `catalogue.json` avec `SPECS.md` dès le lot 0. Quand des lots avancent en parallèle, utilisez une branche par lot.
+
+## 11. Planning, tests et risques
+
+L'objectif est une première partie à trois dimanche soir, puis un gel du code mercredi 2 décembre à 18 h. Ce planning est une proposition : il dépend du temps que vous avez vraiment, et je ne peux pas le garantir.
+
+| Jour | Objectif |
+| --- | --- |
+| Sam. 28 nov. | Test sur papier, lot 0, début des lots 1, 2 et 3. Test des micros si vous voulez la voix |
+| Dim. 29 nov. | Lots 1 à 5 : première partie jouable à trois. La chronométrer |
+| Lun. 30 nov. | Lot 6, réglage de la durée avec une équipe qui découvre le jeu |
+| Mar. 1er déc. | Lot 7 sur les vrais PC. Décision pour les incidents : on continue seulement si le jeu minimal est stable |
+| Mer. 2 déc. | Incidents et apparences si possible. Gel du code à 18 h |
+| Jeu. 3 déc. | Installation, partie à blanc sur chaque poste |
+
+### Matériel par poste
+
+- [ ] 3 PC portables avec un écran d'au moins 1366 × 768, et leurs chargeurs
+- [ ] 3 souris filaires identiques
+- [ ] 1 PC pour le serveur et la page arbitre
+- [ ] 1 routeur ou switch et des câbles Ethernet, de préférence au Wi-Fi
+- [ ] Multiprises
+- [ ] 1 PC de secours pour l'ensemble des postes
+
+### Ce qu'il faut mesurer en test
+
+| Mesure | Repère de départ | Si ce n'est pas le cas |
+| --- | --- | --- |
+| Durée de la démo | 3 min au maximum | Réduire la partie libre |
+| Durée des six étapes | 6 à 10 min | Réduire d'abord la prod, grille et quotas ensemble |
+| Durée de la prod seule | Pas de moment où l'équipe se lasse | Passer en 5 × 5 en gardant la règle « tout sert », avec des quotas recalculés |
+| Ordres expirés en prod pour une équipe débutante | Moins de 1 sur 3 | Allonger les 40 s ou réduire la grille |
+| Équipes débutantes qui livrent le site | La grande majorité | Réduire la prod ou relever la limite de 12 min |
+| Lisibilité en 6 × 5 | Personne ne se plaint de la taille du texte | Passer en 5 × 5 |
+| Ressenti de chacun | Les trois disent avoir parlé et agi | Chercher ce qui a mis un joueur de côté |
+
+### Risques
+
+| Risque | Parade |
+| --- | --- |
+| 30 modules sont trop difficiles à lire ou à fouiller | La taille des grilles est dans la configuration. Maquetter la version compacte, puis la tester dans le bac à sable sur le plus petit PC |
+| Deux projets et deux langages à faire communiquer en quelques jours | Écrire les exemples de messages au lot 0. Faire passer un premier message de bout en bout très tôt |
+| Le bruit des autres postes empêche de s'entendre | Espacer les postes. En faire l'essai sur place |
+| Les défis vocaux se déclenchent mal | Ils sont désactivés par défaut et viennent en dernier |
+| Manque de PC | Un seul poste suffit pour jouer. Annoncer des créneaux |
+| Une équipe mémorise les commandes d'une autre | Les panneaux changent à chaque partie |
+
+**Le risque principal est la durée.** La partie compte maintenant 158 actions, dont 89 en prod. Personne ne les a encore jouées, donc il faut chronométrer dès la première version jouable.
+
+### À décider ensemble
+
+- [ ] Nombre d'équipes attendu, nombre de postes et créneaux
+- [ ] Salle ou coin au calme
+- [ ] Version franche ou version soft des répliques
+- [ ] Relecture du catalogue : retirer ce qui ne vous fait pas rire
+- [ ] Lots et règle du top 3 à annoncer aux participants
