@@ -393,7 +393,7 @@ Pendant un incident, les ordres sont masqués et leurs comptes à rebours s'arr�
 | Tests | « Oh putain les gars, j'ai push sur main ! » | Les trois maintiennent ensemble leur bouton « Rollback » pendant 2 s | Si l'un lâche, la jauge repart de zéro |
 | Prod | « Euh… j'ai drop la base. C'était la prod. » | Celui qui parle voit le nom de la bonne sauvegarde. Un autre la choisit parmi quatre noms proches. Le troisième lance la restauration | Restaurer la mauvaise coûte 2 s et change le nom |
 
-Un réglage **version soft** remplace « Oh putain les gars » par « Oh non les gars » et « Oh putain » par « Au secours ». Il s'applique aussi aux exclamations des ordres.
+Un réglage **version soft** remplace « Oh putain les gars » par « Oh non les gars » et « Oh putain » par « Au secours ». Il s'applique aussi aux exclamations des ordres. Par défaut, le jeu utilise la version franche (décision du 28 nov. 2026).
 
 Pour plus tard : « Qui a commit le .env ?! » et « Bah ça marchait sur ma machine ! », qui mélange les places des modules.
 
@@ -578,6 +578,6 @@ L'objectif est une première partie à trois dimanche soir, puis un gel du code 
 
 - [ ] Nombre d'équipes attendu, nombre de postes et créneaux
 - [ ] Salle ou coin au calme
-- [ ] Version franche ou version soft des répliques
+- [x] Version franche ou version soft des répliques : franche par défaut (28 nov.)
 - [ ] Relecture du catalogue : retirer ce qui ne vous fait pas rire
 - [ ] Lots et règle du top 3 à annoncer aux participants

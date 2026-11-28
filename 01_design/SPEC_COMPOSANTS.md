@@ -141,7 +141,7 @@ Le navigateur envoie chaque `action` au serveur par WebSocket ; le serveur la co
 | viser | 11 | point recentré (`locked`) |
 | affichage | 37, 38 | rien à vérifier : le serveur envoie le message et la consigne |
 
-- **Voyant** : `status: 'ok'` ou `'ko'` pendant environ 1,5 s, puis `null`. Les règles d'exemple de la page de démonstration (`playground/rules.ts`) montrent un jugement possible pour chaque composant.
+- **Voyant** : `status: 'ok'` ou `'ko'` pendant 3 s (décision du 28 nov. 2026), puis `null`. Les règles d'exemple de la page de démonstration (`playground/rules.ts`) montrent un jugement possible pour chaque composant.
 - **Pénalités** : une `action` qui ne correspond à aucun ordre (mauvais badge, mauvais fil, mauvais port…) est une erreur ; c'est le serveur qui ajoute le temps.
 
 ## Catalogue des 38 composants
@@ -250,6 +250,9 @@ Les composants sont prêts à être branchés ; ce qui suit reste à construire 
 Décisions encore ouvertes :
 
 - Pendant un incident, l'écran de **chaque** joueur s'allume en même temps avec son propre contenu (jamais un seul qui voit, les autres qui attendent) — voir `REGLES.md` § 8 et la note ci-dessus. Reste à fixer la durée d'affichage d'un message hors incident.
-- Durée d'affichage du voyant après une réponse (1,5 s proposé).
-- Sons (clic, erreur, validation) : pas prévus dans les composants pour l'instant.
-- Taille d'écran minimale acceptée pour la grille 6×5 (1366 × 768 proposé).
+
+Décidé le 28 nov. 2026 :
+
+- Voyant : allumé 3 s après une réponse.
+- Sons : aucun dans la V1. Clic, erreur, validation et ambiance pourront venir une fois la V1 validée.
+- Taille d'écran : 1366 × 768 au minimum. Au-delà, l'écran s'adapte : la grille grandit avec la fenêtre.

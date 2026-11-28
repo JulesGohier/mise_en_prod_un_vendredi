@@ -26,8 +26,26 @@
 
 - Les écrans 37/38 pendant un incident ne sont pas réservés à un seul joueur : les trois écrans s'allument en même temps, un par joueur, chacun avec son propre contenu (voir `REGLES.md` § 8). Corrigé dans `SPEC_COMPOSANTS.md` et `SPEC_LOTS.md` (lot L6), où une question posée à tort laissait entendre un affichage à un seul.
 
+### Révision des lots et décisions (28 nov. 2026)
+
+- `SPEC_LOTS.md` refait : 13 lots (L0 à L12) en 4 vagues, avec socle,
+  tirage, moteur de partie, serveur et écran joueur.
+- Décisions : Java 21 ; un agent pousse sur `main` après rebase et tests ;
+  serveur d'application et contrat des gestes composés proposés par L0,
+  validés par l'équipe ; composition des panneaux par emprise proposée par
+  L1, validée par l'équipe ; textes du catalogue en premier jet par un
+  agent, relus par l'équipe ; paires pièges gardées ; répliques franches
+  par défaut ; voyant allumé 3 s ; écran de 1366 × 768 au minimum, qui
+  s'adapte au-delà ; pas de son en V1 ; incidents (L8) et défis vocaux
+  (L12) après une V1 validée.
+- Compléments à `SPEC_LOTS.md` : mécanique des incidents dans L8, bouton de
+  lancement et commandes de démo dans L1, client WebSocket dans L5, liste
+  des composants de L3 corrigée (le 11 est dans L4 ; 08, 15 et 25
+  ajoutés), choix du serveur d'application dans L0, code de la page arbitre
+  dans L10, tests navigateur restants dans L11.
+- `CLAUDE.md` (consignes communes aux agents) et `.gitignore` ajoutés à la
+  racine.
+
 ### À faire ensuite (voir `SPEC_LOTS.md`)
 
-Composant panneau (grille Nuxt), liaison WebSocket, moteur Java (12
-logiques), contenu des écrans 37/38, catalogue des commandes régénéré pour
-les 38 composants, polices embarquées, tests navigateur complets.
+Vague 0 : le lot L0, seul, avant tout autre agent.

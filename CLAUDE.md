@@ -1,0 +1,50 @@
+# Mise en prod un vendredi — consignes pour les agents
+
+Jeu coopératif à trois joueurs pour la Nuit de l'Info (3 et 4 déc. 2026).
+Gel du code : mercredi 2 déc., 18 h.
+
+## Avant de coder
+
+1. Lis `README.md`, puis `01_design/REGLES.md` (sauf §§ 6, 7 et 10,
+   dépassées), `01_design/SPEC_COMPOSANTS.md`, et la section de ton lot dans
+   `01_design/SPEC_LOTS.md`.
+2. `01_design/` fait foi, `02_code/` applique. Si les specs sont ambiguës ou
+   se contredisent, dis-le avant de coder. Ne tranche jamais seul une règle
+   du jeu.
+3. Un seul lot par session. Ne touche pas au périmètre d'un autre lot.
+
+## Contraintes techniques
+
+- Serveur : Java 21, Jakarta EE 11, Maven, JUnit. `engine/` et `modules/`
+  n'importent ni servlet ni WebSocket ; seul `JsonObject` (JSON-P) est permis
+  dans le contrat des logiques.
+- Écrans : Nuxt (Vue 3) en `ssr: false`, TypeScript strict, Chrome. Les
+  composants viennent de `02_code/frontend/mise-en-prod-ui`.
+- Rien n'est chargé depuis internet (polices, sons, images) : le jeu tourne
+  sur un réseau local.
+- Les réglages (durées, quotas, pénalités) vont dans `config/`, jamais en dur.
+- Les messages suivent les exemples de `contrat/`. Ne modifie ni `contrat/`
+  ni `02_code/frontend/mise-en-prod-ui/src/core/` sans le signaler et
+  expliquer pourquoi.
+
+## Commandes
+
+- Bibliothèque de composants, dans `02_code/frontend/mise-en-prod-ui` :
+  `npm install`, `npm test`, `npm run typecheck`, `npm run dev`.
+- Backend Java et application Nuxt : à compléter par le lot L0.
+
+## Git
+
+- Tu travailles dans ton worktree, sur ta branche.
+- Pour livrer : `git fetch origin`, `git rebase origin/main`, relance les
+  tests de tous les projets touchés, puis `git push origin HEAD:main`.
+  Jamais de `--force`.
+- Si le push est refusé parce que `main` a bougé : rebase, retests, repousse.
+- Ne commite jamais `node_modules/`, un build ou un secret : le dépôt est
+  public.
+- À la livraison : mets l'état du lot à jour dans `01_design/SPEC_LOTS.md` et
+  ajoute une ligne datée dans `01_design/CHANGELOG.md`.
+
+## Fin de session
+
+Dis ce qui est fait, ce qui ne l'est pas, et comment le vérifier.

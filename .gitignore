@@ -1,0 +1,8 @@
+node_modules/
+dist/
+dist-test/
+target/
+.nuxt/
+.output/
+.claude/worktrees/
+.claude/settings.local.json
