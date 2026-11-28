@@ -3,7 +3,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Connexion, adresseServeur, type MemoireOnglet, type SocketMinimal } from '../app/lib/connexion.ts'
-import { reglages, uneCase } from '../app/lib/reglages.ts'
+import { reglages } from '../app/lib/reglages.ts'
 import type { ServerMessage } from '../app/types/contrat.ts'
 import { attendre, exemple, jusqua } from './outils.ts'
 
@@ -49,7 +49,8 @@ test('les réglages viennent de config/etapes.json : reconnexion toutes les 0,5 
   assert.equal(reglages.reconnexionMs, 500)
   assert.equal(reglages.pingMs, 1000)
   assert.equal(reglages.nbEtapes, 6)
-  assert.deepEqual([0, 1, 2, 6].map((n) => uneCase(reglages, n)), [true, true, false, false], 'singleCell : démo et cahier des charges')
+  assert.deepEqual(reglages.grille, { cols: 6, rows: 5 }, 'grille fixe : celle de la prod')
+  assert.deepEqual(reglages.etapes.map((e) => e.commandes), [12, 12, 14, 15, 18, 19, 24], 'commandes par joueur (composition de L1)')
 })
 
 test('adresse du WebSocket : même adresse que la page, autre port, ou adresse complète', () => {

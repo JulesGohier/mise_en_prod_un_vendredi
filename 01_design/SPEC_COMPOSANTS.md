@@ -102,6 +102,8 @@ Aucune couleur n'est écrite en dur dans les pièces communes : elles lisent des
 
 Le panneau est une grille CSS ; chaque plaque remplit sa case et tout ce qu'elle contient se déduit de sa taille. Aucune position n'est fixée en pixels.
 
+**Grille fixe** (décision du 28 nov. 2026, soir ; `REGLES.md` § 3) : en jeu, toutes les étapes se jouent sur une grille de 6 × 5 et chaque composant prend **1 case** (210 × 100 sur 1366 × 768), quelle que soit l'emprise du tableau ci-dessous ; les cases sans commande sont des plaques vides. Les emprises « 2 en hauteur » et « bloc 2 × 2 » ne servent plus au panneau du jeu. Sur 1 case, certains composants deviennent petits (disquette, terminal, pavé, cadran, molettes, curseur) : à essayer dans `/bac-a-sable` et à la souris.
+
 | Grille ou emprise | Taille d'une case ou d'un bloc (écran 1366 × 768) | Composants |
 | --- | --- | --- |
 | Grille 4×3 (démo) | 317 × 171 | tous, sur 1 case |

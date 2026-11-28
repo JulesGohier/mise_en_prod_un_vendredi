@@ -78,8 +78,8 @@ dans un second temps, une fois la V1 validée par une partie complète à trois
 | ----- | --- | ----------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------ |
 | —     | —   | Composants Vue (bibliothèque `mise-en-prod-ui`) | **livré (prototype)** | revue par l'équipe, tests sur les 29 composants restants — voir `SPEC_COMPOSANTS.md` |
 | 0     | L0  | Socle et contrats                               | **livré**             | —                                                                                    |
-| 1     | L1  | Catalogue des commandes                         | **livré**             | textes relus par l'équipe                                                            |
-| 1     | L2  | Tirage équitable (Java)                         | **livré**             | —                                                                                    |
+| 1     | L1  | Catalogue des commandes                         | à compléter           | grille fixe de 6 × 5 (28 nov., soir) — voir « À compléter » dans L1 ; textes relus   |
+| 1     | L2  | Tirage équitable (Java)                         | à compléter           | grille fixe de 6 × 5 (28 nov., soir) — voir « À compléter » dans L2                  |
 | 1     | L3  | Logiques des composants — simples               | prêt à coder          | —                                                                                    |
 | 1     | L4  | Logiques des composants — composées             | prêt à coder          | —                                                                                    |
 | 1     | L5  | Écran joueur (Nuxt)                             | **livré**             | branchement au vrai serveur (L7), polices embarquées (L9) — voir « Livré » dans L5   |
@@ -238,6 +238,20 @@ dépend de L0.
   épuiser ses buts avant la prod ; 14 Manivelle est réglée en
   `allowReverse` pour que le nombre de tours soit une valeur absolue.
 
+**À compléter** (décision du 28 nov. 2026, soir, `REGLES.md` § 3 « Grille
+fixe ») : toutes les étapes se jouent sur une grille de 6 × 5, chaque
+commande sur 1 case, les cases libres en plaques vides ; les nombres de
+commandes par étape ne changent pas (12, 12, 14, 15, 18, 19, 24).
+
+- `etapes.json` : `cols` 6 et `rows` 5 à toutes les étapes ; `singleCell`
+  devient sans objet (à retirer).
+- `composition` : dire si les clés `2v` et `2x2` servent encore à choisir des
+  composants hauts ou 2 × 2 (dessinés sur 1 case, donc plus petits), ou s'il
+  faut tout repasser en `1`. Revoir les tableaux de `REGLES.md` § 3 en
+  conséquence.
+- `CatalogueTest` : les contrôles qui supposent que les plaques remplissent
+  la grille.
+
 ## L2 — Tirage équitable (Java)
 
 **Ce qu'il livre** : lecture du catalogue, composition des panneaux par
@@ -279,6 +293,14 @@ catalogue factice en attendant le contenu définitif).
   scénario ne le garantit pas seul. Les maps sont rangées par place, leur
   parcours ne dépend pas de la JVM.
 - Contrôle : `DrawTest` (`mvn test`), 1 000 graines.
+
+**À compléter** (décision du 28 nov. 2026, soir, `REGLES.md` § 3 « Grille
+fixe ») : `Draw` place chaque plaque sur 1 case d'une grille de 6 × 5 à
+toutes les étapes, au hasard parmi les 30 cases ; les cases restantes ne
+reçoivent rien (l'écran y met des plaques vides). Le message `panel` envoie
+`cols` 6 et `rows` 5 ; l'écran ne lit plus d'emprise. `DrawTest` : plus de
+grille pleine, mais exactement les commandes de `composition`, sans
+chevauchement, dans 6 × 5.
 
 ## L3 — Logiques des composants : simples (Java)
 
@@ -349,9 +371,11 @@ vrai une fois prêt.
   voyants et halo, bulles (« Pas encore ! », « Pipeline cassé »), gel,
   voiles « Nouveau panneau », compte à rebours, pause, connexion perdue,
   résultat. CL-27 : menu, sélection et glisser bloqués.
-- `/bac-a-sable` : les 38 composants rangés en planches pleines pour chaque
-  grille, à leur vraie taille, avec des libellés de 22 caractères, sans
-  serveur ; la page mesure elle-même défilement et libellés tronqués.
+- `/bac-a-sable` : la grille fixe de 6 × 5 avec, pour chaque étape, son
+  nombre de commandes (le reste en plaques vides), ou pleine (« 30 ») ; les
+  38 composants y passent par planches, à leur vraie taille, avec des
+  libellés de 22 caractères, sans serveur. La page mesure elle-même la taille
+  des cases, le défilement et les libellés tronqués.
 - Client WebSocket (`app/lib/connexion.ts`) et état (`app/lib/etat.ts`) :
   logique pure, testée sous Node.
 - Faux serveur (`faux-serveur/`, `npm run faux-serveur`) : il parle le format
@@ -361,7 +385,8 @@ vrai une fois prêt.
 - Tests : `npm test` (état, client, grille, CL-27, trois robots qui
   jouent contre le faux serveur, CL-20, CL-21, CL-12, CL-15, gel, voyants) ;
   `npm run test:navigateur` (Chrome installé, piloté par puppeteer-core :
-  grilles en 1366 × 768, petite fenêtre jouable, trois onglets qui jouent la
+  grille fixe en 1366 × 768 avec des cases de même taille à chaque étape,
+  petite fenêtre jouable, trois onglets qui jouent la
   démo et l'étape 1 au clavier, voyant vert gardé, écran de prod, CL-20,
   CL-27 ; `VISIBLE=1` pour le regarder dans une vraie fenêtre).
 
@@ -395,13 +420,14 @@ vrai une fois prêt.
 
 **À vérifier** :
 
-- Emprise : le panneau prend celle du catalogue de mise-en-prod-ui, sauf
-  dans les étapes `singleCell` de `etapes.json` (grilles 4 × 3, décision de
-  L1), où toutes les plaques tiennent sur 1 case. Il trouve l'étape par le
-  champ `stage` du message `panel` : L2 et L7 doivent donc numéroter les
-  étapes comme `etapes.json` (0 = démo).
-- Le faux serveur suit la composition par emprise et par logique de
-  `etapes.json`, avec le bouton de lancement sur 02 `MpChampignon`. Ses
+- Grille fixe (décision du 28 nov. 2026, soir) : le panneau affiche la grille
+  `cols` × `rows` du message `panel`, chaque plaque sur 1 case, et met une
+  plaque vide dans chaque case libre. Tant que L1 et L2 n'ont pas suivi, le
+  vrai serveur enverrait encore des grilles de 4 × 3 à 6 × 5 : les cases y
+  seraient de taille différente selon l'étape.
+- Le faux serveur suit déjà la grille fixe : la grille de la prod (6 × 5) à
+  toutes les étapes, le nombre de commandes de la `composition` de
+  `etapes.json`, le bouton de lancement sur 02 `MpChampignon`. Ses
   composants, libellés et ordres restent factices : il ne lit pas
   `catalogue.json`.
 - `REGLES.md` § 3 « État visible » (chaque module affiche sa valeur en texte)

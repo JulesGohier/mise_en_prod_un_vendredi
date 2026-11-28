@@ -2,8 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { PanelMessage } from '../app/types/contrat.ts'
-import { cases, placer, ranger, type Emprise } from '../app/lib/grille.ts'
-import { planches } from '../app/lib/planches.ts'
+import { cases, casesLibres, placer, ranger, type Emprise } from '../app/lib/grille.ts'
 import { LIBELLES_LONGS, LONGUEUR_MAX_LIBELLE } from '../app/lib/libelles.ts'
 import { CONFIG, empriseCatalogue, exemple } from './outils.ts'
 
@@ -28,23 +27,33 @@ test('chaque plaque reçoit la zone de grille de son emprise', () => {
 
 test('l\'exemple panel.json du contrat se place sans erreur', () => {
   const p = exemple<PanelMessage>('panel')
-  assert.deepEqual(placer(p.modules, p.cols, p.rows, empriseDe, CONFIG.stages[p.stage].singleCell).erreurs, [])
+  assert.deepEqual(placer(p.modules, p.cols, p.rows, empriseDe, true).erreurs, [])
 })
 
-test('étape singleCell (4 × 3) : toutes les plaques sur 1 case', () => {
+test('grille fixe : chaque plaque sur 1 case, quelle que soit son emprise ; cases libres = plaques vides', () => {
   const modules = [
     { id: 'a', component: 'MpVanne', col: 1, row: 1 },
     { id: 'b', component: 'MpPave', col: 2, row: 1 },
     { id: 'c', component: 'MpBascule', col: 1, row: 2 },
   ]
-  const { places, erreurs } = placer(modules, 4, 3, empriseDe, true)
+  const { places, erreurs } = placer(modules, 6, 5, empriseDe, true)
   assert.deepEqual(erreurs, [])
   assert.ok(places.every((p) => p.zone.endsWith('span 1 / span 1')))
-  assert.match(placer(modules, 4, 3, empriseDe, false).erreurs.join(), /chevauche/, 'sans singleCell, la vanne prend 2 cases')
+  const libres = casesLibres(places, 6, 5)
+  assert.equal(libres.length, 27)
+  assert.deepEqual(libres[0], { col: 3, row: 1 })
+  assert.match(placer(modules, 6, 5, empriseDe, false).erreurs.join(), /chevauche/, 'avec les emprises du catalogue, la vanne prendrait 2 cases')
 })
 
-test('singleCell de etapes.json : les deux grilles 4 × 3, et elles seules', () => {
-  for (const s of CONFIG.stages) assert.equal(s.singleCell === true, s.cols === 4 && s.rows === 3, s.id)
+test('chaque étape tient dans la grille de la prod (6 × 5), avec des plaques vides', () => {
+  const prod = CONFIG.stages[CONFIG.stages.length - 1]
+  assert.deepEqual([prod.cols, prod.rows], [6, 5])
+  for (const s of CONFIG.stages) {
+    const n = Object.values(s.composition).flatMap((x) => Object.values(x)).reduce((a, b) => a + b, 0)
+    assert.ok(n <= 30, `${s.id} : ${n} commandes`)
+    const places = ranger(Array<Emprise>(n).fill('1'), 6, 5, Math.random)
+    assert.ok(places.every((p) => p !== null), s.id)
+  }
 })
 
 test('plaque hors de la grille, chevauchement, composant inconnu : signalés, plaque quand même placée', () => {
@@ -69,21 +78,6 @@ test('ranger : remplit une grille 6 × 5, le plus grand d\'abord', () => {
   assert.ok(pos.every((p) => p !== null))
   const modules = liste.map((e, i) => ({ id: `m${i}`, component: e === '1' ? 'MpBascule' : e === '2v' ? 'MpVanne' : 'MpPave', ...pos[i]! }))
   assert.deepEqual(placer(modules, 6, 5, empriseDe).erreurs, [])
-})
-
-test('bac à sable : pour chaque grille des étapes, des planches pleines qui montrent les 38 composants', () => {
-  const pieces = [...emprises].map(([tag, emprise]) => ({ tag, emprise }))
-  for (const s of CONFIG.stages) {
-    const ps = planches(pieces.map((p) => ({ ...p, emprise: s.singleCell ? '1' as const : p.emprise })), s.cols, s.rows)
-    const vus = new Set(ps.flat().filter((p) => !p.doublon).map((p) => p.tag))
-    assert.equal(vus.size, 38, `${s.id} : tous les composants`)
-    for (const [i, pl] of ps.entries()) {
-      const occupees = pl.reduce((n, p) => n + cases(p.emprise), 0)
-      assert.equal(occupees, s.cols * s.rows, `${s.id}, planche ${i + 1} : pleine`)
-      const modules = pl.map((p, k) => ({ id: `m${k}`, component: p.tag, col: p.col, row: p.row }))
-      assert.deepEqual(placer(modules, s.cols, s.rows, empriseDe, s.singleCell).erreurs, [], `${s.id}, planche ${i + 1}`)
-    }
-  }
 })
 
 test('libellés d\'essai : exactement la longueur maximale de REGLES.md § 3', () => {

@@ -19,12 +19,18 @@ export interface Reglages {
   repriseMs: number
   /** nombre d'étapes hors démo (« Étape 2/6 ») */
   nbEtapes: number
-  /** grille de chaque étape, démo comprise ; `uneCase` : toutes les plaques sur 1 case (4 × 3) */
-  grilles: { id: string; nom: string; cols: number; rows: number; uneCase: boolean }[]
+  /**
+   * grille de toutes les étapes (REGLES.md § 3, décision du 28 nov. 2026, soir) : celle de la
+   * prod, 6 × 5, dont toutes les cases ont la même taille à chaque étape
+   */
+  grille: { cols: number; rows: number }
+  /** chaque étape, démo comprise : son nom et ses commandes par joueur (clé `composition`) */
+  etapes: { id: string; nom: string; commandes: number }[]
 }
 
 export function lireReglages(config: typeof etapes): Reglages {
   const t = config.timings
+  const prod = config.stages[config.stages.length - 1]
   return {
     reconnexionMs: t.reconnectMs,
     pingMs: t.pingMs,
@@ -35,14 +41,13 @@ export function lireReglages(config: typeof etapes): Reglages {
     compteAReboursMs: t.launchCountdownMs,
     repriseMs: t.resumeCountdownMs,
     nbEtapes: config.stages.filter((s) => s.id !== 'demo').length,
-    grilles: config.stages.map((s) => ({ id: s.id, nom: s.name, cols: s.cols, rows: s.rows, uneCase: 'singleCell' in s && s.singleCell === true })),
+    grille: { cols: prod.cols, rows: prod.rows },
+    etapes: config.stages.map((s) => ({
+      id: s.id,
+      nom: s.name,
+      commandes: Object.values(s.composition as Record<string, Record<string, number | undefined>>).flatMap((parLogique) => Object.values(parLogique)).reduce<number>((a, b) => a + (b ?? 0), 0),
+    })),
   }
 }
-
-/**
- * L'étape `stage` (0 = démo) met-elle toutes ses plaques sur 1 case ? (`singleCell` de
- * etapes.json, REGLES.md § 3 : en 4 × 3 oui ; ailleurs, chaque plaque prend son emprise du 6 × 5)
- */
-export const uneCase = (r: Reglages, stage: number) => r.grilles[stage]?.uneCase ?? false
 
 export const reglages: Reglages = lireReglages(etapes)

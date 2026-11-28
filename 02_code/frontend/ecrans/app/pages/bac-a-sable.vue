@@ -2,21 +2,23 @@
 /**
  * /bac-a-sable : chaque composant à sa vraie taille, sans serveur (lot L5).
  *
- * Même mise en page que l'écran joueur (bandeau 56 px, zone de l'ordre 128 px, panneau),
- * avec le vrai composant panneau. Tous les composants du catalogue sont rangés en planches
- * pleines, pour chaque grille des étapes, avec des libellés de 22 caractères. La valeur devient
- * simplement celle que le composant envoie ; chaque action allume le voyant (jusqu'au changement
- * de planche, comme en jeu jusqu'au panneau suivant) et le halo de 2 s.
+ * Même mise en page que l'écran joueur (bandeau 56 px, zone de l'ordre 128 px, panneau), avec
+ * le vrai composant panneau et la grille fixe du jeu (6 × 5, REGLES.md § 3) : chaque module sur
+ * 1 case, les cases libres en plaques vides. Pour chaque étape, autant de composants que de
+ * commandes par joueur (12 en démo… 24 en prod), placés au hasard ; « 30 » remplit la grille.
+ * Les planches font défiler les 38 composants, avec des libellés de 22 caractères. La valeur
+ * devient simplement celle que le composant envoie ; chaque action allume le voyant (jusqu'au
+ * changement de planche, comme en jeu jusqu'au panneau suivant) et le halo de 2 s.
  *
  * La zone de l'ordre affiche une mesure : taille de la fenêtre et d'une case, défilement,
  * libellés tronqués. La même mesure est posée en JSON sur `data-mesure` (tests navigateur).
  *
- * Adresse : /bac-a-sable?grille=prod&planche=2&libelles=courts
+ * Adresse : /bac-a-sable?etape=prod&planche=2&libelles=courts (etape=tout : grille pleine)
  */
 import { catalogue } from 'mise-en-prod-ui'
 import type { ModuleEnJeu } from '~/lib/etat'
+import { ranger } from '~/lib/grille'
 import { LIBELLES_LONGS } from '~/lib/libelles'
-import { planches } from '~/lib/planches'
 import { reglages } from '~/lib/reglages'
 import Panneau from '~/components/joueur/Panneau.vue'
 
@@ -25,26 +27,27 @@ const { ecran } = useAppConfig()
 const route = useRoute()
 const router = useRouter()
 
-// une grille par taille (la démo et le cahier des charges sont toutes deux en 4 × 3)
-const grilles = reglages.grilles
-  .filter((g, i, t) => t.findIndex((x) => x.cols === g.cols && x.rows === g.rows) === i)
-  .map((g) => ({ ...g, nom: reglages.grilles.filter((x) => x.cols === g.cols && x.rows === g.rows).map((x) => x.nom).join(', ') }))
-const grille = computed(() => {
-  const demandee = reglages.grilles.find((g) => g.id === route.query.grille)
-  return grilles.find((g) => demandee && g.cols === demandee.cols && g.rows === demandee.rows) ?? grilles[grilles.length - 1]
-})
-const lesPlanches = computed(() => planches(catalogue.map((it) => ({ tag: it.tag, emprise: grille.value.uneCase ? '1' as const : it.footprint })), grille.value.cols, grille.value.rows))
-const numero = computed(() => Math.min(lesPlanches.value.length, Math.max(1, Number(route.query.planche) || 1)))
+const grille = reglages.grille
+const choix = [...reglages.etapes, { id: 'tout', nom: 'Grille pleine', commandes: grille.cols * grille.rows }]
+const etape = computed(() => choix.find((e) => e.id === route.query.etape) ?? reglages.etapes[reglages.etapes.length - 1])
+const nbPlanches = computed(() => Math.ceil(catalogue.length / etape.value.commandes))
+const numero = computed(() => Math.min(nbPlanches.value, Math.max(1, Number(route.query.planche) || 1)))
 const longs = computed(() => route.query.libelles !== 'courts')
+
+/** hasard reproductible : la même planche retombe aux mêmes places */
+const hasard = (graine: number) => () => { graine = (graine * 16807) % 2147483647; return (graine - 1) / 2147483646 }
 
 const nomDe = new Map(catalogue.map((it) => [it.tag, it.name]))
 const modules = ref<ModuleEnJeu[]>([])
-watch([lesPlanches, numero, longs], () => {
-  modules.value = (lesPlanches.value[numero.value - 1] ?? []).map((p, i) => ({
+watch([etape, numero, longs], () => {
+  const n = etape.value.commandes
+  const tags = catalogue.slice((numero.value - 1) * n, numero.value * n).map((it) => it.tag)
+  const places = ranger(tags.map(() => '1' as const), grille.cols, grille.rows, hasard(1 + numero.value * 31 + n))
+  modules.value = tags.map((tag, i) => ({
     id: `s-${String(i + 1).padStart(2, '0')}`,
-    component: p.tag,
-    label: longs.value ? LIBELLES_LONGS[i % LIBELLES_LONGS.length] : nomDe.get(p.tag) ?? p.tag,
-    col: p.col, row: p.row, props: {}, value: null, status: null, flash: 0,
+    component: tag,
+    label: longs.value ? LIBELLES_LONGS[i % LIBELLES_LONGS.length] : nomDe.get(tag) ?? tag,
+    col: places[i]?.col ?? 1, row: places[i]?.row ?? 1, props: {}, value: null, status: null, flash: 0,
   }))
 }, { immediate: true })
 
@@ -65,20 +68,22 @@ function valeur(id: string, v: unknown) {
 }
 
 // mesure de la mise en page
-interface Mesure { fenetre: string; case: string; defilement: boolean; horsCadre: number; tronques: number; policeMin: number }
+interface Mesure { fenetre: string; case: string; taillesDeCase: number; vides: number; defilement: boolean; horsCadre: number; tronques: number; policeMin: number }
 const mesure = ref<Mesure | null>(null)
 const racine = ref<HTMLElement | null>(null)
 function mesurer() {
   const r = racine.value
   if (!r) return
   const plaques = [...r.querySelectorAll<HTMLElement>('.plaque')]
-  const simple = plaques.find((p) => grille.value.uneCase || catalogue.find((c) => c.tag === p.dataset.composant)?.footprint === '1')
-  const b = simple?.getBoundingClientRect()
+  const tailles = new Set(plaques.map((p) => { const q = p.getBoundingClientRect(); return `${Math.round(q.width)}×${Math.round(q.height)}` }))
+  const b = plaques[0]?.getBoundingClientRect()
   const gravures = [...r.querySelectorAll<HTMLElement>('.mp-engraving')]
   const de = document.documentElement
   mesure.value = {
     fenetre: `${window.innerWidth} × ${window.innerHeight}`,
     case: b ? `${Math.round(b.width)} × ${Math.round(b.height)}` : '—',
+    taillesDeCase: tailles.size,
+    vides: r.querySelectorAll('.plaque--vide').length,
     defilement: de.scrollHeight > window.innerHeight || de.scrollWidth > window.innerWidth,
     horsCadre: plaques.filter((p) => { const q = p.getBoundingClientRect(); return q.right > window.innerWidth + 0.5 || q.bottom > window.innerHeight + 0.5 || q.width < 1 || q.height < 1 }).length,
     tronques: gravures.filter((g) => g.scrollWidth > g.clientWidth + 1).length,
@@ -99,19 +104,19 @@ onBeforeUnmount(() => observateur?.disconnect())
   <div ref="racine" class="bac ecran-joueur" :style="{ '--bandeau': `${ecran.bandeau}px`, '--ordre': `${ecran.ordre}px` }" :data-mesure="mesure ? JSON.stringify(mesure) : ''">
     <header class="bac__bandeau">
       <strong class="bac__titre">Bac à sable</strong>
-      <div class="bac__choix" role="group" aria-label="Grille">
-        <button v-for="g in grilles" :key="g.id" type="button" :title="g.nom" :class="{ on: g.id === grille.id }" @click="aller({ grille: g.id, planche: 1 })">{{ g.cols }}×{{ g.rows }}</button>
+      <div class="bac__choix" role="group" aria-label="Étape">
+        <button v-for="e in choix" :key="e.id" type="button" :title="e.nom" :class="{ on: e.id === etape.id }" @click="aller({ etape: e.id, planche: 1 })">{{ e.id === 'tout' ? '30' : `${e.nom.split(' ')[0]} ${e.commandes}` }}</button>
       </div>
       <div class="bac__choix" role="group" aria-label="Planche">
-        <button v-for="n in lesPlanches.length" :key="n" type="button" :class="{ on: n === numero }" @click="aller({ planche: n })">planche {{ n }}</button>
+        <button v-for="n in nbPlanches" :key="n" type="button" :class="{ on: n === numero }" @click="aller({ planche: n })">{{ n }}</button>
       </div>
       <button type="button" class="bac__bascule" @click="aller({ libelles: longs ? 'courts' : 'longs' })">{{ longs ? 'libellés de 22 car.' : 'noms des composants' }}</button>
     </header>
 
     <section class="bac__infos">
-      <p><b>{{ grille.nom }}</b> · grille {{ grille.cols }} × {{ grille.rows }} · planche {{ numero }}/{{ lesPlanches.length }} · {{ modules.length }} plaques</p>
+      <p><b>{{ etape.nom }}</b> · grille {{ grille.cols }} × {{ grille.rows }} · planche {{ numero }}/{{ nbPlanches }} · {{ modules.length }} composants, {{ mesure?.vides ?? '…' }} plaques vides</p>
       <p v-if="mesure">
-        fenêtre {{ mesure.fenetre }} · case {{ mesure.case }} ·
+        fenêtre {{ mesure.fenetre }} · case {{ mesure.case }}<span :class="{ ko: mesure.taillesDeCase > 1 }"> ({{ mesure.taillesDeCase === 1 ? 'toutes pareilles' : `${mesure.taillesDeCase} tailles` }})</span> ·
         <span :class="{ ko: mesure.defilement }">défilement : {{ mesure.defilement ? 'oui' : 'non' }}</span> ·
         <span :class="{ ko: mesure.horsCadre }">hors cadre : {{ mesure.horsCadre }}</span> ·
         <span :class="{ ko: mesure.tronques }">libellés tronqués : {{ mesure.tronques }}</span> ·
@@ -121,7 +126,7 @@ onBeforeUnmount(() => observateur?.disconnect())
     </section>
 
     <main class="ecran-joueur__panneau">
-      <Panneau :cols="grille.cols" :rows="grille.rows" :modules="modules" :une-case="grille.uneCase" @action="action" @valeur="valeur" />
+      <Panneau :cols="grille.cols" :rows="grille.rows" :modules="modules" @action="action" @valeur="valeur" />
     </main>
   </div>
 </template>

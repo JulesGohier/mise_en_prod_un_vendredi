@@ -9,7 +9,7 @@
  */
 import { randomUUID } from 'node:crypto'
 import type { Order, Phase, Progress, Seat, ServerMessage, Stage } from '../app/types/contrat.ts'
-import { cases, ranger, type Emprise } from '../app/lib/grille.ts'
+import { ranger, type Emprise } from '../app/lib/grille.ts'
 import { FAUX, LOGIQUES, choisir, fauxComposant, type But, type FauxComposant, type Hasard, type Payload } from './composants.ts'
 import { EXCLAMATIONS, LANCEMENTS, LEURRES, RESERVES, type Commande } from './libelles.ts'
 
@@ -19,7 +19,7 @@ export interface ConfigEtape {
   ordersPerPlayer: number; actionsPerOrder: number; orderMs: number | null; ordered: boolean
   split: { own: number; first: number; second: number }
   launch: { announcer: string; holder: string } | null
-  /** toutes les plaques sur 1 case (grilles 4 × 3) */
+  /** ancienne règle (grilles 4 × 3) : sans effet depuis la grille fixe de 6 × 5 */
   singleCell?: boolean
   /** par panneau de joueur : { emprise: { logique: nombre } } (lot L1) */
   composition: Record<string, Record<string, number>>
@@ -281,17 +281,20 @@ export class FaussePartie {
     } else this.lancement = null
     for (const p of this.liste()) this.envoyer(p, this.messagePanneau(p))
     this.envoyerProgres()
-    this.o.journal(`étape ${this.etape} (${e.name}) : grille ${e.cols} × ${e.rows}, lancement annoncé par ${lancement?.annonceur}, bouton chez ${lancement?.porteur}`)
+    this.o.journal(`étape ${this.etape} (${e.name}) : ${this.liste()[0].panneau.length} commandes par joueur sur ${this.grille.cols} × ${this.grille.rows}, lancement annoncé par ${lancement?.annonceur}, bouton chez ${lancement?.porteur}`)
   }
 
   /**
    * Panneau d'un joueur selon la composition de l'étape (etapes.json, lot L1) : un créneau par
    * commande (emprise, logique), le bouton de lancement (02, MpChampignon) sur un créneau
    * « 1 / appui » de son porteur, un gros bouton leurre sur un autre à partir de l'étape 1.
+   * Grille fixe (REGLES.md § 3, décision du 28 nov. 2026, soir) : celle de la prod à toutes les
+   * étapes, chaque module sur 1 case, les cases libres restent vides. Le composant est choisi
+   * dans la logique et l'emprise de son créneau (l'emprise ne fait plus que varier les types).
    * Composants et libellés factices ; placement tiré au hasard (le vrai : lot L2).
    */
   private panneau(e: ConfigEtape, porteBouton: boolean, utilises: Set<string>): ModuleFaux[] {
-    const une = e.singleCell === true
+    const { cols, rows } = this.grille
     const creneaux: { emprise: Emprise; logique: string; role: ModuleFaux['role'] }[] = []
     for (const [emprise, parLogique] of Object.entries(e.composition)) {
       for (const [logique, n] of Object.entries(parLogique)) for (let i = 0; i < n; i++) creneaux.push({ emprise: emprise as Emprise, logique, role: 'normal' })
@@ -299,13 +302,9 @@ export class FaussePartie {
     const appuis = melanger(this.r, creneaux.filter((c) => c.emprise === '1' && c.logique === 'appui'))
     if (porteBouton && appuis.length) appuis.shift()!.role = 'lancement'
     if (this.etape > 0 && appuis.length > 1) appuis.shift()!.role = 'leurre'
-    const choisis = melanger(this.r, creneaux).map((c) => ({ ...c, f: c.role === 'normal' ? this.composantPour(c.emprise, c.logique, une) : fauxComposant('MpChampignon')! }))
-    // placement, le plus grand d'abord ; en 4 × 3 (singleCell), tout sur 1 case
-    choisis.sort((a, b) => cases(une ? '1' : b.f.emprise) - cases(une ? '1' : a.f.emprise))
-    const emprises = choisis.map((c) => (une ? '1' : c.f.emprise))
-    let pos = ranger(emprises, e.cols, e.rows, this.r)
-    for (let i = 0; i < 50 && pos.some((x) => x === null); i++) pos = ranger(emprises, e.cols, e.rows, this.r)
-    if (pos.some((x) => x === null)) pos = ranger(emprises, e.cols, e.rows)
+    const choisis = melanger(this.r, creneaux).map((c) => ({ ...c, f: c.role === 'normal' ? this.composantPour(c.emprise, c.logique) : fauxComposant('MpChampignon')! }))
+    // chaque module sur 1 case, à une case tirée au hasard parmi les 30
+    const pos = ranger(choisis.map(() => '1' as const), cols, rows, this.r)
     const modules: ModuleFaux[] = []
     choisis.forEach(({ f, role }, i) => {
       const place = pos[i]
@@ -322,9 +321,9 @@ export class FaussePartie {
     return modules
   }
 
-  /** un composant factice pour un créneau (emprise, logique) ; en 4 × 3, toute emprise convient */
-  private composantPour(emprise: Emprise, logique: string, une: boolean): FauxComposant {
-    const candidats = FAUX.filter((f) => LOGIQUES[f.tag] === logique && (une || f.emprise === emprise))
+  /** un composant factice pour un créneau (emprise du catalogue, logique) */
+  private composantPour(emprise: Emprise, logique: string): FauxComposant {
+    const candidats = FAUX.filter((f) => LOGIQUES[f.tag] === logique && f.emprise === emprise)
     const jouables = candidats.filter((f) => f.but && (!this.o.clavier || f.clavier))
     if (jouables.length && this.r() < (this.o.clavier ? 0.9 : 0.8)) return choisir(this.r, jouables)
     return choisir(this.r, candidats.length ? candidats : FAUX.filter((f) => f.emprise === emprise))
@@ -682,9 +681,12 @@ export class FaussePartie {
   private progres(): Progress { return { done: this.fait, total: this.total, elapsedMs: Math.round(this.chrono), penaltyMs: this.penalites } }
   private envoyerProgres() { for (const p of this.liste()) this.envoyer(p, { type: 'progress', ...this.progres() }) }
 
+  /** grille de toutes les étapes : celle de la prod (6 × 5) */
+  get grille() { const prod = this.cfg.stages[this.cfg.stages.length - 1]; return { cols: prod.cols, rows: prod.rows } }
+
   private panneauVu(p: Poste) {
-    const e = this.cfg.stages[this.etape]
-    return { stage: this.etape, cols: e.cols, rows: e.rows, modules: p.panneau.map((m) => ({ id: m.id, component: m.tag, label: m.label, col: m.col, row: m.row, props: m.props, value: m.value })) }
+    const { cols, rows } = this.grille
+    return { stage: this.etape, cols, rows, modules: p.panneau.map((m) => ({ id: m.id, component: m.tag, label: m.label, col: m.col, row: m.row, props: m.props, value: m.value })) }
   }
   private messagePanneau(p: Poste): ServerMessage { return { type: 'panel', ...this.panneauVu(p) } }
 

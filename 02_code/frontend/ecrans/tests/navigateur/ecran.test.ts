@@ -5,8 +5,9 @@
 //   CAPTURES=dossier npm run test:navigateur   garde des captures d'écran de chaque étape
 //   VISIBLE=1 npm run test:navigateur          ouvre une vraie fenêtre Chrome pour regarder
 //
-// Vérifie : la grille de chaque étape tient en 1366 × 768 avec des libellés de 22 caractères,
-// sans défilement ; trois onglets jouent la démo et une étape complètes au clavier, par l'écran
+// Vérifie : la grille fixe de 6 × 5 tient en 1366 × 768 à chaque étape, cases de même taille,
+// plaques vides, libellés de 22 caractères, sans défilement ; trois onglets jouent la démo et une
+// étape complètes au clavier, par l'écran
 // (ordres lus dans la page, gestes sur les plaques) ; voyant vert qui reste allumé ; aucune taille
 // d'écran imposée (décision du 28 nov. 2026) ; CL-20, CL-27 ; aucune erreur. Chaque test ferme
 // ses onglets même s'il échoue.
@@ -63,30 +64,33 @@ after(async () => {
   await serveur?.fermer()
 })
 
-test('bac à sable : chaque grille tient en 1366 × 768 avec des libellés de 22 caractères, sans défilement', async () => {
+test('bac à sable : grille fixe de 6 × 5, cases de même taille à chaque étape, plaques vides, sans défilement', async () => {
   const page = await ouvrir('/bac-a-sable')
   try {
-  const bilan: string[] = []
-  for (const s of CONFIG.stages) {
-    for (let n = 1; ; n++) {
-      await page.goto(`${base}/bac-a-sable?grille=${s.id}&planche=${n}`, { waitUntil: 'networkidle0' })
-      await page.waitForFunction(() => document.querySelector('.bac')?.getAttribute('data-mesure'))
-      await new Promise((ok) => setTimeout(ok, 150))
-      const m = JSON.parse(await page.$eval('.bac', (e) => e.getAttribute('data-mesure') ?? '{}')) as { case: string; defilement: boolean; horsCadre: number; tronques: number; policeMin: number }
-      const planches = await page.$$eval('.bac__choix:nth-of-type(2) button', (b) => b.length)
-      assert.equal(m.defilement, false, `${s.id} planche ${n} : défilement`)
-      assert.equal(m.horsCadre, 0, `${s.id} planche ${n} : plaques hors de l'écran`)
-      const plaques = await page.$$eval('.plaque', (p) => p.length)
-      assert.ok(plaques > 0)
-      bilan.push(`${s.cols}×${s.rows} p${n} : case ${m.case}, gravure ≥ ${m.policeMin.toFixed(1)} px, tronqués ${m.tronques}`)
-      if (n === 1) await capture(page, `bac-${s.cols}x${s.rows}`)
-      if (n >= planches) break
+    const bilan: string[] = []
+    const cases = new Set<string>()
+    for (const id of [...CONFIG.stages.map((s) => s.id), 'tout']) {
+      for (let n = 1; ; n++) {
+        await page.goto(`${base}/bac-a-sable?etape=${id}&planche=${n}`, { waitUntil: 'networkidle0' })
+        await page.waitForFunction(() => document.querySelector('.bac')?.getAttribute('data-mesure'))
+        await new Promise((ok) => setTimeout(ok, 150))
+        const m = JSON.parse(await page.$eval('.bac', (e) => e.getAttribute('data-mesure') ?? '{}')) as { case: string; taillesDeCase: number; vides: number; defilement: boolean; horsCadre: number; tronques: number; policeMin: number }
+        const planches = await page.$$eval('.bac__choix:nth-of-type(2) button', (x) => x.length)
+        const modules = await page.$$eval('.plaque:not(.plaque--vide)', (x) => x.length)
+        assert.equal(m.defilement, false, `${id} planche ${n} : défilement`)
+        assert.equal(m.horsCadre, 0, `${id} planche ${n} : plaques hors de l'écran`)
+        assert.equal(m.taillesDeCase, 1, `${id} planche ${n} : toutes les cases de la même taille`)
+        assert.equal(modules + m.vides, 30, `${id} planche ${n} : 30 cases`)
+        cases.add(m.case)
+        bilan.push(`${id} p${n} : ${modules} composants, ${m.vides} vides, case ${m.case}, gravure ≥ ${m.policeMin.toFixed(1)} px, tronqués ${m.tronques}`)
+        if (n === 1) await capture(page, `bac-${id}`)
+        if (n >= planches) break
+      }
     }
-  }
-  const prod = bilan.find((l) => l.startsWith('6×5 p1'))!
-  const [w, h] = prod.match(/case (\d+) × (\d+)/)!.slice(1).map(Number)
-  assert.ok(w >= 205 && w <= 215 && h >= 98 && h <= 104, `case de 6 × 5 d'environ 210 × 100 : ${w} × ${h}`)
-  console.log(bilan.join('\n'))
+    assert.equal(cases.size, 1, `même taille de case à toutes les étapes : ${[...cases].join(', ')}`)
+    const [w, h] = [...cases][0].split(' × ').map(Number)
+    assert.ok(w >= 205 && w <= 215 && h >= 98 && h <= 104, `case d'environ 210 × 100 : ${w} × ${h}`)
+    console.log(bilan.join('\n'))
   } finally { await page.close() }
 })
 
@@ -190,7 +194,8 @@ test('trois onglets jouent une démo et une étape complètes contre le faux ser
   for (const p of pages) await p.waitForSelector('.ecran-joueur[data-phase="playing"]', { timeout: 8000 })
   for (const p of pages) assert.match(await p.$eval('.bandeau', (e) => e.textContent ?? ''), /Étape 2\/6.*Développement/)
   await capture(pages[0], 'etape-2')
-  assert.equal(await pages[0].$eval('.panneau', (e) => e.getAttribute('data-grille')), '4x4')
+  assert.equal(await pages[0].$eval('.panneau', (e) => e.getAttribute('data-grille')), '6x5', 'grille fixe, même en développement')
+  assert.equal(await pages[0].$$eval('.plaque:not(.plaque--vide)', (x) => x.length), 14, '14 commandes, le reste en plaques vides')
 
   // voyant : une action validée allume le voyant vert, qui reste allumé (ici bien après ledMs = 1 s)
   const allumees = async () => (await Promise.all(pages.map((p) => p.$$eval('.plaque', (ps) => ps.filter((x) => x.querySelector('.mp-led--on')).map((x) => (x as HTMLElement).dataset.module ?? ''))))).map((l) => l.join())

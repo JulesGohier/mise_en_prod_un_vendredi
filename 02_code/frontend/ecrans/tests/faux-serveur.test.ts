@@ -18,7 +18,7 @@ test('logique de chaque composant : la même que dans le catalogue', () => {
   assert.deepEqual(new Map(Object.entries(LOGIQUES)), logiqueCatalogue())
 })
 
-test('panneaux factices : la composition de etapes.json (emprise et logique), lancement sur 02, grille pleine', () => {
+test('panneaux factices : la composition de etapes.json, sur la grille fixe de 6 × 5, 1 case chacun, lancement sur 02', () => {
   const emprises = empriseCatalogue()
   const partie = new FaussePartie({ config: CONFIG, graine: 9, journal: () => {} })
   try {
@@ -27,19 +27,19 @@ test('panneaux factices : la composition de etapes.json (emprise et logique), la
       const modules = partie['panneau'](e, true, new Set())
       const compte: Record<string, Record<string, number>> = {}
       for (const m of modules) {
-        const em = e.singleCell ? '1' : emprises.get(m.tag)!
+        const em = emprises.get(m.tag)!
         compte[em] ??= {}
         compte[em][LOGIQUES[m.tag]] = (compte[em][LOGIQUES[m.tag]] ?? 0) + 1
       }
       const attendu = Object.fromEntries(Object.entries(e.composition).filter(([, v]) => Object.keys(v).length))
-      if (!e.singleCell) assert.deepEqual(compte, attendu, e.id)
-      else assert.equal(modules.length, e.cols * e.rows, e.id)
+      assert.deepEqual(compte, attendu, e.id)
       const lancement = modules.filter((m) => m.role === 'lancement')
       assert.equal(lancement.length, 1, `${e.id} : un bouton de lancement`)
       assert.equal(lancement[0].tag, 'MpChampignon')
       assert.equal(lancement[0].props.color, 'var(--mp-launch)')
       const vus = modules.map((m) => ({ id: m.id, component: m.tag, col: m.col, row: m.row }))
-      assert.deepEqual(placer(vus, e.cols, e.rows, (c) => emprises.get(c), e.singleCell).erreurs, [], e.id)
+      assert.deepEqual(partie.grille, { cols: 6, rows: 5 })
+      assert.deepEqual(placer(vus, 6, 5, (c) => emprises.get(c), true).erreurs, [], e.id)
     }
   } finally { partie.arreter() }
 })

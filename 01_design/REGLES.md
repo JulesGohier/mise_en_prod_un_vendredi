@@ -13,7 +13,7 @@ Trois joueurs mènent ensemble le projet du site de la Nuit de l'info, du cahier
 | Sujet | Décision de ces specs |
 | --- | --- |
 | Équipe | 3 joueurs pour le classement, avec le même rôle |
-| Parcours | Une démo hors chrono en 4 × 3, puis 6 étapes : cahier des charges, développement, build, tests, préprod, prod |
+| Parcours | Une démo hors chrono, puis 6 étapes : cahier des charges, développement, build, tests, préprod, prod. Toutes sur une grille de 6 × 5 |
 | Fin d'une étape | Un bouton rouge dans la grille d'un joueur, qui change à chaque étape. Une erreur de lancement coûte 10 s |
 | Panneaux | Ils grandissent de 12 à 24 commandes par joueur (de 12 à 30 cases). En prod, les 72 commandes de l'équipe servent toutes |
 | Durée | 12 min maximum au chrono. Durée visée : 6 à 10 min, à vérifier en test |
@@ -32,12 +32,12 @@ Après une démo, six étapes suivent la vie d'un projet. Chaque étape se termi
 
 | Étape | Grille | Ordres lus par joueur | Actions par ordre | Actions de l'équipe | Ordre des actions | Temps par ordre | Bouton qui la termine |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Démo | 4 × 3 | 3 | 1 | 9 | Sans objet | Sans limite | Initialiser le projet |
-| 1. Cahier des charges | 4 × 3 | 3 | 1 | 9 | Sans objet | 15 s | Valider les specs |
-| 2. Développement | 4 × 4 | 4 | 1 | 12 | Sans objet | 15 s | Lancer le build |
-| 3. Build | 5 × 4 | 2 | 2 | 12 | Libre | 25 s | Lancer les tests |
-| 4. Tests | 6 × 4 | 3 | 2 | 18 | Libre | 25 s | Envoyer en préprod |
-| 5. Préprod | 5 × 5 | 2 | 3 | 18 | Libre | 40 s | Déployer en prod |
+| Démo | 6 × 5 | 3 | 1 | 9 | Sans objet | Sans limite | Initialiser le projet |
+| 1. Cahier des charges | 6 × 5 | 3 | 1 | 9 | Sans objet | 15 s | Valider les specs |
+| 2. Développement | 6 × 5 | 4 | 1 | 12 | Sans objet | 15 s | Lancer le build |
+| 3. Build | 6 × 5 | 2 | 2 | 12 | Libre | 25 s | Lancer les tests |
+| 4. Tests | 6 × 5 | 3 | 2 | 18 | Libre | 25 s | Envoyer en préprod |
+| 5. Préprod | 6 × 5 | 2 | 3 | 18 | Libre | 40 s | Déployer en prod |
 | 6. Prod | 6 × 5 | 8 | 3 | 71 | Imposé | 40 s | Livrer le site |
 
 Hors démo, chaque joueur lit 22 ordres et l'équipe réalise 140 actions, plus 6 lancements. En prod, un des 24 ordres n'a que 2 actions : la place restante est le bouton « Livrer le site ».
@@ -84,20 +84,22 @@ Il faut prévoir des créneaux d'environ **20 min**, soit 3 équipes par heure e
 
 ## 3. Les panneaux
 
-Le panneau change à chaque étape et grandit de 12 à 30 cases, soit de 12 à 24 commandes par joueur. Les premières étapes ont beaucoup de commandes jamais demandées. En prod, il n'y en a plus aucune : les 72 commandes de l'équipe servent toutes.
+Le panneau change à chaque étape et grandit de 12 à 24 commandes par joueur, toujours sur les 30 cases d'une grille de 6 × 5. Les premières étapes ont beaucoup de commandes jamais demandées. En prod, il n'y en a plus aucune : les 72 commandes de l'équipe servent toutes.
 
 *(schéma dans la version en ligne de ce document)*
 
-**Composition par emprise** (décidée le 28 nov. 2026 ; remplace l'ancienne composition par Appuyer, Basculer et Choisir, écrite quand chaque commande prenait 1 case). Une commande prend 1 case, 2 cases l'une au-dessus de l'autre ou un bloc 2 × 2, selon son composant (`SPEC_COMPOSANTS.md` § Tailles). En 4 × 3, toutes les plaques tiennent sur 1 case. Dans les autres grilles, chacune prend son emprise du 6 × 5.
+**Grille fixe** (décision du 28 nov. 2026, soir ; remplace les grilles de 4 × 3 à 6 × 5). Toutes les étapes, démo comprise, se jouent sur une grille de 6 × 5. Chaque commande prend 1 case, quelle que soit l'emprise de son composant au catalogue : tous les modules ont la même taille à toutes les étapes. Les cases sans commande sont des plaques vides. Chaque étape tire un nouveau panneau, avec le nombre de commandes du tableau ci-dessous (12 en démo, puis 12, 14, 15, 18, 19 et 24 par joueur). Les colonnes « 1 case », « 2 en hauteur » et « Bloc 2 × 2 » ne disent donc plus la place occupée : L1 doit dire si elles servent encore à choisir les types de composants (`SPEC_LOTS.md`, L1).
+
+**Composition par emprise** (décidée le 28 nov. 2026 ; remplace l'ancienne composition par Appuyer, Basculer et Choisir, écrite quand chaque commande prenait 1 case). Une commande prend 1 case, 2 cases l'une au-dessus de l'autre ou un bloc 2 × 2, selon son composant (`SPEC_COMPOSANTS.md` § Tailles). ~~En 4 × 3, toutes les plaques tiennent sur 1 case. Dans les autres grilles, chacune prend son emprise du 6 × 5.~~ Remplacé par la grille fixe ci-dessus.
 
 | Étape | Grille | 1 case | 2 en hauteur | Bloc 2 × 2 | Commandes par joueur | Pour l'équipe | Commandes demandées au plus, lancement compris | Paires pièges |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Démo | 4 × 3 | 12 | — | — | 12 | 36 | 10 sur 36 | 0 |
-| 1. Cahier des charges | 4 × 3 | 12 | — | — | 12 | 36 | 10 sur 36 | 0 |
-| 2. Développement | 4 × 4 | 12 | 2 | — | 14 | 42 | 13 sur 42 | 0 |
-| 3. Build | 5 × 4 | 12 | 2 | 1 | 15 | 45 | 13 sur 45 | 2 |
-| 4. Tests | 6 × 4 | 14 | 3 | 1 | 18 | 54 | 19 sur 54 | 3 |
-| 5. Préprod | 5 × 5 | 15 | 3 | 1 | 19 | 57 | 19 sur 57 | 4 |
+| Démo | 6 × 5 | 12 | — | — | 12 | 36 | 10 sur 36 | 0 |
+| 1. Cahier des charges | 6 × 5 | 12 | — | — | 12 | 36 | 10 sur 36 | 0 |
+| 2. Développement | 6 × 5 | 12 | 2 | — | 14 | 42 | 13 sur 42 | 0 |
+| 3. Build | 6 × 5 | 12 | 2 | 1 | 15 | 45 | 13 sur 45 | 2 |
+| 4. Tests | 6 × 5 | 14 | 3 | 1 | 18 | 54 | 19 sur 54 | 3 |
+| 5. Préprod | 6 × 5 | 15 | 3 | 1 | 19 | 57 | 19 sur 57 | 4 |
 | 6. Prod | 6 × 5 | 20 | 3 | 1 | 24 | 72 | **72 sur 72** | 5 |
 
 Chaque emprise est fixée aussi par logique, pour que toutes les équipes aient la même composition (voir « Équité » plus bas). Nombre de commandes par joueur :
@@ -123,7 +125,7 @@ Chaque emprise est fixée aussi par logique, pour que toutes les équipes aient 
 
 La démo n'utilise que des logiques simples, tirées de sa propre liste. Le bouton de lancement (composant 02, `MpChampignon`) prend une des places « appui, 1 case » de son porteur. Les écrans 37 et 38 ne sont pas dans la composition de la première version : le lot des incidents les placera.
 
-La prod s'arrête à 6 × 5 pour que tout puisse servir sans rendre la partie interminable. Ses 30 cases reçoivent 20 commandes d'une case, 3 hautes et un bloc 2 × 2 : 24 commandes par joueur, soit 71 actions et un lancement pour l'équipe. Le nombre de commandes par joueur doit rester un multiple de 3, pour que chacun lise des ordres de 3 actions en nombre égal.
+La prod s'arrête à 24 commandes par joueur pour que tout puisse servir sans rendre la partie interminable : ses 30 cases reçoivent 24 commandes (20 composants d'une case, 3 hauts et un 2 × 2 au catalogue, tous sur 1 case) et 6 plaques vides, soit 71 actions et un lancement pour l'équipe. Le nombre de commandes par joueur doit rester un multiple de 3, pour que chacun lise des ordres de 3 actions en nombre égal.
 
 **Aucun libellé n'apparaît deux fois dans une étape, ni dans deux étapes qui se suivent.** Il peut revenir plus tard. Une paire piège réunit deux libellés proches, comme `git push` et `git pull`. Les deux sont toujours présents ensemble, sur un même panneau ou sur deux.
 

@@ -4,8 +4,8 @@
  * Le serveur donne la case en haut à gauche de chaque plaque (`col`, `row`, à partir de 1) ;
  * l'emprise vient du catalogue de mise-en-prod-ui : 1 case, 2 cases l'une au-dessus de
  * l'autre ('2v'), ou un bloc 2 × 2. Le panneau en déduit la zone de grille CSS.
- * Exception (REGLES.md § 3) : dans les étapes `singleCell` (grilles 4 × 3), toutes les plaques
- * tiennent sur 1 case.
+ * En jeu (REGLES.md § 3, grille fixe de 6 × 5) : toutes les plaques tiennent sur 1 case
+ * (`uneCase`), et les cases libres reçoivent des plaques vides (`casesLibres`).
  */
 
 /** même type que `Footprint` du catalogue de mise-en-prod-ui */
@@ -28,7 +28,7 @@ export function placer(
   modules: readonly { id: string; component: string; col: number; row: number }[],
   cols: number, rows: number,
   empriseDe: (component: string) => Emprise | undefined,
-  /** étape où toutes les plaques tiennent sur 1 case (`singleCell`, grilles 4 × 3) */
+  /** toutes les plaques sur 1 case, quelle que soit leur emprise (le cas du jeu) */
   uneCase = false,
 ): { places: Place[]; erreurs: string[] } {
   const erreurs: string[] = []
@@ -79,6 +79,15 @@ export function ranger(emprises: readonly Emprise[], cols: number, rows: number,
     for (let y = p.row; y < p.row + e.rows; y++) for (let x = p.col; x < p.col + e.cols; x++) libre[y - 1][x - 1] = false
     return p
   })
+}
+
+/** les cases que n'occupe aucune plaque, ligne par ligne */
+export function casesLibres(places: readonly Place[], cols: number, rows: number): { col: number; row: number }[] {
+  const prises = new Set<string>()
+  for (const p of places) for (let y = p.row; y < p.row + p.rows; y++) for (let x = p.col; x < p.col + p.cols; x++) prises.add(`${x},${y}`)
+  const libres: { col: number; row: number }[] = []
+  for (let row = 1; row <= rows; row++) for (let col = 1; col <= cols; col++) if (!prises.has(`${col},${row}`)) libres.push({ col, row })
+  return libres
 }
 
 /** nombre de cases d'une emprise */

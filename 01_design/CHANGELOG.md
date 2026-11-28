@@ -109,6 +109,13 @@
 - Écran joueur, faux serveur et tests mis à jour. Les tests navigateur
   ferment leurs onglets même en cas d'échec, et `VISIBLE=1` les montre dans
   une vraie fenêtre Chrome.
+- Décision de l'équipe : **grille fixe de 6 × 5 à toutes les étapes**, chaque
+  commande sur 1 case (même taille de module partout), les cases libres en
+  plaques vides ; nouveau tirage à chaque étape, avec les nombres de
+  commandes de L1 (`REGLES.md` § 1 à 3, `SPEC_COMPOSANTS.md` § Tailles).
+- L5 suit (panneau avec plaques vides, bac à sable par étape, faux serveur).
+  L1 et L2 repassent à « à compléter » : `etapes.json`, `composition`,
+  `Draw` (voir leurs sections dans `SPEC_LOTS.md`).
 
 ### À faire ensuite (voir `SPEC_LOTS.md`)
 

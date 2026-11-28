@@ -9,7 +9,7 @@
 import type { Seat } from '~/types/contrat'
 import { bullesVisibles, chronoMs, estFige, panneauJouable, resteOrdreMs, restePhaseMs } from '~/lib/etat'
 import { proteger } from '~/lib/protection'
-import { reglages, uneCase } from '~/lib/reglages'
+import { reglages } from '~/lib/reglages'
 import { secondesRestantes } from '~/lib/temps'
 import Bandeau from './Bandeau.vue'
 import Ordre from './Ordre.vue'
@@ -60,7 +60,6 @@ onBeforeUnmount(() => retirer?.())
       <main class="ecran-joueur__panneau">
         <Panneau
           v-if="etat.panel" :cols="etat.panel.cols" :rows="etat.panel.rows" :modules="etat.modules" :disabled="!actif"
-          :une-case="uneCase(reglages, etat.panel.stage)"
           @action="jeu.action" @valeur="jeu.valeurProvisoire"
         />
         <div class="ecran-joueur__bulles" aria-live="assertive">

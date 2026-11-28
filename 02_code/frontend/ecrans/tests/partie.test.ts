@@ -60,7 +60,8 @@ test('trois joueurs : accueil, démo complète, étape 1 complète, transition, 
       assert.ok(r.recus.some((m) => m.type === 'status' && m.status === 'ok'), `${r.seat} : un voyant vert`)
       assert.ok(r.recus.some((m) => m.type === 'order' && m.lines.length === 0), `${r.seat} : « Reste à l'écoute »`)
       assert.equal(r.etat.panel?.stage, 2)
-      assert.deepEqual([r.etat.panel?.cols, r.etat.panel?.rows], [4, 4], 'grille du développement')
+      assert.deepEqual([r.etat.panel?.cols, r.etat.panel?.rows], [6, 5], 'grille fixe, même en développement')
+      assert.equal(r.etat.modules.length, 14, 'les 14 commandes du développement, le reste en plaques vides')
     }
     // la démo : 9 actions d'équipe, sans pénalité ; puis l'étape 1 : 9 actions aussi
     const progres = robots[0].recus.filter((m) => m.type === 'progress')
