@@ -1,0 +1,14 @@
+{
+  // vérification des types du faux serveur et des tests (exécutés par Node, hors de l'app Nuxt)
+  "extends": "./.nuxt/tsconfig.node.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "noEmit": true,
+    "resolveJsonModule": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true
+  },
+  "include": ["faux-serveur/**/*.ts", "tests/**/*.ts", "app/lib/**/*.ts", "app/types/**/*.ts"],
+  // bibliotheque.ts importe des fichiers .vue : vérifié par nuxt typecheck
+  "exclude": ["node_modules", ".nuxt", ".output", "app/lib/bibliotheque.ts"]
+}

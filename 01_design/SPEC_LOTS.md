@@ -82,7 +82,7 @@ dans un second temps, une fois la V1 validée par une partie complète à trois
 | 1     | L2  | Tirage équitable (Java)                         | **livré**             | —                                                                                    |
 | 1     | L3  | Logiques des composants — simples               | prêt à coder          | —                                                                                    |
 | 1     | L4  | Logiques des composants — composées             | prêt à coder          | —                                                                                    |
-| 1     | L5  | Écran joueur (Nuxt)                             | prêt à coder          | —                                                                                    |
+| 1     | L5  | Écran joueur (Nuxt)                             | **livré**             | branchement au vrai serveur (L7), polices embarquées (L9) — voir « Livré » dans L5   |
 | 2     | L6  | Moteur de partie (Java)                         | prêt à coder          | —                                                                                    |
 | 2     | L7  | Serveur (Jakarta EE 11 / WebSocket)             | prêt à coder          | —                                                                                    |
 | 3     | L8  | Incidents : mécanique et écrans 37/38           | plus tard             | après une V1 validée ; mapper les 3 incidents sur des composants précis              |
@@ -333,6 +333,76 @@ sont couverts.
 **Dépend de** : L0 (socle Nuxt + bibliothèque intégrée). Ne dépend pas de
 L7 (serveur) pour démarrer : avance contre un faux serveur, se branche au
 vrai une fois prêt.
+
+**Livré le 28 nov. 2026** (dans `02_code/frontend/ecrans/`) :
+
+- Décisions de l'équipe, reportées dans `REGLES.md` § 3 et § 4 et dans
+  `SPEC_COMPOSANTS.md` : libellés gravés par `MpEngraving` tel quel (une
+  ligne, environ 10 px pour 22 caractères en 6 × 5), place du poste dans
+  l'adresse (`/jouer?place=A`), flash vert = voyant de la plaque et bref
+  halo `--mp-ok` autour d'elle.
+- `/jouer?place=A|B|C` : accueil (prénom, « Prêt », grisé si la fenêtre fait
+  moins de 1366 × 768, plein écran demandé au clic), démo libre et guidée,
+  bandeau (étape, progression, chrono, pénalités), ordre et compte à rebours
+  (actions numérotées en prod, « Reste à l'écoute »), composant panneau,
+  voyants et halo, bulles (« Pas encore ! », « Pipeline cassé »), gel,
+  voiles « Nouveau panneau », compte à rebours, pause, connexion perdue,
+  CL-25, résultat. CL-27 : menu, sélection et glisser bloqués.
+- `/bac-a-sable` : les 38 composants rangés en planches pleines pour chaque
+  grille, à leur vraie taille, avec des libellés de 22 caractères, sans
+  serveur ; la page mesure elle-même défilement et libellés tronqués.
+- Client WebSocket (`app/lib/connexion.ts`) et état (`app/lib/etat.ts`) :
+  logique pure, testée sous Node.
+- Faux serveur (`faux-serveur/`, `npm run faux-serveur`) : il parle le format
+  de `02_code/contrat/`, joue tout le déroulé avec les durées, pénalités et
+  grilles de `config/etapes.json`, mais avec ses propres panneaux, ordres et
+  jugement. L'arbitre se fait au clavier du terminal en attendant L10.
+- Tests : `npm test` (état, client, grille, CL-25, CL-27, trois robots qui
+  jouent contre le faux serveur, CL-20, CL-21, CL-12, CL-15, gel) ;
+  `npm run test:navigateur` (Chrome installé, piloté par puppeteer-core :
+  grilles en 1366 × 768, trois onglets qui jouent la démo et l'étape 1 au
+  clavier, écran de prod, CL-20, CL-25, CL-27).
+
+**Conventions que le vrai serveur (L7) doit suivre** (choisies par L5, pas
+écrites ailleurs ; à valider par l'équipe quand L7 démarre) :
+
+- WebSocket sur `/ws`, à la même adresse que les écrans (réglage `wsUrl` de
+  `nuxt.config.ts`, surchargé par `NUXT_PUBLIC_WS_URL`).
+- Battement de cœur : l'écran répond `pong` à chaque `ping` et envoie lui-même
+  un `ping` par seconde ; tout message reçu compte comme signe de vie. Sans
+  rien du serveur pendant 3 s (`pauseAfterMs` + `pingMs`), l'écran rouvre la
+  connexion.
+- Une fermeture avec un code de 4000 à 4999 est un refus définitif : l'écran
+  affiche la raison et ne se reconnecte plus. Le faux serveur utilise 4001
+  (place ouverte dans un autre onglet, CL-24) et 4002 (place inconnue).
+- Réponse à `join` et à `ready` : un `snapshot`. L'écran considère le joueur
+  prêt quand `name` n'est plus `null`.
+- Après chaque `action`, le serveur renvoie la `value` du module (même si
+  elle n'a pas changé) : l'écran affiche la valeur provisoire du geste, et le
+  `value` la recale. Le voyant s'éteint par un `status: null`, envoyé par le
+  serveur.
+- Démo → étape 1 : phase `countdown` portant l'étape 1 (panneau de l'étape 1
+  envoyé au début du compte à rebours). Entre deux étapes : phase
+  `transition`, avec le nouveau panneau envoyé au début. Reprise après une
+  pause : `countdown`, et l'écran affiche « Reprise ».
+- Un `order` dont `lines` est vide affiche « Reste à l'écoute ».
+
+**À vérifier** :
+
+- Emprise : le panneau prend celle du catalogue de mise-en-prod-ui, sauf
+  dans les étapes `singleCell` de `etapes.json` (grilles 4 × 3, décision de
+  L1), où toutes les plaques tiennent sur 1 case. Il trouve l'étape par le
+  champ `stage` du message `panel` : L2 et L7 doivent donc numéroter les
+  étapes comme `etapes.json` (0 = démo).
+- Le faux serveur suit la composition par emprise et par logique de
+  `etapes.json`, avec le bouton de lancement sur 02 `MpChampignon`. Ses
+  composants, libellés et ordres restent factices : il ne lit pas
+  `catalogue.json`.
+- `REGLES.md` § 3 « État visible » (chaque module affiche sa valeur en texte)
+  n'est pas tenu par tous les composants de la bibliothèque (tige, case, clé,
+  potentiomètre…). Ce n'est pas du ressort de L5.
+- Le minimum de 1366 × 768 et les hauteurs du bandeau et de l'ordre sont dans
+  `app/app.config.ts` : `02_code/config/` était réservé à L1 pendant ce lot.
 
 ## L6 — Moteur de partie (Java)
 

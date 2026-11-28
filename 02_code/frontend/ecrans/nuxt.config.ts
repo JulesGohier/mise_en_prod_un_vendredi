@@ -1,10 +1,22 @@
 // Écrans du jeu : application d'une seule page, servie par le serveur Java (nuxt generate → WAR, lot L7).
+import { fileURLToPath } from 'node:url'
+
 export default defineNuxtConfig({
   ssr: false,
   compatibilityDate: '2026-11-28',
   devtools: { enabled: false },
   // jetons de couleur de la bibliothèque ; polices embarquées par L9, jamais depuis internet
-  css: ['mise-en-prod-ui/src/styles/tokens.css'],
+  css: ['mise-en-prod-ui/src/styles/tokens.css', '~/assets/ecrans.css'],
+  app: { head: { htmlAttrs: { lang: 'fr' }, meta: [{ name: 'viewport', content: 'width=device-width, initial-scale=1' }] } },
+  runtimeConfig: {
+    public: {
+      // adresse du WebSocket du jeu (voir app/lib/connexion.ts, adresseServeur) :
+      // '/ws' = même adresse que la page, comme dans le WAR ; surchargée par NUXT_PUBLIC_WS_URL
+      wsUrl: '/ws',
+    },
+  },
+  // en développement : le faux serveur (npm run faux-serveur) écoute sur le port 8081
+  $development: { runtimeConfig: { public: { wsUrl: ':8081/ws' } } },
   typescript: {
     strict: true,
     tsConfig: {
@@ -16,6 +28,10 @@ export default defineNuxtConfig({
       },
     },
   },
-  // la bibliothèque est liée (file:) et a son propre node_modules : une seule copie de Vue
-  vite: { resolve: { dedupe: ['vue'] } },
+  vite: {
+    // la bibliothèque est liée (file:) et a son propre node_modules : une seule copie de Vue
+    resolve: { dedupe: ['vue'] },
+    // les réglages sont lus dans 02_code/config/ (app/lib/reglages.ts)
+    server: { fs: { allow: [fileURLToPath(new URL('../../config', import.meta.url))] } },
+  },
 })

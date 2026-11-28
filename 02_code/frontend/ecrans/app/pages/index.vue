@@ -1,23 +1,24 @@
 <script setup lang="ts">
-// Page de preuve du lot L0 : un mécanisme de mise-en-prod-ui rendu dans l'app Nuxt.
-import { MpPlate, MpVanne } from 'mise-en-prod-ui'
-
-const crans = ref(4)
+// Sommaire des écrans (remplace la page de preuve du lot L0).
+useHead({ title: 'Mise en prod un vendredi' })
 </script>
 
 <template>
-  <main class="preuve">
-    <!-- taille d'une plaque « 2 en hauteur » en grille 6 × 5 sur 1366 × 768 -->
-    <div class="case">
-      <MpPlate label="pipeline de données">
-        <MpVanne v-model="crans" :max-crans="10" :green-zone="[6, 8]" />
-      </MpPlate>
-    </div>
-    <p>Crans : {{ crans }}</p>
+  <main class="sommaire">
+    <h1>Mise en prod un vendredi</h1>
+    <nav>
+      <NuxtLink :to="{ path: '/jouer', query: { place: 'A' } }">Jouer · place A</NuxtLink>
+      <NuxtLink :to="{ path: '/jouer', query: { place: 'B' } }">Jouer · place B</NuxtLink>
+      <NuxtLink :to="{ path: '/jouer', query: { place: 'C' } }">Jouer · place C</NuxtLink>
+      <NuxtLink to="/bac-a-sable">Bac à sable</NuxtLink>
+    </nav>
   </main>
 </template>
 
-<style scoped>
-.preuve { padding: 24px; font-family: monospace; }
-.case { width: 210px; height: 206px; }
+<style>
+.sommaire { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; height: 100vh; color: #eef1f6; font-family: var(--mp-font-mono); }
+.sommaire h1 { margin: 0; font-family: var(--mp-font-engrave); font-size: 56px; color: #ffd23f; }
+.sommaire nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; }
+.sommaire a { padding: 14px 24px; border: 2px solid #2a3150; border-radius: 12px; background: #1b2238; color: #eef1f6; font: 800 18px var(--mp-font-mono); text-decoration: none; }
+.sommaire a:hover { border-color: #ffd23f; }
 </style>

@@ -87,7 +87,7 @@ Aucune couleur n'est écrite en dur dans les pièces communes : elles lisent des
 | `--mp-ink` | #121829 | contours, encre |
 | `--mp-plate-hi` / `--mp-plate` / `--mp-plate-lo` | #eef1f6 / #dfe4ee / #c3cad8 | dégradé de la plaque |
 | `--mp-engrave` | #2a3150 | gravure du nom |
-| `--mp-ok` | #6ee7b0 | validé : réservé au voyant de la plaque |
+| `--mp-ok` | #6ee7b0 | validé : réservé au voyant de la plaque et au halo de réussite que l'écran joueur pose autour d'elle (décision du 28 nov. 2026) |
 | `--mp-ko` | #ffab5e | raté : réservé au voyant de la plaque |
 | `--mp-launch` | #d7202f | boutons de lancement, rien d'autre |
 | `--mp-info` | #ffe066 | diodes d'information des mécanismes (crans, bits, ports…) |

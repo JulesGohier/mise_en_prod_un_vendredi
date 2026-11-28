@@ -82,6 +82,24 @@
   scénario des ordres) et son test `DrawTest` sur 1 000 graines. Interface
   dans `SPEC_LOTS.md`, lot L2.
 
+### Lot L5 livré (28 nov. 2026)
+
+- Décisions de l'équipe : libellés gravés par la bibliothèque telle quelle
+  (une ligne, à la taille qui tient), ce qui remplace « 2 lignes, 14 px » dans
+  `REGLES.md` § 3 ; place du poste dans l'adresse (`/jouer?place=A`) ; flash
+  vert = voyant et bref halo `--mp-ok` (`REGLES.md` § 4, `SPEC_COMPOSANTS.md`).
+- Ajoutés dans `02_code/frontend/ecrans/` : l'écran joueur `/jouer` (accueil,
+  démo, bandeau, ordre, panneau, voiles, résultat, CL-25, CL-27), la page
+  `/bac-a-sable`, le client WebSocket, le faux serveur (`npm run
+  faux-serveur`), des tests Node (`npm test`) et un test dans Chrome (`npm run
+  test:navigateur`). La page de preuve de L0 est remplacée par un sommaire.
+- Conventions proposées pour L7 (WebSocket sur `/ws`, battement de cœur, codes
+  de fermeture 4000 à 4999, `value` renvoyée après chaque action) : voir L5
+  dans `SPEC_LOTS.md`.
+- Suit les décisions de L1 : panneau à 1 case par plaque dans les étapes
+  `singleCell` (4 × 3) ; faux serveur sur la composition de `etapes.json`, bouton
+  de lancement sur 02 `MpChampignon`.
+
 ### À faire ensuite (voir `SPEC_LOTS.md`)
 
 Vague 1 : L1 à L5, en parallèle.

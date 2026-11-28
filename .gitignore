@@ -6,3 +6,5 @@ target/
 .output/
 .claude/worktrees/
 .claude/settings.local.json
+# lien vers .output/public laissé par nuxt generate
+02_code/frontend/ecrans/dist

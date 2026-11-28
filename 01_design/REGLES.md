@@ -137,8 +137,9 @@ La prod s'arrête à 6 × 5 pour que tout puisse servir sans rendre la partie in
 
 - **Écran minimal : 1366 × 768**, navigateur en plein écran, zoom à 100 %. Sur cette taille, une case de la grille 6 × 5 fait environ 210 × 100 px.
 - **Vérification au lancement.** Si la fenêtre est trop petite, la page l'indique et le joueur ne peut pas se déclarer prêt.
-- **Libellés :** 22 caractères au maximum, 2 lignes, texte d'au moins 14 px.
-- **Police :** une police à chasse fixe pour les commandes et les valeurs, qui distingue bien `0`, `O`, `1`, `l` et `I`.
+- **Libellés :** 22 caractères au maximum. Ils sont gravés sur la plaque par la bibliothèque de composants (`MpEngraving`) : une ligne, en capitales, à la plus grande taille qui tient. En 6 × 5 sur 1366 × 768, un libellé de 22 caractères sort à environ 10 px (décision du 28 nov. 2026, qui remplace « 2 lignes, texte d'au moins 14 px »).
+- **Police :** une police à chasse fixe pour les ordres et les valeurs, qui distingue bien `0`, `O`, `1`, `l` et `I`. Les noms gravés des plaques suivent la gravure de la bibliothèque (Barlow Condensed).
+- **Place du poste :** elle vient de l'adresse, `/jouer?place=A` ; chaque PC garde la sienne en marque-page, et le PC de secours ouvre la même (décision du 28 nov. 2026).
 - **Couleurs :** elles sont décoratives et ne portent jamais seules une information. Aucun ordre ne désigne un module par sa couleur ou sa position. Les fils à couper (29) sont désignés par leur numéro imprimé, avec la couleur en plus. Les diodes (25) n'ont que deux états, allumée et éteinte. Seul le geste des câbles à relier (34) se joue aux couleurs, et l'ordre n'en nomme aucune (CL-33).
 - **État visible :** chaque module affiche sa valeur en texte, par exemple « Activé » ou « 3 ».
 - **Matériel identique :** une souris par joueur, et si possible les mêmes écrans à tous les postes.
@@ -204,7 +205,7 @@ En développement, tout passe par la parole. Dans les autres étapes arrive le �
 
 1. **Création.** Le serveur prend la forme suivante dans le scénario du lecteur. Il choisit des modules libres, avec un but différent de leur valeur du moment.
 2. **Réservation.** Un module n'appartient qu'à un seul ordre en cours.
-3. **Exécution.** Chaque action réussie se coche chez le lecteur. Celui qui agit voit un flash vert. Une action cochée reste acquise.
+3. **Exécution.** Chaque action réussie se coche chez le lecteur. Celui qui agit voit un flash vert : le voyant de la plaque s'allume 3 s et la plaque prend un bref halo vert (décision du 28 nov. 2026). Une action cochée reste acquise.
 4. **Réussite.** Toutes les actions sont faites. La barre de l'étape avance et le lecteur reçoit l'ordre suivant 1 s plus tard.
 5. **Expiration.** Le temps est écoulé. L'équipe prend 5 s de pénalité et le lecteur reçoit un ordre de même forme avec d'autres commandes. La répartition reste donc exacte.
 

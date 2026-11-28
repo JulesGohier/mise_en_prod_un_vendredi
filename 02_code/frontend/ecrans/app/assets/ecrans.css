@@ -1,0 +1,28 @@
+/* Base commune des écrans. Polices : celles des jetons de mise-en-prod-ui, embarquées par L9
+   (jamais depuis internet) ; en attendant, les polices de repli du système. */
+html, body { margin: 0; height: 100%; }
+body {
+  background: #121729;
+  color: #eef1f6;
+  font-family: var(--mp-font-mono);
+}
+
+/* Mise en page de l'écran joueur (REGLES.md § 3), partagée avec le bac à sable :
+   bandeau, zone de l'ordre, panneau qui prend le reste, sans défilement. */
+.ecran-joueur {
+  position: relative;
+  display: grid;
+  grid-template-rows: var(--bandeau) var(--ordre) minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: radial-gradient(circle at 30% 20%, #1f2742, #171d31 55%, #121729);
+  /* CL-27 : pas de sélection de texte sur l'écran joueur (le champ du prénom garde la sienne) */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.ecran-joueur__corps { grid-row: 2 / 4; min-height: 0; }
+.ecran-joueur__panneau { position: relative; min-height: 0; }
+.ecran-joueur__voile-corps { position: absolute; inset: var(--bandeau) 0 0 0; z-index: 20; }
+.ecran-joueur__voile-tout { position: absolute; inset: 0; z-index: 30; }
