@@ -1,5 +1,5 @@
-/* Base commune des écrans. Polices : celles des jetons de mise-en-prod-ui, embarquées par L9
-   (jamais depuis internet) ; en attendant, les polices de repli du système. */
+/* Base commune des écrans. Polices : celles des jetons de mise-en-prod-ui, embarquées
+   dans la bibliothèque (L9, jamais depuis internet). */
 html, body { margin: 0; height: 100%; }
 body {
   background: #121729;

@@ -15,17 +15,16 @@ npm run typecheck  # vérification des types (vue-tsc)
 ## Utiliser dans Nuxt (ssr: false)
 
 1. Copier `src/` dans le projet (par exemple `components/mp/` et `assets/mp/`), ou ajouter ce dossier comme couche Nuxt.
-2. Charger les jetons et les polices une fois, dans `nuxt.config.ts` :
+2. Charger les jetons une fois, dans `nuxt.config.ts` :
 
 ```ts
 export default defineNuxtConfig({
   ssr: false,
   css: ['~/assets/mp/styles/tokens.css'],
-  app: { head: { link: [{ rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=JetBrains+Mono:wght@600;800&display=swap' }] } },
 })
 ```
 
-Le jeu tourne sans internet : embarquer les deux polices (fichiers woff2 servis par le serveur Java) plutôt que Google Fonts.
+`tokens.css` apporte aussi les deux polices (Barlow Condensed 700, JetBrains Mono variable), embarquées dans `styles/polices/` avec leur licence OFL : rien n'est chargé depuis internet, le jeu tourne sur un réseau local.
 
 3. Brancher un mécanisme sur une plaque, dans une case de grille :
 
@@ -41,7 +40,8 @@ La plaque prend 100 % de sa case : c'est la grille CSS du panneau qui décide de
 
 ```
 src/
-  styles/tokens.css        jetons de couleur (--mp-ink, --mp-ok, --mp-ko, --mp-launch…)
+  styles/tokens.css        jetons de couleur (--mp-ink, --mp-ok, --mp-ko, --mp-launch…) et @font-face des polices
+  styles/polices/          Barlow Condensed et JetBrains Mono (woff2, jeu latin) et leur licence OFL
   core/svg.ts              projection 2,5D et pièces SVG (boîte, cylindre, cuvette, fente, diode, touche, écran, bouton)
   core/color.ts            couleurs en props : toute couleur CSS, teintes calculées par color-mix()
   core/useMechanism.ts     glisser, tourner, animer, touches, minuteries, v-model optionnel, zones cliquables

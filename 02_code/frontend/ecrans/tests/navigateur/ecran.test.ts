@@ -9,7 +9,8 @@
 // plaques vides, libellés de 22 caractères, sans défilement ; trois onglets jouent la démo et une
 // étape complètes au clavier, par l'écran
 // (ordres lus dans la page, gestes sur les plaques) ; voyant vert qui reste allumé ; aucune taille
-// d'écran imposée (décision du 28 nov. 2026) ; CL-20, CL-27 ; aucune erreur. Chaque test ferme
+// d'écran imposée (décision du 28 nov. 2026) ; CL-20, CL-27 ; polices embarquées chargées, réseau
+// vers l'extérieur coupé (L9) ; aucune erreur. Chaque test ferme
 // ses onglets même s'il échoue.
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
@@ -91,6 +92,30 @@ test('bac à sable : grille fixe de 6 × 5, cases de même taille à chaque éta
     const [w, h] = [...cases][0].split(' × ').map(Number)
     assert.ok(w >= 205 && w <= 215 && h >= 98 && h <= 104, `case d'environ 210 × 100 : ${w} × ${h}`)
     console.log(bilan.join('\n'))
+  } finally { await page.close() }
+})
+
+test('L9 : /jouer et /bac-a-sable chargent les deux polices embarquées, aucune requête hors de la machine', async () => {
+  const page = await navigateur.newPage()
+  const dehors: string[] = []
+  try {
+    await page.setViewport(ECRAN)
+    // réseau coupé : toute requête vers une autre machine que le serveur du jeu est refusée et notée
+    await page.setRequestInterception(true)
+    page.on('request', (r) => {
+      const u = new URL(r.url())
+      if (u.protocol === 'data:' || u.protocol === 'blob:' || u.host === new URL(base).host) void r.continue()
+      else { dehors.push(r.url()); void r.abort() }
+    })
+    for (const chemin of ['/jouer', '/bac-a-sable']) {
+      await page.goto(base + chemin, { waitUntil: 'networkidle0' })
+      const polices = await page.evaluate(async () => {
+        await document.fonts.ready
+        return [...document.fonts].map((f) => `${f.family.replace(/["']/g, '')} ${f.status}`).sort()
+      })
+      assert.deepEqual(polices, ['Barlow Condensed loaded', 'JetBrains Mono loaded'], chemin)
+    }
+    assert.deepEqual(dehors, [], 'requêtes vers l\'extérieur')
   } finally { await page.close() }
 })
 

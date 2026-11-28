@@ -1,5 +1,24 @@
 /* Jetons de couleur et de forme du jeu « Mise en prod un vendredi ».
    Aucune couleur en dur dans les composants communs : on change un jeton, tout suit. */
+
+/* Polices embarquées, jamais depuis internet (REGLES.md § 9) : fichiers du jeu latin repris de
+   @fontsource/barlow-condensed et @fontsource-variable/jetbrains-mono 5.3.0, licence OFL-1.1 dans polices/.
+   Barlow Condensed ne sert qu'en 700 ; JetBrains Mono est variable (100 à 800, une seule requête). */
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./polices/barlow-condensed-latin-700-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('./polices/jetbrains-mono-latin-wght-normal.woff2') format('woff2');
+}
+
 :root {
   --mp-ink: #121829;            /* contours, encre */
   --mp-plate-hi: #eef1f6;       /* plaque : reflet */

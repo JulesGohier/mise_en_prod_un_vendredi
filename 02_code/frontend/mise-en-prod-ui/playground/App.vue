@@ -60,7 +60,7 @@ const items = computed(() => catalogue)
 </template>
 
 <style>
-body { margin: 0; background: radial-gradient(circle at 30% 20%, #1f2742, #171d31 55%, #121729); color: #fff; font-family: 'Baloo 2', system-ui, sans-serif; }
+body { margin: 0; background: radial-gradient(circle at 30% 20%, #1f2742, #171d31 55%, #121729); color: #fff; font-family: system-ui, sans-serif; }
 .pg { padding: 24px; }
 .pg__head h1 { margin: 0; color: #ffd23f; font-size: 30px; }
 .pg__head p { margin: 4px 0 12px; color: #c3cad8; }

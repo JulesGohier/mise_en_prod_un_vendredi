@@ -82,11 +82,11 @@ dans un second temps, une fois la V1 validée par une partie complète à trois
 | 1     | L2  | Tirage équitable (Java)                         | **livré**             | — (pour L6 : voir « Livré » dans L2)                                                 |
 | 1     | L3  | Logiques des composants — simples               | **livré**             | — (pour L6 : voir « Livré » dans L3)                                                 |
 | 1     | L4  | Logiques des composants — composées             | **livré**             | — (pour L6 : voir « Livré » dans L3 et L4)                                           |
-| 1     | L5  | Écran joueur (Nuxt)                             | **livré**             | branchement au vrai serveur (L7), polices embarquées (L9) — voir « Livré » dans L5   |
+| 1     | L5  | Écran joueur (Nuxt)                             | **livré**             | branchement au vrai serveur (L7) — voir « Livré » dans L5                            |
 | 2     | L6  | Moteur de partie (Java)                         | prêt à coder          | —                                                                                    |
 | 2     | L7  | Serveur (Jakarta EE 11 / WebSocket)             | prêt à coder          | —                                                                                    |
 | 3     | L8  | Incidents : mécanique et écrans 37/38           | plus tard             | après une V1 validée ; mapper les 3 incidents sur des composants précis              |
-| 3     | L9  | Polices et sons embarqués                       | prêt à coder          | pas de son dans la V1                                                                |
+| 3     | L9  | Polices et sons embarqués                       | **livré**             | pas de son dans la V1 ; pour L7 : voir « Pour L7 » dans L9                           |
 | 3     | L10 | Arbitre et classement                           | prêt à coder          | —                                                                                    |
 | 3     | L11 | Intégration, recette, répétition générale       | prêt à coder          | dépend de tous les lots au-dessus                                                    |
 | 3     | L12 | Défis vocaux (priorité 2)                       | plus tard             | après une V1 validée ; test micros non fait (`REGLES.md` § 8)                        |
@@ -605,6 +605,56 @@ les embarquera alors.
 
 **Dépend de** : L5 (écran joueur, pour vérifier le rendu avec les polices
 embarquées).
+
+**Livré le 29 nov. 2026** (dans `02_code/frontend/`) :
+
+- Les deux polices sont embarquées dans la bibliothèque, dans
+  `mise-en-prod-ui/src/styles/polices/` : Barlow Condensed 700 (seule
+  graisse utilisée) et JetBrains Mono variable (100 à 800 en un seul
+  fichier ; les écrans utilisent 400, 600, 700 et 800). Seul le jeu latin
+  est embarqué : il couvre tout le français, et un caractère hors de ce jeu
+  s'affiche dans la police de repli. Les fichiers sont repris de
+  `@fontsource/barlow-condensed` et `@fontsource-variable/jetbrains-mono`
+  5.3.0, sans dépendance npm ajoutée. La licence OFL-1.1 est jointe
+  (`OFL-*.txt`) et figure aussi dans les métadonnées des woff2 (copyright et
+  adresse de la licence) : elle suit donc les fichiers jusque dans le WAR.
+- Chargement : deux `@font-face` en tête de `src/styles/tokens.css`, déjà
+  chargé par l'app Nuxt, le terrain d'essai de la bibliothèque et sa planche
+  statique. `src/core/` n'a pas changé. `nuxt generate` copie les woff2 dans
+  `.output/public/_nuxt/` (nom haché), et le CSS les appelle par un chemin
+  relatif.
+- Les liens Google Fonts sont retirés des outils de développement
+  (`playground/index.html`, `tests/sheet.ts`, README de la bibliothèque) ;
+  la police d'habillage du terrain d'essai (Baloo 2) devient `system-ui`.
+- Tests :
+  - `ecrans/tests/polices.test.ts` (`npm test`) : aucune adresse externe de
+    police ni de feuille de style dans les sources des deux projets ni dans
+    la sortie de `generate` ; les `@font-face` pointent vers des fichiers
+    présents ; les licences sont jointes.
+  - `tests/navigateur/ecran.test.ts` (`npm run test:navigateur`) : `/jouer`
+    et `/bac-a-sable` chargent les deux polices alors que toute requête vers
+    une autre machine est refusée.
+  - Vérifié à la main dans Chrome : même résultat en `npm run dev`, pour
+    Nuxt comme pour le terrain d'essai.
+  - Le test de L5 (rien de tronqué en 1366 × 768) passe avec les vraies
+    polices.
+- Pas de son (décision du 28 nov.).
+
+**Pour L7**, une fois l'application dans le WAR :
+
+- les `/_nuxt/*.woff2` doivent répondre 200, de préférence en `font/woff2`
+  (sinon, ajouter dans `web.xml` un `mime-mapping` de `woff2` vers
+  `font/woff2`) ;
+- le renvoi vers l'application pour `/jouer`, `/arbitre`, `/classement` et
+  `/bac-a-sable` ne doit pas s'appliquer aux fichiers de `/_nuxt/`. Une
+  police remplacée par `index.html` ne déclenche aucune erreur visible : la
+  page s'affiche simplement dans la police de repli ;
+- dans Chrome, réseau externe coupé (ou câble débranché), onglet Réseau :
+  `/jouer` et `/bac-a-sable` affichent les deux polices et aucune requête ne
+  sort. Dans la console, `[...document.fonts].map(f => f.family + ' ' +
+  f.status)` doit donner « Barlow Condensed loaded » et « JetBrains Mono
+  loaded ». Le test Chrome de L9 peut servir de modèle contre le vrai
+  serveur.
 
 ## L10 — Arbitre et classement
 

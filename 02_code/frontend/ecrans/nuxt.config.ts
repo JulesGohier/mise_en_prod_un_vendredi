@@ -5,7 +5,7 @@ export default defineNuxtConfig({
   ssr: false,
   compatibilityDate: '2026-11-28',
   devtools: { enabled: false },
-  // jetons de couleur de la bibliothèque ; polices embarquées par L9, jamais depuis internet
+  // jetons de couleur et polices embarquées de la bibliothèque (L9), jamais depuis internet
   css: ['mise-en-prod-ui/src/styles/tokens.css', '~/assets/ecrans.css'],
   app: { head: { htmlAttrs: { lang: 'fr' }, meta: [{ name: 'viewport', content: 'width=device-width, initial-scale=1' }] } },
   runtimeConfig: {

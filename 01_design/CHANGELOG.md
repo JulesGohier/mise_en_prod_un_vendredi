@@ -1,5 +1,14 @@
 # Changelog — Mise en prod un vendredi
 
+## 29 nov. 2026
+
+- L9 livré : Barlow Condensed (700) et JetBrains Mono (variable) embarquées
+  dans `mise-en-prod-ui/src/styles/polices/` (woff2 du jeu latin, licence
+  OFL jointe) et chargées par `tokens.css`. Plus aucun lien Google Fonts,
+  ni dans les écrans ni dans les outils de la bibliothèque. Un test vérifie
+  les sources et la sortie de `generate` ; un test Chrome vérifie le
+  chargement avec le réseau externe coupé. Pas de son en V1.
+
 ## 28 nov. 2026
 
 - Tri complet de l'atelier des 38 composants (36 mécanismes + 2 écrans) :

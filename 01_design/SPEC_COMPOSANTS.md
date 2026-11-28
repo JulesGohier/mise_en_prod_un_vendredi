@@ -246,7 +246,7 @@ Les composants sont prêts à être branchés ; ce qui suit reste à construire 
 | Jugement des actions | Java | une règle par logique serveur (12 logiques, voir le tableau de la partie serveur) ; les règles d'exemple de `playground/rules.ts` servent de point de départ |
 | Pénalités | Java | temps ajouté par erreur (mauvais badge, mauvais fil, mauvais port…) |
 | Contenu des écrans 37 et 38 | Java | message, consigne et tonalité pour chaque incident |
-| Polices hors ligne | Java + Nuxt | servir Barlow Condensed et JetBrains Mono depuis le serveur du jeu, sans Google Fonts |
+| Polices hors ligne | Java | embarquées dans `src/styles/polices/` et chargées par `tokens.css` (L9) ; reste à vérifier qu'elles sont servies dans le WAR (L7, voir `SPEC_LOTS.md` L9) |
 | Tests navigateur | Nuxt | les 29 composants pas encore manipulés ; Firefox, Safari, une tablette |
 | Performance | Nuxt | 30 plaques animées à la fois (radar, aiguille, dynamo) sur les machines de la salle |
 

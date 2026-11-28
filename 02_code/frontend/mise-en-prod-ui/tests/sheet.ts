@@ -15,6 +15,7 @@ const app = createSSRApp({
     ]))),
 })
 const html = await renderToString(app)
-const css = ['src/styles/tokens.css'].map((p) => readFileSync(p, 'utf8')).join('\n') + readdirSync('dist-test/assets').filter((f) => f.endsWith('.css')).map((f) => readFileSync('dist-test/assets/' + f, 'utf8')).join('\n')
-writeFileSync('dist-test/sheet.html', `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=JetBrains+Mono:wght@600;800&display=swap"><style>body{margin:0}${css}</style>${html}`)
+// tokens.css est recopié dans dist-test/sheet.html : ses polices y sont cherchées depuis dist-test/
+const css = ['src/styles/tokens.css'].map((p) => readFileSync(p, 'utf8').replaceAll("url('./polices/", "url('../src/styles/polices/")).join('\n') + readdirSync('dist-test/assets').filter((f) => f.endsWith('.css')).map((f) => readFileSync('dist-test/assets/' + f, 'utf8')).join('\n')
+writeFileSync('dist-test/sheet.html', `<!doctype html><meta charset="utf-8"><style>body{margin:0}${css}</style>${html}`)
 console.log('planche écrite')
