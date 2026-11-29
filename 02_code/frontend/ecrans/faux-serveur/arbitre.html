@@ -162,7 +162,9 @@
   }
 
   $('b-setup').onclick = () => envoyer({ type: 'setup', team: $('equipe').value })
-  for (const c of ['openDemo', 'skipToLaunch', 'restartDemo', 'pause', 'resume', 'validate']) $(`b-${c}`).onclick = () => envoyer({ type: c })
+  for (const c of ['openDemo', 'skipToLaunch', 'restartDemo', 'pause', 'resume']) $(`b-${c}`).onclick = () => envoyer({ type: c })
+  // forme du contrat depuis L10 ; le faux serveur n'écrit pas de résultat et ignore ces deux cases
+  $('b-validate').onclick = () => envoyer({ type: 'validate', unranked: false, calm: false })
   $('b-penalty').onclick = () => envoyer({ type: 'penalty', ms: 15000, reason: 'Écran montré à un coéquipier' })
   $('b-abort').onclick = () => { if (confirm('Annuler la partie ? Elle repart de l\'accueil avec un nouveau tirage.')) envoyer({ type: 'abort' }) }
   ouvrir()
