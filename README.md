@@ -38,8 +38,9 @@ rien ici ne dépend de l'autre.
                        catalogue.json (commandes, démo, boutons de lancement)
   backend/             serveur Java 21 / Jakarta EE 11 (Maven, WAR, Payara
                        Micro 7) : les 12 logiques de composant (modules/),
-                       le tirage et le moteur de partie (engine/). Pas
-                       encore de WebSocket (lot L7).
+                       le tirage et le moteur de partie (engine/), le
+                       serveur WebSocket /ws et les écrans (web/), le
+                       journal des parties (results/).
   frontend/
     ecrans/            application Nuxt 4 (ssr: false) : l'écran joueur
                        (/jouer), le bac à sable (/bac-a-sable) et un faux
@@ -52,9 +53,8 @@ rien ici ne dépend de l'autre.
                        l'équipe.
 ```
 
-Restent à construire : le serveur WebSocket qui relie le moteur aux écrans
-(L7), puis les pages d'arbitre et de classement (L10) et la recette (L11) ;
-voir `SPEC_LOTS.md`. Les commandes de build et de test sont dans `CLAUDE.md`.
+Restent à construire : les pages d'arbitre et de classement (L10), puis la
+recette (L11) ; voir `SPEC_LOTS.md`. Les commandes de build et de test sont dans `CLAUDE.md`.
 
 ## La règle de tenue du dossier
 
