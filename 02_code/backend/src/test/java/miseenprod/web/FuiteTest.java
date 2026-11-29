@@ -115,10 +115,10 @@ class FuiteTest {
                         while (id.find()) assertEquals(seat, proprio.get(id.group(1)), seat + " reçoit " + m);
                     }
 
-            // 3. l'arbitre ne reçoit que l'état de la partie ; l'onglet en attente, rien du jeu
+            // 3. l'arbitre ne reçoit que l'état de la partie ; l'onglet en attente, rien du jeu, seulement qu'il attend
             assertEquals(Set.of("overview", "result", "ping"), types(arbitre));
             for (JsonObject m : arbitre.recus) assertFalse(ID.matcher(m.toString()).find(), "l'arbitre reçoit un module : " + m);
-            assertEquals(Set.of("ping"), types(attente));
+            assertEquals(Set.of("waiting", "ping"), types(attente));
             assertNull(attente.ferme);
 
             // 4. la graine ne quitte pas le serveur

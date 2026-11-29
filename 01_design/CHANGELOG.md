@@ -2,6 +2,23 @@
 
 ## 29 nov. 2026
 
+- L5 branché au vrai serveur (L7).
+  - Écran « En attente de l'arbitre » pour l'onglet qui demande une place
+    déjà tenue en cours de partie (CL-22, CL-24), puis son panneau quand
+    l'arbitre l'accepte.
+  - Contrat : nouveau message `waiting` (serveur → joueur,
+    `contrat/waiting.json`), envoyé par `web/Serveur.java` quand il met
+    l'onglet en attente. `waiting` devient obligatoire dans les places de
+    l'`overview` côté TypeScript.
+  - Faux serveur aligné sur L6 (CL-04 sur tous les modules, voyant vert
+    éteint quand un ordre expire) et sur L7 (code arbitre, onglet en attente
+    et `admit`, `waiting` dans l'`overview`, ni reprise ni ouverture de la
+    démo automatiques ; `--ouverture-auto` pour les essais rapides).
+    `/faux-arbitre` demande le code et accepte les onglets en attente.
+  - Tests : `npm test` et `mvn test` couvrent l'attente ; essai dans Chrome
+    contre le vrai serveur dans `tests/navigateur/vrai-serveur.test.ts`
+    (sauté sans `VRAI_SERVEUR`), passé sur Payara Micro.
+  - Ce qui reste pour L11 : `SPEC_LOTS.md`, L5, « Pour L11 ».
 - L10 livré : pages `/arbitre` et `/classement`, résultats validés dans un
   fichier JSON (`miseenprod.results.Resultats`, route `/resultats` du WAR).
   - Ce qu'il fait :

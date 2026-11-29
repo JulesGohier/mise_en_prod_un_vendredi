@@ -82,7 +82,7 @@ dans un second temps, une fois la V1 validée par une partie complète à trois
 | 1     | L2  | Tirage équitable (Java)                         | **livré**             | — (pour L6 : voir « Livré » dans L2)                                                 |
 | 1     | L3  | Logiques des composants — simples               | **livré**             | — (pour L6 : voir « Livré » dans L3)                                                 |
 | 1     | L4  | Logiques des composants — composées             | **livré**             | — (pour L6 : voir « Livré » dans L3 et L4)                                           |
-| 1     | L5  | Écran joueur (Nuxt)                             | **livré**             | branchement au vrai serveur (L7) ; faux serveur à aligner sur L6 — voir L5           |
+| 1     | L5  | Écran joueur (Nuxt)                             | **livré**             | — (pour L11 : voir « Branché au vrai serveur » dans L5)                              |
 | 2     | L6  | Moteur de partie (Java)                         | **livré**             | — (pour L7 : voir « Livré » dans L6)                                                 |
 | 2     | L7  | Serveur (Jakarta EE 11 / WebSocket)             | **livré**             | — (pour L10 : voir « Livré » dans L7)                                                |
 | 3     | L8  | Incidents : mécanique et écrans 37/38           | plus tard             | après une V1 validée ; mapper les 3 incidents sur des composants précis              |
@@ -520,17 +520,70 @@ vrai une fois prêt.
   `etapes.json`, le bouton de lancement sur 02 `MpChampignon`. Ses
   composants, libellés et ordres restent factices : il ne lit pas
   `catalogue.json`.
-- Le faux serveur ne suit pas encore deux décisions prises par L6 le 29 nov.
-  (`REGLES.md` § 4 et § 5) : il n'ignore les répétitions (CL-04) que sur les
-  modules sans valeur, au lieu de tous, et il garde allumé le voyant vert des
-  actions d'un ordre qui expire. Sans effet sur le vrai jeu (le moteur L6 les
-  applique), mais un essai contre le faux serveur se comporte un peu
-  autrement. À aligner dans `faux-serveur/partie.ts`.
+- ~~Le faux serveur ne suit pas encore deux décisions prises par L6 le 29 nov.
+  (CL-04 sur tous les modules, voyant vert éteint quand un ordre expire).~~
+  Fait le 29 nov. 2026, voir « Branché au vrai serveur » ci-dessous.
 - `REGLES.md` § 3 « État visible » (chaque module affiche sa valeur en texte)
   n'est pas tenu par tous les composants de la bibliothèque (tige, case, clé,
   potentiomètre…). Ce n'est pas du ressort de L5.
 - Les hauteurs du bandeau et de l'ordre et la durée du halo (2 s) sont dans
   `app/app.config.ts` : `02_code/config/` était réservé à L1 pendant ce lot.
+
+**Branché au vrai serveur le 29 nov. 2026** (après L7) :
+
+- Écran « En attente de l'arbitre » (CL-22, CL-24) : un onglet qui demande
+  une place déjà tenue, en cours de partie, le reçoit à la place de l'accueil,
+  puis son panneau quand l'arbitre l'accepte (`admit`). L'ancien onglet
+  affiche « Connexion refusée » (4001).
+- Contrat : nouveau message serveur → joueur `{ "type": "waiting" }`
+  (`contrat/waiting.json`). `web/Serveur.java` l'envoie dans `rejoindre`,
+  quand il met l'onglet en attente ; la fin de l'attente est le `snapshot`
+  qui suit `admit`. Un onglet en attente qui se reconnecte le reçoit de
+  nouveau. `waiting` devient obligatoire dans les places de l'`overview`
+  (`app/types/contrat.ts`), puisque les deux serveurs l'envoient.
+- Faux serveur aligné :
+  - sur L6 : CL-04 sur tous les modules (le geste ignoré ne relance pas les
+    300 ms, l'écran est recalé par `value`) ; un ordre qui expire éteint le
+    voyant vert de ses actions cochées, sauf module déjà servi par un ordre
+    réussi de l'étape ;
+  - sur L7, chaque point de « Différences avec le faux serveur » : l'`overview`
+    ne part qu'après `referee {code}` (code faux : 4003 ; code de
+    `MISEENPROD_CODE_ARBITRE`, sinon 6 chiffres tirés et écrits sur la
+    console) ; pas de reprise automatique (option `repriseAuto` retirée) ;
+    pas d'ouverture automatique de la démo (`--ouverture-auto` la remet, pour
+    les essais rapides et les tests) ; un nouvel onglet en jeu attend
+    `admit`, et `waiting` est dans l'`overview` ; `ping` vers toutes les
+    connexions.
+  - `/faux-arbitre` demande le code (gardé dans l'onglet) et a un bouton
+    « Accepter » par place en attente.
+- Tests : `npm test` (attente puis acceptation, code faux, CL-21 reprise par
+  l'arbitre, CL-04 sur une bascule, voyant éteint à l'expiration) ;
+  `mvn test` (`ServeurTest` et `FuiteTest` : l'onglet en attente reçoit
+  `waiting`, et rien du jeu). Dans Chrome contre le vrai serveur :
+  `tests/navigateur/vrai-serveur.test.ts`, sauté sans `VRAI_SERVEUR` (mode
+  d'emploi en tête du fichier) : connexion, rafraîchissement (CL-20), onglet
+  en attente puis accepté, ancien onglet refusé.
+
+**Pour L11** :
+
+- L'essai contre le vrai serveur ne couvre que la connexion, le
+  rafraîchissement et l'onglet en attente : aucune partie complète à trois
+  n'a été jouée dans Chrome contre le serveur Java (seuls les robots de
+  `FuiteTest` l'ont fait). L'arbitre y est simulé par une connexion
+  WebSocket du test, pas par la page `/arbitre` de L10.
+- Il faut le relancer sur les vrais PC et le vrai réseau, après la commande
+  unique de build (`npm run generate` puis `mvn package`). Fait le 29 nov.
+  sur une seule machine, Payara Micro sur le port 8180 : il passe en 5 s.
+  Sous Git Bash, Payara se lance avec `MSYS_NO_PATHCONV=1` et le chemin
+  Windows du jar, sinon `--contextroot /` est converti en chemin et `/jouer`
+  répond 404.
+- Limite de L7 toujours là : Chrome copie le sessionStorage quand on
+  duplique un onglet, donc un onglet dupliqué remplace l'autre sans
+  validation.
+- Ce que le faux serveur ne suit toujours pas (hors de la liste de L7) : le
+  blocage d'une seconde après un code arbitre faux, le `result` envoyé à
+  l'arbitre, et `openDemo` qui attend trois joueurs prêts. Ses panneaux,
+  ordres et jugement restent factices.
 
 ## L6 — Moteur de partie (Java)
 
@@ -759,15 +812,19 @@ et `results/`) :
   - nouveaux exemples `contrat/referee.json` et `contrat/admit.json` ;
   - `waiting` ajouté aux places d'`overview.json` ;
   - types ajoutés dans `frontend/ecrans/app/types/contrat.ts` (types
-    seulement ; `waiting` est facultatif, le faux serveur ne l'envoie pas).
-- Différences avec le faux serveur de L5 :
+    seulement ; `waiting` y est devenu obligatoire avec L5, le faux serveur
+    l'envoie aussi).
+- Différences avec le faux serveur de L5 (alignées par L5 le 29 nov. 2026,
+  voir « Branché au vrai serveur » dans L5) :
   - l'`overview` ne part qu'aux arbitres qui ont donné le code ;
   - pas de reprise automatique après une pause de déconnexion ;
   - pas d'ouverture automatique de la démo ;
   - un nouvel onglet en jeu attend l'arbitre.
 - Limites connues :
-  - Un onglet en attente affiche l'accueil, car L5 n'a pas d'écran
-    « En attente de l'arbitre ». Son `ready` est ignoré.
+  - ~~Un onglet en attente affiche l'accueil, car L5 n'a pas d'écran
+    « En attente de l'arbitre ».~~ Réglé par L5 le 29 nov. 2026 : le serveur
+    lui envoie `waiting`, l'écran affiche « En attente de l'arbitre ». Son
+    `ready` reste ignoré.
   - Chrome copie le sessionStorage quand on duplique un onglet. Un onglet
     dupliqué porte le même jeton, passe pour un rafraîchissement et
     remplace l'autre sans validation.

@@ -1,25 +1,49 @@
 // Trois robots (vrais clients de l'écran, vrais WebSockets) jouent contre le faux serveur :
 // accueil, démo complète, une étape complète, lancements, transition, résultat ; et les cas
 // limites que l'écran doit tenir : rafraîchissement (CL-20), coupure (CL-21), lancement trop
-// tôt (CL-12, CL-15), anti-matraquage. Chaque message reçu est comparé au contrat.
+// tôt (CL-12, CL-15), anti-matraquage, répétitions (CL-04), onglet en attente de l'arbitre
+// (CL-22, CL-24), code arbitre. Chaque message reçu est comparé au contrat.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import type { Seat, ServerMessage } from '../app/types/contrat.ts'
+import { isDeepStrictEqual } from 'node:util'
+import type { OverviewMessage, Seat, ServerMessage } from '../app/types/contrat.ts'
 import { MESSAGE_KEYS } from '../app/types/contrat.ts'
-import { demarrerFauxServeur } from '../faux-serveur/serveur.ts'
+import { demarrerFauxServeur, type OptionsServeur } from '../faux-serveur/serveur.ts'
 import { LEURRES } from '../faux-serveur/libelles.ts'
+import { LOGIQUES, fauxComposant } from '../faux-serveur/composants.ts'
 import { attendre, configRapide, jusqua } from './outils.ts'
 import { fairejouer, robot, type Robot } from './robots.ts'
 
 const PLACES: Seat[] = ['A', 'B', 'C']
+const CODE = '246810'
 const silence = () => {}
 
-async function partie(o: { etapes?: number; jouer?: boolean } = {}) {
-  const serveur = await demarrerFauxServeur({ port: 0, hote: '127.0.0.1', config: configRapide(), etapes: o.etapes ?? 1, graine: 7, journal: silence })
+/** le faux serveur et trois robots ; la démo s'ouvre seule quand les trois sont prêts (essai rapide) */
+async function partie(o: OptionsServeur & { jouer?: boolean } = {}) {
+  const { jouer, ...options } = o
+  const serveur = await demarrerFauxServeur({ port: 0, hote: '127.0.0.1', config: configRapide(), etapes: 1, graine: 7, ouvertureAuto: true, code: CODE, journal: silence, ...options })
   const robots = PLACES.map((s) => robot(serveur.port, s))
-  const arreterJeu = o.jouer === false ? () => {} : fairejouer(serveur.partie, robots)
+  const arreterJeu = jouer === false ? () => {} : fairejouer(serveur.partie, robots)
   const fin = async () => { arreterJeu(); robots.forEach((r) => r.fermer()); await serveur.fermer() }
   return { serveur, robots, fin }
+}
+
+/** une page arbitre : le code d'abord, puis les messages d'arbitre du contrat */
+function arbitre(port: number, code = CODE) {
+  const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`)
+  const recus: ServerMessage[] = []
+  const a = {
+    recus,
+    ferme: null as number | null,
+    envoyer: (m: object) => ws.send(JSON.stringify(m)),
+    derniere: () => recus.filter((m) => m.type === 'overview').at(-1) as OverviewMessage | undefined,
+    place: (s: Seat) => a.derniere()?.seats.find((x) => x.seat === s),
+    fermer: () => ws.close(),
+  }
+  ws.onopen = () => a.envoyer({ type: 'referee', code })
+  ws.onmessage = (e) => recus.push(JSON.parse(String(e.data)) as ServerMessage)
+  ws.onclose = (e) => { a.ferme = e.code }
+  return a
 }
 
 async function prets(robots: Robot[]) {
@@ -104,8 +128,8 @@ test('CL-20 : un onglet rafraîchi retrouve sa place, son panneau et son ordre',
   } finally { await fin() }
 })
 
-test('CL-21 : un poste coupé plus de 2 s met la partie en pause, elle reprend à son retour', async () => {
-  const { robots, fin } = await partie({ etapes: 2 })
+test('CL-21 : un poste coupé plus de 2 s met la partie en pause ; à son retour, l\'arbitre la reprend', async () => {
+  const { serveur, robots, fin } = await partie({ etapes: 2 })
   try {
     await prets(robots)
     await jusqua(() => robots.every((r) => r.etat.stage.phase === 'playing'), 15000, 'l\'étape 1')
@@ -116,6 +140,10 @@ test('CL-21 : un poste coupé plus de 2 s met la partie en pause, elle reprend �
     await attendre(300)
     assert.equal(robots[0].etat.progress.elapsedMs, fige, 'chrono arrêté pendant la pause')
     c.rouvrir()
+    await jusqua(() => c.etat.modules.length > 0, 3000, 'le retour du poste')
+    await attendre(300)
+    assert.equal(robots[0].etat.stage.phase, 'paused', 'pas de reprise automatique, comme le vrai serveur')
+    serveur.partie.commande('resume')
     await jusqua(() => robots[0].etat.stage.phase === 'countdown', 3000, 'le compte à rebours de reprise')
     assert.equal(robots[0].etat.phasePrecedente, 'paused', 'l\'écran sait que c\'est une reprise')
     await jusqua(() => robots.every((r) => r.etat.stage.phase === 'playing'), 3000, 'la reprise')
@@ -167,7 +195,7 @@ test('erreurs : 2 s chacune, voyant orange, et trois erreurs en 5 s figent le pa
 })
 
 test('mode clavier du faux serveur (tests navigateur) : démo et étape 1 jouables', async () => {
-  const serveur = await demarrerFauxServeur({ port: 0, hote: '127.0.0.1', config: configRapide(), etapes: 1, graine: 3, clavier: true, journal: silence })
+  const serveur = await demarrerFauxServeur({ port: 0, hote: '127.0.0.1', config: configRapide(), etapes: 1, graine: 3, clavier: true, ouvertureAuto: true, journal: silence })
   const robots = PLACES.map((s) => robot(serveur.port, s))
   const stop = fairejouer(serveur.partie, robots)
   try {
@@ -206,33 +234,124 @@ test('voyant : vert jusqu\'au panneau suivant (même après ledMs et un rafraîc
   } finally { await fin() }
 })
 
-test('arbitre (page /faux-arbitre) : vue overview, équipe, ouverture de la démo, pause, reprise, pénalité', async () => {
-  const serveur = await demarrerFauxServeur({ port: 0, hote: '127.0.0.1', config: configRapide(), etapes: 1, graine: 4, ouvertureAuto: false, repriseAuto: false, journal: silence })
+test('arbitre (page /faux-arbitre) : code, vue overview, équipe, ouverture de la démo, pause, reprise, pénalité', async () => {
+  // comme le vrai serveur : pas d'ouverture automatique de la démo
+  const serveur = await demarrerFauxServeur({ port: 0, hote: '127.0.0.1', config: configRapide(), etapes: 1, graine: 4, code: CODE, journal: silence })
   const robots = PLACES.map((s) => robot(serveur.port, s))
-  const vues: ServerMessage[] = []
-  const arbitre = new WebSocket(`ws://127.0.0.1:${serveur.port}/ws`)
-  arbitre.onmessage = (e) => vues.push(JSON.parse(String(e.data)) as ServerMessage)
-  const envoyer = (m: object) => arbitre.send(JSON.stringify(m))
-  const derniere = () => vues.filter((m) => m.type === 'overview').at(-1) as Extract<ServerMessage, { type: 'overview' }> | undefined
+  const intrus = arbitre(serveur.port, '000000')
+  const anonymes: ServerMessage[] = []
+  const anonyme = new WebSocket(`ws://127.0.0.1:${serveur.port}/ws`)
+  anonyme.onmessage = (e) => anonymes.push(JSON.parse(String(e.data)) as ServerMessage)
+  const a = arbitre(serveur.port)
   try {
-    await jusqua(() => arbitre.readyState === 1 && !!derniere(), 3000, 'la première vue')
-    conforme(derniere()!)
-    envoyer({ type: 'setup', team: 'Les Vendredis' })
+    await jusqua(() => intrus.ferme === 4003, 3000, 'le refus du code faux')
+    assert.deepEqual(intrus.recus.filter((m) => m.type === 'overview'), [], 'code faux : aucune vue')
+    await jusqua(() => !!a.derniere(), 3000, 'la première vue')
+    conforme(a.derniere()!)
+    a.envoyer({ type: 'setup', team: 'Les Vendredis' })
     await prets(robots)
-    await jusqua(() => derniere()?.team === 'Les Vendredis' && derniere()!.seats.every((s) => s.ready && s.connected), 3000, 'l\'équipe et les trois postes prêts')
+    await jusqua(() => a.derniere()?.team === 'Les Vendredis' && a.derniere()!.seats.every((s) => s.ready && s.connected && !s.waiting), 3000, 'l\'équipe et les trois postes prêts')
+    await attendre(300)
     assert.equal(robots[0].etat.stage.phase, 'lobby', 'sans ouverture automatique, on attend l\'arbitre')
-    envoyer({ type: 'openDemo' })
+    a.envoyer({ type: 'openDemo' })
     await jusqua(() => robots.every((r) => r.etat.stage.phase === 'demo-free'), 3000, 'la démo ouverte par l\'arbitre')
     const stop = fairejouer(serveur.partie, robots)
     await jusqua(() => robots.every((r) => r.etat.stage.phase === 'playing'), 15000, 'l\'étape 1')
     stop()
-    assert.ok(derniere()?.launch, 'la vue donne les rôles du lancement')
-    envoyer({ type: 'pause' })
+    assert.ok(a.derniere()?.launch, 'la vue donne les rôles du lancement')
+    a.envoyer({ type: 'pause' })
     await jusqua(() => robots.every((r) => r.etat.stage.phase === 'paused'), 3000, 'la pause')
-    envoyer({ type: 'resume' })
+    a.envoyer({ type: 'resume' })
     await jusqua(() => robots.every((r) => r.etat.stage.phase === 'playing'), 3000, 'la reprise')
-    envoyer({ type: 'penalty', ms: 15000, reason: 'Écran montré à un coéquipier' })
+    a.envoyer({ type: 'penalty', ms: 15000, reason: 'Écran montré à un coéquipier' })
     await jusqua(() => robots.every((r) => r.etat.progress.penaltyMs === 15000), 3000, 'la pénalité, vue par tous')
-    for (const m of vues) conforme(m)
-  } finally { arbitre.close(); robots.forEach((r) => r.fermer()); await serveur.fermer() }
+    for (const m of a.recus) conforme(m)
+    assert.ok(anonymes.length > 0 && anonymes.every((m) => m.type === 'ping'), 'sans code ni place : rien que des ping')
+  } finally { intrus.fermer(); anonyme.close(); a.fermer(); robots.forEach((r) => r.fermer()); await serveur.fermer() }
+})
+
+test('CL-22, CL-24 : en cours de partie, un nouvel onglet attend l\'arbitre, puis prend la place', async () => {
+  const { serveur, robots, fin } = await partie({ etapes: 2, jouer: false })
+  const a = arbitre(serveur.port)
+  let secours: Robot | null = null
+  try {
+    await prets(robots)
+    await jusqua(() => robots.every((r) => r.etat.stage.phase === 'demo-free'), 3000, 'la démo')
+    const b = robots[1]
+    const panneau = b.etat.modules.map((m) => m.id + m.label).join()
+    // le PC de secours ouvre la place B : un onglet neuf, sans jeton
+    secours = robot(serveur.port, 'B')
+    await jusqua(() => secours!.etat.attente, 3000, 'l\'écran d\'attente')
+    await jusqua(() => a.place('B')?.waiting === true, 3000, 'waiting dans la vue de l\'arbitre')
+    secours.connexion.pret('Intrus')
+    await attendre(300)
+    assert.deepEqual(secours.recus.map((m) => m.type), ['waiting'], 'rien du jeu tant que l\'arbitre n\'a pas accepté')
+    assert.equal(b.connexion.etat, 'ouverte', 'l\'onglet en place joue toujours')
+    assert.equal(b.etat.name, 'Jules')
+
+    a.envoyer({ type: 'admit', seat: 'B' })
+    await jusqua(() => !secours!.etat.attente && secours!.etat.modules.length > 0, 3000, 'le panneau après acceptation')
+    assert.equal(secours.etat.name, 'Jules')
+    assert.equal(secours.etat.modules.map((m) => m.id + m.label).join(), panneau, 'même panneau')
+    assert.notEqual(secours.etat.token, b.etat.token, 'nouveau jeton')
+    await jusqua(() => b.connexion.etat === 'refusee', 3000, 'l\'ancien onglet fermé en 4001')
+    assert.equal(b.connexion.raison, 'Cette place a été ouverte dans un autre onglet.')
+    await jusqua(() => a.place('B')?.waiting === false, 3000, 'plus d\'attente dans la vue')
+    for (const m of secours.recus) conforme(m)
+  } finally { secours?.fermer(); a.fermer(); await fin() }
+})
+
+test('CL-04 : une répétition dans les 300 ms est ignorée sur tous les modules, bascules comprises', async () => {
+  const { serveur, robots, fin } = await partie({ etapes: 1, jouer: false })
+  try {
+    await prets(robots)
+    const stop = fairejouer(serveur.partie, robots)
+    await jusqua(() => robots.every((r) => r.etat.stage.phase === 'playing'), 15000, 'l\'étape 1')
+    stop()
+    // une bascule qu'aucun ordre en cours ne demande
+    const r = robots[0]
+    const vises = new Set(serveur.partie.solutions().filter((s) => s.seat === r.seat).map((s) => s.module))
+    const m = r.etat.modules.find((x) => LOGIQUES[x.component] === 'bascule' && !vises.has(x.id) && fauxComposant(x.component)?.but)
+    assert.ok(m, 'une bascule libre sur le panneau A')
+    const f = fauxComposant(m.component)!
+    const v0 = m.value
+    const aller = f.but!(m.props, v0, Math.random).geste
+    const v1 = f.appliquer!(m.props, v0, aller)
+    const retour = f.but!(m.props, v1, Math.random).geste
+    const valeur = () => r.etat.modules.find((x) => x.id === m.id)?.value
+    // double clic involontaire : le second geste, dans les 300 ms, est ignoré et l'écran recalé
+    r.connexion.action(m.id, aller)
+    r.connexion.action(m.id, retour)
+    await jusqua(() => r.recus.filter((x) => x.type === 'value' && x.module === m.id).length >= 2, 2000, 'les deux valeurs renvoyées')
+    assert.ok(isDeepStrictEqual(valeur(), v1), 'la répétition n\'a pas changé la valeur')
+    assert.equal(r.etat.progress.penaltyMs, 2000, 'une seule erreur')
+    // passé 300 ms, le geste compte (et corrige l'erreur, sans pénalité de plus : CL-03)
+    await attendre(serveur.partie.cfg.timings.repeatIgnoreMs + 50)
+    r.connexion.action(m.id, retour)
+    await jusqua(() => isDeepStrictEqual(valeur(), v0), 2000, 'le retour à la valeur de départ')
+    assert.equal(r.etat.progress.penaltyMs, 2000)
+  } finally { await fin() }
+})
+
+test('ordre expiré : le voyant vert de ses actions cochées s\'éteint (décision du 29 nov., L6)', async () => {
+  const cfg = configRapide()
+  // le build (étape 3) a des ordres de 2 actions ; 1,5 s par ordre pour le voir expirer à moitié fait
+  const config = { ...cfg, stages: cfg.stages.map((s, i) => (i === 3 ? { ...s, orderMs: 1500 } : s)) }
+  const { serveur, robots, fin } = await partie({ config, depart: 3, etapes: 3, jouer: false })
+  try {
+    await prets(robots)
+    const stop = fairejouer(serveur.partie, robots)
+    // on arrête les robots au compte à rebours, avant le premier ordre du build
+    await jusqua(() => robots.every((r) => r.etat.stage.stage === 3), 15000, 'le lancement vers le build')
+    stop()
+    await jusqua(() => robots.every((r) => r.etat.stage.phase === 'playing') && serveur.partie.solutions().length > 0, 3000, 'les ordres du build')
+    const s = serveur.partie.solutions()[0]
+    const r = robots.find((x) => x.seat === s.seat)!
+    const voyant = () => r.etat.modules.find((m) => m.id === s.module)?.status
+    r.connexion.action(s.module, s.geste)
+    await jusqua(() => voyant() === 'ok', 2000, 'le voyant vert de l\'action cochée')
+    const avant = r.etat.progress.penaltyMs
+    await jusqua(() => voyant() === null, 3000, 'le voyant éteint quand l\'ordre expire')
+    assert.ok(r.etat.progress.penaltyMs >= avant + 5000, 'les 5 s de l\'ordre expiré')
+  } finally { await fin() }
 })

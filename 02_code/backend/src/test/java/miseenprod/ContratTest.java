@@ -18,12 +18,12 @@ class ContratTest {
 
     static final Path CONTRAT = Path.of("..", "contrat");
 
-    /** REGLES.md § 9, plus action, status et props (SPEC_COMPOSANTS.md § Validation), referee et admit (lot L7). */
+    /** REGLES.md § 9, plus action, status et props (SPEC_COMPOSANTS.md § Validation), referee et admit (lot L7), waiting (lot L5). */
     static final Set<String> TYPES = Set.of(
             "join", "ready", "action", "panel", "order", "value", "status", "props", "feedback",
             "stage", "progress", "result", "snapshot", "setup", "openDemo", "skipToLaunch",
             "restartDemo", "resume", "pause", "abort", "penalty", "validate", "overview", "ping", "pong",
-            "referee", "admit");
+            "referee", "admit", "waiting");
 
     @Test
     void chaqueExempleSeLitEtPorteLeTypeDeSonFichier() throws IOException {

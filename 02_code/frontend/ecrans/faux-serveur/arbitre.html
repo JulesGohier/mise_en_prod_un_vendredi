@@ -7,8 +7,9 @@
 <!--
   Page d'arbitre du faux serveur (lot L5), servie sur /faux-arbitre. Ce n'est pas la page
   /arbitre du jeu (lot L10) : elle sert à piloter le faux serveur pendant les essais.
-  Elle parle le format de 02_code/contrat/ : elle envoie setup, openDemo, skipToLaunch,
-  restartDemo, pause, resume, penalty, abort, validate, et reçoit overview.
+  Elle parle le format de 02_code/contrat/ : elle envoie d'abord referee (le code, écrit sur la
+  console du faux serveur), puis setup, openDemo, skipToLaunch, restartDemo, pause, resume,
+  penalty, abort, validate et admit, et reçoit overview.
   Aucune ressource chargée depuis internet.
 -->
 <style>
@@ -40,7 +41,12 @@
 <body>
   <span class="connexion" id="connexion">connexion…</span>
   <h1>Arbitre · faux serveur</h1>
-  <p class="note">Page d'essai du lot L5, pour piloter le faux serveur. La vraie page <code>/arbitre</code> (code d'accès, validation, résultats) viendra avec le lot L10.</p>
+  <p class="note">Page d'essai du lot L5, pour piloter le faux serveur. La vraie page <code>/arbitre</code> (validation, résultats) viendra avec le lot L10. Le code est écrit sur la console du faux serveur.</p>
+
+  <form class="ligne" id="f-code">
+    <input id="code" placeholder="Code arbitre" autocomplete="off" inputmode="numeric"><button>Entrer</button>
+    <span id="v-code" class="non"></span>
+  </form>
 
   <div class="grille">
     <section>
@@ -62,7 +68,7 @@
     <section>
       <h2>Postes</h2>
       <table>
-        <thead><tr><th>Place</th><th>Prénom</th><th>Connecté</th><th>Prêt</th><th></th></tr></thead>
+        <thead><tr><th>Place</th><th>Prénom</th><th>Connecté</th><th>Prêt</th><th>Nouvel onglet</th><th></th></tr></thead>
         <tbody id="v-postes"></tbody>
       </table>
     </section>
@@ -93,24 +99,41 @@
   }
   const $ = (id) => document.getElementById(id)
   const chrono = (ms) => { const s = Math.floor(ms / 1000); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` }
+  const CLE_CODE = 'mise-en-prod:code-arbitre'
   let ws = null
   let vue = null
 
   function envoyer(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)) }
 
   function ouvrir() {
+    const code = sessionStorage.getItem(CLE_CODE)
+    if (!code) { $('connexion').innerHTML = '<span class="non">● code à entrer</span>'; return }
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:'
-    ws = new WebSocket(`${proto}//${location.host}/ws`)
+    const s = ws = new WebSocket(`${proto}//${location.host}/ws`)
     $('connexion').textContent = 'connexion…'
-    ws.onopen = () => { $('connexion').innerHTML = '<span class="oui">● en ligne</span>' }
-    ws.onmessage = (e) => {
+    s.onopen = () => { envoyer({ type: 'referee', code }); $('connexion').innerHTML = '<span class="oui">● en ligne</span>'; $('v-code').textContent = '' }
+    s.onmessage = (e) => {
       const m = JSON.parse(e.data)
       if (m.type === 'ping') envoyer({ type: 'pong' })
       if (m.type === 'overview') afficher(m)
     }
-    // reconnexion toutes les 0,5 s
-    ws.onclose = () => { $('connexion').innerHTML = '<span class="non">● reconnexion…</span>'; setTimeout(ouvrir, 500) }
+    s.onclose = (e) => {
+      if (ws !== s) return
+      // 4003 : code refusé, on attend un nouveau code ; sinon reconnexion toutes les 0,5 s
+      if (e.code === 4003) { sessionStorage.removeItem(CLE_CODE); $('v-code').textContent = 'Code refusé'; $('connexion').innerHTML = '<span class="non">● code à entrer</span>'; return }
+      $('connexion').innerHTML = '<span class="non">● reconnexion…</span>'
+      setTimeout(ouvrir, 500)
+    }
   }
+
+  $('f-code').onsubmit = (e) => {
+    e.preventDefault()
+    sessionStorage.setItem(CLE_CODE, $('code').value.trim())
+    $('code').value = ''
+    if (ws) { ws.onclose = null; ws.close() }
+    ouvrir()
+  }
+  $('v-postes').onclick = (e) => { const seat = e.target.dataset?.admit; if (seat) envoyer({ type: 'admit', seat }) }
 
   function afficher(m) {
     vue = m
@@ -125,6 +148,7 @@
     $('v-lancement').textContent = m.launch ? `Lancement : annoncé par ${m.launch.announcer}, bouton chez ${m.launch.holder}` : ''
     $('v-postes').innerHTML = m.seats.map((s) => `<tr><td><b>${s.seat}</b></td><td>${s.name ? s.name.replace(/[<>&]/g, '') : '—'}</td>`
       + `<td class="${s.connected ? 'oui' : 'non'}">${s.connected ? 'oui' : 'non'}</td><td class="${s.ready ? 'oui' : 'non'}">${s.ready ? 'oui' : 'non'}</td>`
+      + `<td>${s.waiting ? `<button data-admit="${s.seat}">Accepter</button>` : '—'}</td>`
       + `<td><a href="/jouer?place=${s.seat}" target="_blank">ouvrir</a></td></tr>`).join('')
     const enJeu = ['demo-free', 'demo-guided', 'countdown', 'playing', 'transition'].includes(ph)
     const demo = m.stage.stage === 0 && ['demo-free', 'demo-guided'].includes(ph)

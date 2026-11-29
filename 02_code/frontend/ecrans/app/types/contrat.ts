@@ -29,8 +29,8 @@ export interface Order { exclamation: string; lines: OrderLine[]; numbered: bool
 /** `stage` : 0 pour la démo, puis 1 à 6 */
 export interface Stage { stage: number; name: string; phase: Phase }
 export interface Progress { done: number; total: number; elapsedMs: number; penaltyMs: number }
-/** `waiting` : un nouvel onglet attend que l'arbitre l'accepte sur cette place (CL-22, CL-24) ; absent du faux serveur */
-export interface SeatInfo { seat: Seat; name: string | null; connected: boolean; ready: boolean; waiting?: boolean }
+/** `waiting` : un nouvel onglet attend que l'arbitre l'accepte sur cette place (CL-22, CL-24) */
+export interface SeatInfo { seat: Seat; name: string | null; connected: boolean; ready: boolean; waiting: boolean }
 
 // joueur → serveur
 export interface JoinMessage { type: 'join'; seat: Seat; token: string | null }
@@ -51,6 +51,8 @@ export interface ProgressMessage extends Progress { type: 'progress' }
 export interface ResultMessage { type: 'result'; delivered: boolean; timeMs: number; penaltyMs: number; finalMs: number; errors: number; expired: number; actions: number }
 /** tout ce que le poste doit voir, après une reconnexion */
 export interface SnapshotMessage { type: 'snapshot'; token: string; seat: Seat; name: string | null; stage: Stage; progress: Progress; panel: Panel | null; order: Order | null }
+/** la place est tenue par un autre onglet : celui-ci attend que l'arbitre l'accepte (CL-22, CL-24) ; son `snapshot` suivra */
+export type WaitingMessage = Bare<'waiting'>
 
 // arbitre → serveur
 export interface SetupMessage { type: 'setup'; team: string }
@@ -74,7 +76,7 @@ export type Heartbeat = Bare<'ping' | 'pong'>
 
 export type PlayerMessage = JoinMessage | ReadyMessage | ActionMessage | Heartbeat
 export type ServerMessage = PanelMessage | OrderMessage | ValueMessage | StatusMessage | PropsMessage | FeedbackMessage
-  | StageMessage | ProgressMessage | ResultMessage | SnapshotMessage | OverviewMessage | Heartbeat
+  | StageMessage | ProgressMessage | ResultMessage | SnapshotMessage | WaitingMessage | OverviewMessage | Heartbeat
 export type RefereeMessage = RefereeAuthMessage | AdmitMessage | SetupMessage | PenaltyMessage | ValidateMessage | RefereeCommand | Heartbeat
 export type Message = PlayerMessage | ServerMessage | RefereeMessage
 
@@ -93,6 +95,7 @@ export const MESSAGE_KEYS: { [M in Message as M['type']]: Record<keyof M, true> 
   progress: { type: true, done: true, total: true, elapsedMs: true, penaltyMs: true },
   result: { type: true, delivered: true, timeMs: true, penaltyMs: true, finalMs: true, errors: true, expired: true, actions: true },
   snapshot: { type: true, token: true, seat: true, name: true, stage: true, progress: true, panel: true, order: true },
+  waiting: { type: true },
   setup: { type: true, team: true },
   penalty: { type: true, ms: true, reason: true },
   openDemo: { type: true },

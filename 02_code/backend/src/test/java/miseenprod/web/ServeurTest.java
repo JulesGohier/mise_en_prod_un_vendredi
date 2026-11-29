@@ -125,7 +125,8 @@ class ServeurTest {
         secours.dire(ready("Intrus"));
         secours.dire(action(panneau.get(0), "{\"pressed\":true}", 1));
         b.tic(10, A, B, C);
-        assertEquals(List.of(), secours.jeu(), "rien du jeu tant que l'arbitre n'a pas accepté");
+        assertEquals(List.of("waiting"), secours.jeu().stream().map(m -> m.getString("type")).toList(),
+                "rien du jeu tant que l'arbitre n'a pas accepté, seulement l'attente");
         assertEquals(1, secours.recus("ping").size());
         assertNull(B.ferme);
 
@@ -183,6 +184,8 @@ class ServeurTest {
         Poste deux = b.joueur("A", null), trois = b.joueur("A", "faux-jeton");
         assertNull(deux.dernier("snapshot"));
         assertNull(trois.dernier("snapshot"));
+        assertNotNull(deux.dernier("waiting"), "l'onglet sait qu'il attend");
+        assertNotNull(trois.dernier("waiting"));
         assertNull(A.ferme, "le premier onglet joue toujours");
         assertTrue(place(arbitre.dernier("overview"), "A").getBoolean("connected"));
         assertTrue(place(arbitre.dernier("overview"), "A").getBoolean("waiting"));

@@ -93,6 +93,8 @@ public final class Serveur {
 
     static final String AUTRE_ONGLET = "Cette place a été ouverte dans un autre onglet.";
     private static final String PING = "{\"type\":\"ping\"}", PONG = "{\"type\":\"pong\"}";
+    /** À l'onglet mis en attente de l'arbitre : son écran affiche « En attente de l'arbitre » (lot L5). */
+    private static final String ATTENTE = "{\"type\":\"waiting\"}";
     /** Phases où un poste muet ne met pas la partie en pause. */
     private static final Set<String> HORS_JEU = Set.of("lobby", "paused", "finished");
 
@@ -229,6 +231,7 @@ public final class Serveur {
         else { // CL-22, CL-24 : en cours de partie, l'arbitre décide
             c.attend = seat;
             p.attente.add(c);
+            c.lien.envoyer(ATTENTE);
             log("place " + seat + " demandée par un nouvel onglet : en attente de l'arbitre");
             vue();
         }

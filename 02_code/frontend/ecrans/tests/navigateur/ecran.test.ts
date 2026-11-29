@@ -47,7 +47,7 @@ before(async () => {
   assert.ok(existsSync(PUBLIC), 'lancer d\'abord npm run generate')
   const t = CONFIG.timings
   serveur = await demarrerFauxServeur({
-    port: 0, hote: '127.0.0.1', statique: PUBLIC, etapes: 2, graine: 11, clavier: true, journal: () => {},
+    port: 0, hote: '127.0.0.1', statique: PUBLIC, etapes: 2, graine: 11, clavier: true, ouvertureAuto: true, journal: () => {},
     config: { ...CONFIG, timings: { ...t, demoFreeMs: 2000, launchCountdownMs: 1500, transitionMs: 1500, ledMs: 1000, nextOrderDelayMs: 300 } },
   })
   base = `http://127.0.0.1:${serveur.port}`
@@ -201,7 +201,7 @@ test('trois onglets jouent une démo et une étape complètes contre le faux ser
     await p.click('.accueil__bouton')
     await p.waitForSelector('.accueil__pret')
   }
-  // la démo s'ouvre seule quand les trois sont prêts (faux serveur), d'abord libre
+  // la démo s'ouvre seule quand les trois sont prêts (faux serveur, --ouverture-auto), d'abord libre
   await pages[0].waitForSelector('.ecran-joueur[data-phase="demo-free"]', { timeout: 8000 })
   assert.match(await pages[0].$eval('.ordre', (e) => e.textContent ?? ''), /Touchez à tout/)
   await capture(pages[0], 'demo-libre')
@@ -275,7 +275,7 @@ test('trois onglets jouent une démo et une étape complètes contre le faux ser
 
 test('prod : panneau 6 × 5 et ordre de trois actions numérotées, sans défilement', async () => {
   const prod = await demarrerFauxServeur({
-    port: 0, hote: '127.0.0.1', statique: PUBLIC, depart: 6, graine: 5, clavier: true, journal: () => {},
+    port: 0, hote: '127.0.0.1', statique: PUBLIC, depart: 6, graine: 5, clavier: true, ouvertureAuto: true, journal: () => {},
     config: { ...CONFIG, timings: { ...CONFIG.timings, demoFreeMs: 60000, launchCountdownMs: 500 } },
   })
   const url = `http://127.0.0.1:${prod.port}`

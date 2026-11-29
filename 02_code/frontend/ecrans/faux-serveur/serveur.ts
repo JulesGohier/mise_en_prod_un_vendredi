@@ -7,11 +7,15 @@
  *   npm run faux-serveur -- --statique         sert aussi .output/public (après npm run generate),
  *                                              écrans et WebSocket à la même adresse, comme le WAR
  *   options : --port 8081  --graine 42  --etapes 1 (dernière étape)  --depart 6 (étape après la démo)
- *             --libre 10000 (démo libre, en ms)  --clavier
- *             --sans-ouverture-auto  --sans-reprise-auto  --statique [dossier]
+ *             --libre 10000 (démo libre, en ms)  --clavier  --statique [dossier]
+ *             --ouverture-auto (essai rapide : la démo s'ouvre seule quand les trois sont prêts)
  *
- * L'arbitre, en attendant le lot L10 : la page http://<machine>:8081/faux-arbitre (messages
- * d'arbitre du contrat, vue `overview`), ou le clavier du terminal :
+ * Comme le vrai serveur (lot L7) : la démo attend `openDemo`, une pause attend `resume`, un
+ * nouvel onglet en cours de partie attend `admit`. Code arbitre : MISEENPROD_CODE_ARBITRE, sinon
+ * 6 chiffres tirés au démarrage et écrits sur la console.
+ *
+ * L'arbitre, en attendant le lot L10 : la page http://<machine>:8081/faux-arbitre (code, messages
+ * d'arbitre du contrat, vue `overview`, « Accepter » un onglet en attente), ou le clavier du terminal :
  *   o ouvrir la démo · s passer au lancement · d recommencer la démo · p pause · r reprise
  *   a annuler la partie · v valider le résultat · q quitter
  */
@@ -111,8 +115,7 @@ function lireArguments(argv: string[]): OptionsServeur {
     else if (a === '--depart') o.depart = Number(suivant(i++))
     else if (a === '--libre') o.config = { ...(o.config ?? lireConfig()), timings: { ...(o.config ?? lireConfig()).timings, demoFreeMs: Number(suivant(i++)) } }
     else if (a === '--clavier') o.clavier = true
-    else if (a === '--sans-ouverture-auto') o.ouvertureAuto = false
-    else if (a === '--sans-reprise-auto') o.repriseAuto = false
+    else if (a === '--ouverture-auto') o.ouvertureAuto = true
     else if (a === '--statique') o.statique = suivant(i)?.startsWith('--') || !suivant(i) ? resolve(ICI, '../.output/public') : suivant(i++)
   }
   return o
@@ -121,7 +124,7 @@ function lireArguments(argv: string[]): OptionsServeur {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const options = lireArguments(process.argv.slice(2))
   const { port, partie, fermer } = await demarrerFauxServeur(options)
-  console.log(`faux serveur : ws://localhost:${port}/ws${options.statique ? ` et écrans sur http://localhost:${port}/jouer?place=A` : ''}`)
+  console.log(`faux serveur : ws://localhost:${port}/ws${options.statique ? ` et écrans sur http://localhost:${port}/jouer?place=A` : ''} · arbitre : http://localhost:${port}/faux-arbitre`)
   console.log('touches : o ouvrir la démo · s lancement · d recommencer la démo · p pause · r reprise · a annuler · v valider · q quitter')
   const commandes = { o: 'openDemo', s: 'skipToLaunch', d: 'restartDemo', p: 'pause', r: 'resume', a: 'abort', v: 'validate' } as const
   process.stdin.setEncoding('utf8')

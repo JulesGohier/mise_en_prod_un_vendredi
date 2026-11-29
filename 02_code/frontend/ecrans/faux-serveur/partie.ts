@@ -3,11 +3,13 @@
  * démo libre puis guidée, lancement, compte à rebours, étapes, transitions, résultat) avec les
  * durées, pénalités et grilles de config/etapes.json, mais ses panneaux, ses ordres et son
  * jugement sont factices (le vrai moteur est le lot L6, le vrai serveur le lot L7).
+ * Places, jetons et arbitre suivent le vrai serveur (SPEC_LOTS.md, L7) : code arbitre, onglet
+ * en attente accepté par `admit`, ni ouverture de la démo ni reprise automatiques.
  *
  * Elle ne parle qu'en messages du contrat (02_code/contrat/). Le transport est à part
  * (serveur.ts) : on lui donne un `Lien` par connexion.
  */
-import { randomUUID } from 'node:crypto'
+import { randomInt, randomUUID } from 'node:crypto'
 import type { OverviewMessage, Order, Phase, Progress, Seat, ServerMessage, Stage } from '../app/types/contrat.ts'
 import { ranger, type Emprise } from '../app/lib/grille.ts'
 import { FAUX, LOGIQUES, choisir, fauxComposant, type But, type FauxComposant, type Hasard, type Payload } from './composants.ts'
@@ -42,10 +44,10 @@ export interface OptionsPartie {
   etapes?: number
   /** étape qui suit la démo (1 par défaut ; 6 pour essayer directement la prod) */
   depart?: number
-  /** ouvre la démo dès que les trois joueurs sont prêts (sinon : commande openDemo) */
+  /** essais rapides : ouvre la démo dès que les trois joueurs sont prêts (le vrai serveur attend toujours openDemo) */
   ouvertureAuto?: boolean
-  /** reprend seul une pause de déconnexion quand les trois sont revenus */
-  repriseAuto?: boolean
+  /** code de la page arbitre ; sinon MISEENPROD_CODE_ARBITRE, sinon 6 chiffres tirés et écrits au journal (comme L7) */
+  code?: string
   /** ordres seulement sur des composants qu'un robot sait jouer au clavier (tests navigateur) */
   clavier?: boolean
   journal?: (ligne: string) => void
@@ -53,8 +55,12 @@ export interface OptionsPartie {
 
 export interface Lien { envoyer(m: ServerMessage): void; fermer(code: number, raison: string): void }
 
+/** une connexion : rien tant qu'elle n'a envoyé ni `join` ni `referee` */
+interface Session { lien: Lien; poste: Poste | null; arbitre: boolean; attend: Seat | null }
+
 // ---------- état ----------
 const PLACES: readonly Seat[] = ['A', 'B', 'C']
+const AUTRE_ONGLET = 'Cette place a été ouverte dans un autre onglet.'
 const EN_JEU: readonly Phase[] = ['demo-free', 'demo-guided', 'countdown', 'playing', 'transition']
 
 interface ModuleFaux {
@@ -86,6 +92,8 @@ interface Poste {
   leds: Map<string, ReturnType<typeof setTimeout>>
   /** modules validés dans l'étape : leur voyant reste vert jusqu'au panneau suivant */
   valides: Set<string>
+  /** modules d'un ordre réussi dans l'étape : leur voyant reste vert même si un autre ordre expire */
+  servis: Set<string>
 }
 
 /** générateur reproductible (mulberry32) */
@@ -112,8 +120,8 @@ export class FaussePartie {
   private r: Hasard
   postes: Record<Seat, Poste>
   phase: Phase = 'lobby'
-  /** phase interrompue par la pause, et ce qu'il lui restait ; `auto` : pause de déconnexion */
-  private enPause: { phase: Phase; reste: number; auto: boolean } | null = null
+  /** phase interrompue par la pause, et ce qu'il lui restait */
+  private enPause: { phase: Phase; reste: number } | null = null
   /** le compte à rebours en cours est celui d'une reprise */
   private reprise = false
   /** index dans config.stages : 0 = démo, puis 1 à 6 */
@@ -136,7 +144,9 @@ export class FaussePartie {
   private ouverture: ReturnType<typeof setTimeout> | null = null
 
   constructor(options: OptionsPartie) {
-    this.o = { graine: Date.now() % 1e9, etapes: options.config.stages.length - 1, depart: 1, ouvertureAuto: true, repriseAuto: true, clavier: false, journal: (l) => console.log(l), ...options }
+    const code = options.code ?? (process.env.MISEENPROD_CODE_ARBITRE || null)
+    this.o = { graine: Date.now() % 1e9, etapes: options.config.stages.length - 1, depart: 1, ouvertureAuto: false, clavier: false, journal: (l) => console.log(l), ...options, code: code ?? String(randomInt(1_000_000)).padStart(6, '0') }
+    if (code === null) this.o.journal(`code arbitre : ${this.o.code}`)
     this.cfg = options.config
     this.r = hasard(this.o.graine)
     this.postes = Object.fromEntries(PLACES.map((s) => [s, this.nouveauPoste(s)])) as Record<Seat, Poste>
@@ -147,7 +157,7 @@ export class FaussePartie {
   }
 
   private nouveauPoste(seat: Seat): Poste {
-    return { seat, token: null, name: null, lien: null, vu: 0, panneau: [], ordre: null, scenario: [], prochainDans: null, figeJusqua: 0, erreurs: [], dernierGeste: new Map(), derniereErreur: new Map(), leds: new Map(), valides: new Set() }
+    return { seat, token: null, name: null, lien: null, vu: 0, panneau: [], ordre: null, scenario: [], prochainDans: null, figeJusqua: 0, erreurs: [], dernierGeste: new Map(), derniereErreur: new Map(), leds: new Map(), valides: new Set(), servis: new Set() }
   }
 
   arreter() {
@@ -159,28 +169,41 @@ export class FaussePartie {
   }
 
   // ---------- connexions ----------
-  /** une connexion s'ouvre : rien tant qu'elle n'a pas envoyé `join` */
+  /** toutes les connexions ouvertes : chacune reçoit le `ping` */
+  private liens = new Set<Lien>()
+  /** onglets qui attendent que l'arbitre les accepte sur une place tenue (CL-22, CL-24) */
+  private attente: Record<Seat, Session[]> = { A: [], B: [], C: [] }
+
+  /** une connexion s'ouvre : rien tant qu'elle n'a envoyé ni `join` ni `referee` */
   connecter(lien: Lien) {
-    const session = { lien, poste: null as Poste | null }
-    // tant qu'elle n'a pas pris de place, la connexion reçoit la vue de l'arbitre
-    this.arbitres.add(lien)
+    const session: Session = { lien, poste: null, arbitre: false, attend: null }
+    this.liens.add(lien)
     return {
       recevoir: (brut: string) => this.recevoir(session, brut),
       fermer: () => {
+        this.liens.delete(lien)
         this.arbitres.delete(lien)
+        if (session.attend) { this.attente[session.attend] = this.attente[session.attend].filter((s) => s !== session); this.envoyerVue() }
         if (session.poste && session.poste.lien === lien) { session.poste.lien = null; this.o.journal(`place ${session.poste.seat} déconnectée`) }
       },
     }
   }
 
   // ---------- arbitre (page /faux-arbitre, en attendant le lot L10) ----------
-  /** connexions sans place (l'arbitre) : elles reçoivent `overview` et envoient les messages d'arbitre du contrat */
+  /** connexions qui ont donné le code : elles reçoivent `overview` et envoient les messages d'arbitre du contrat */
   private arbitres = new Set<Lien>()
   private vueArbitre: ReturnType<typeof setInterval>
   equipe: string | null = null
 
-  private arbitrer(lien: Lien, m: Record<string, unknown>) {
-    this.arbitres.add(lien)
+  private authentifier(session: Session, code: unknown) {
+    if (code !== this.o.code) { this.o.journal('code arbitre refusé'); session.lien.fermer(4003, 'Code arbitre refusé'); return }
+    session.arbitre = true
+    this.arbitres.add(session.lien)
+    this.o.journal('arbitre connecté')
+    session.lien.envoyer(this.vue())
+  }
+
+  private arbitrer(m: Record<string, unknown>) {
     switch (m.type) {
       case 'setup':
         if (typeof m.team === 'string') { this.equipe = m.team.trim().slice(0, 40) || null; this.o.journal(`arbitre : équipe ${this.equipe}`) }
@@ -194,6 +217,9 @@ export class FaussePartie {
       case 'openDemo': case 'skipToLaunch': case 'restartDemo': case 'pause': case 'resume': case 'abort': case 'validate':
         this.commande(m.type)
         break
+      case 'admit':
+        if (PLACES.includes(m.seat as Seat)) this.admettre(m.seat as Seat)
+        break
     }
     this.envoyerVue()
   }
@@ -205,7 +231,7 @@ export class FaussePartie {
       team: this.equipe,
       stage: this.stage(),
       progress: this.progres(),
-      seats: this.liste().map((p) => ({ seat: p.seat, name: p.name, connected: this.present(p), ready: p.name !== null })),
+      seats: this.liste().map((p) => ({ seat: p.seat, name: p.name, connected: this.present(p), ready: p.name !== null, waiting: this.attente[p.seat].length > 0 })),
       launch: this.lancement ? { announcer: this.lancement.annonceur, holder: this.lancement.porteur } : null,
     }
   }
@@ -216,40 +242,50 @@ export class FaussePartie {
     for (const l of this.arbitres) l.envoyer(v)
   }
 
-  private recevoir(session: { lien: Lien; poste: Poste | null }, brut: string) {
+  private recevoir(session: Session, brut: string) {
     let m: { type?: unknown; [k: string]: unknown }
     try { m = JSON.parse(brut) } catch { return }
     if (!m || typeof m !== 'object') return
     const p = session.poste
-    if (p && p.lien === session.lien) p.vu = Date.now()
+    const joueur = p !== null && p.lien === session.lien
+    if (joueur) p.vu = Date.now()
+    const libre = !session.poste && !session.attend && !session.arbitre
     switch (m.type) {
-      case 'join': return this.rejoindre(session, m)
+      case 'join': if (libre) this.rejoindre(session, m); return
+      case 'referee': if (libre) this.authentifier(session, m.code); return
       case 'ping': return session.lien.envoyer({ type: 'pong' })
       case 'pong': return
       case 'ready':
-        if (p && p.lien === session.lien && typeof m.name === 'string') this.pret(p, m.name)
+        if (joueur && typeof m.name === 'string') this.pret(p, m.name)
         return
       case 'action':
-        if (p && p.lien === session.lien && typeof m.module === 'string' && m.payload && typeof m.payload === 'object') this.agir(p, m.module, m.payload as Payload)
+        if (joueur && typeof m.module === 'string' && m.payload && typeof m.payload === 'object') this.agir(p, m.module, m.payload as Payload)
         return
-      case 'setup': case 'penalty': case 'openDemo': case 'skipToLaunch': case 'restartDemo': case 'pause': case 'resume': case 'abort': case 'validate':
-        // une connexion qui a pris une place n'arbitre pas
-        if (!p) this.arbitrer(session.lien, m)
-        return
+      default:
+        if (session.arbitre) this.arbitrer(m)
     }
   }
 
-  private rejoindre(session: { lien: Lien; poste: Poste | null }, m: Record<string, unknown>) {
+  private rejoindre(session: Session, m: Record<string, unknown>) {
     const seat = m.seat as Seat
     if (!PLACES.includes(seat)) { session.lien.fermer(4002, 'Place inconnue'); return }
     const p = this.postes[seat]
-    if (p.token === null || m.token !== p.token) {
-      // nouvel onglet sur cette place (CL-24) : le faux serveur l'accepte sans arbitre
-      if (p.token !== null) this.o.journal(`place ${seat} reprise par un nouvel onglet`)
-      p.token = randomUUID()
+    if (p.token === null || m.token === p.token) this.prendre(session, seat, p.token === null) // CL-20
+    else if (this.phase === 'lobby') { this.o.journal(`place ${seat} reprise par un nouvel onglet`); this.prendre(session, seat, true) } // CL-24 : à l'accueil, le dernier remplace l'autre
+    else { // CL-22, CL-24 : en cours de partie, l'arbitre décide
+      session.attend = seat
+      this.attente[seat].push(session)
+      session.lien.envoyer({ type: 'waiting' })
+      this.o.journal(`place ${seat} demandée par un nouvel onglet : en attente de l'arbitre`)
+      this.envoyerVue()
     }
-    this.arbitres.delete(session.lien)
-    if (p.lien && p.lien !== session.lien) p.lien.fermer(4001, 'Cette place a été ouverte dans un autre onglet.')
+  }
+
+  private prendre(session: Session, seat: Seat, nouveauJeton: boolean) {
+    const p = this.postes[seat]
+    if (nouveauJeton) p.token = randomUUID()
+    if (p.lien && p.lien !== session.lien) p.lien.fermer(4001, AUTRE_ONGLET)
+    session.attend = null
     p.lien = session.lien
     p.vu = Date.now()
     session.poste = p
@@ -257,7 +293,17 @@ export class FaussePartie {
     this.envoyer(p, this.instantane(p))
     // le snapshot ne porte pas les voyants : on rallume ceux des modules déjà validés
     for (const id of p.valides) this.envoyer(p, { type: 'status', module: id, status: 'ok' })
-    this.verifierReprise()
+    this.envoyerVue()
+  }
+
+  /** l'arbitre accepte le dernier onglet qui attend cette place ; les autres sont fermés */
+  private admettre(seat: Seat) {
+    const file = this.attente[seat]
+    const s = file.pop()
+    if (!s) return
+    this.attente[seat] = []
+    for (const autre of file) autre.lien.fermer(4001, AUTRE_ONGLET)
+    this.prendre(s, seat, true)
   }
 
   private pret(p: Poste, nom: string) {
@@ -286,7 +332,7 @@ export class FaussePartie {
           this.verifierFinOrdres()
         }
         break
-      case 'pause': if (EN_JEU.includes(this.phase)) this.mettreEnPause(false); break
+      case 'pause': if (EN_JEU.includes(this.phase)) this.mettreEnPause(); break
       case 'resume': if (this.phase === 'paused') this.reprendre(); break
       case 'abort': this.remettreAZero(true); break
       case 'validate': if (this.phase === 'finished') { this.equipe = null; this.remettreAZero(false) } break
@@ -521,10 +567,9 @@ export class FaussePartie {
     if (garderNoms && this.o.ouvertureAuto && PLACES.every((s) => this.postes[s].name)) this.ouverture = setTimeout(() => { this.ouverture = null; if (this.phase === 'lobby') this.commande('openDemo') }, 1500)
   }
 
-  private mettreEnPause(auto: boolean) {
+  private mettreEnPause() {
     // une pause pendant le compte à rebours de reprise garde la phase interrompue d'origine
-    if (!this.reprise || !this.enPause) this.enPause = { phase: this.phase, reste: this.restePhase, auto }
-    else this.enPause.auto = auto
+    if (!this.reprise || !this.enPause) this.enPause = { phase: this.phase, reste: this.restePhase }
     this.reprise = false
     this.changerPhase('paused')
   }
@@ -533,10 +578,6 @@ export class FaussePartie {
   private reprendre() {
     this.reprise = true
     this.changerPhase('countdown', this.cfg.timings.resumeCountdownMs)
-  }
-
-  private verifierReprise() {
-    if (this.phase === 'paused' && this.enPause?.auto && this.o.repriseAuto && this.liste().every((p) => this.present(p))) this.reprendre()
   }
 
   private present(p: Poste) { return p.lien !== null && Date.now() - p.vu <= this.cfg.timings.pauseAfterMs }
@@ -595,7 +636,14 @@ export class FaussePartie {
         o.resteMs = o.totalMs
         this.envoyerOrdre(p)
       } else {
-        // ordre expiré : 5 s, et un ordre de même forme avec d'autres commandes
+        // ordre expiré : 5 s, et un ordre de même forme avec d'autres commandes ; ses actions cochées ne comptent
+        // plus, leur voyant vert s'éteint, sauf module déjà servi par un ordre réussi (décision du 29 nov., L6)
+        for (const l of o.lignes) {
+          const cible = this.postes[l.cible]
+          if (!l.done || cible.servis.has(l.module)) continue
+          cible.valides.delete(l.module)
+          if (!cible.leds.has(l.module)) this.envoyer(cible, { type: 'status', module: l.module, status: null })
+        }
         this.expires++
         this.penaliser(this.cfg.penalties.expiredOrderMs)
         this.libererOrdre(p)
@@ -605,13 +653,12 @@ export class FaussePartie {
   }
 
   private battre() {
-    for (const p of this.liste()) if (p.lien) p.lien.envoyer({ type: 'ping' })
-    // CL-21 : un poste silencieux plus de 2 s met la partie en pause
+    for (const l of this.liens) l.envoyer({ type: 'ping' })
+    // CL-21 : un poste silencieux plus de 2 s met la partie en pause ; la reprise reste une commande de l'arbitre
     if (EN_JEU.includes(this.phase) && this.liste().some((p) => !this.present(p))) {
       this.o.journal(`pause : place ${this.liste().filter((p) => !this.present(p)).map((p) => p.seat).join(', ')} absente`)
-      this.mettreEnPause(true)
+      this.mettreEnPause()
     }
-    this.verifierReprise()
   }
 
   // ---------- actions ----------
@@ -621,10 +668,10 @@ export class FaussePartie {
     const t = Date.now()
     const f = fauxComposant(m.tag)!
     const renvoyer = () => { if (m.value !== null) this.envoyer(p, { type: 'value', module: m.id, value: m.value }) }
-    if (!['demo-free', 'demo-guided', 'playing'].includes(this.phase) || t < p.figeJusqua) { renvoyer(); return } // CL-06, CL-08
+    // CL-06 (gel), CL-08 (après le lancement), CL-04 (répétition, sur tous les modules) : ignorée, et l'écran se recale
     const precedent = p.dernierGeste.get(id)
+    if (!['demo-free', 'demo-guided', 'playing'].includes(this.phase) || t < p.figeJusqua || (precedent !== undefined && t - precedent < this.cfg.timings.repeatIgnoreMs)) { renvoyer(); return }
     p.dernierGeste.set(id, t)
-    if (precedent !== undefined && t - precedent < this.cfg.timings.repeatIgnoreMs && m.value === null) return // CL-04
 
     if (m.role === 'lancement') { this.appuiLancement(p, m); return }
     const avant = JSON.stringify(m.value)
@@ -677,6 +724,7 @@ export class FaussePartie {
     const o = lecteur.ordre!
     this.fait += o.lignes.length
     this.actions += o.lignes.length
+    for (const l of o.lignes) this.postes[l.cible].servis.add(l.module)
     this.libererOrdre(lecteur)
     this.envoyerOrdre(lecteur)
     this.envoyerProgres()
@@ -725,6 +773,9 @@ export class FaussePartie {
     p.leds.forEach(clearTimeout)
     p.leds.clear()
     p.valides.clear()
+    p.servis.clear()
+    // les identifiants m-01, m-02… repartent à chaque panneau : CL-04 ne doit pas lier deux modules différents
+    p.dernierGeste.clear()
   }
 
   // ---------- messages ----------

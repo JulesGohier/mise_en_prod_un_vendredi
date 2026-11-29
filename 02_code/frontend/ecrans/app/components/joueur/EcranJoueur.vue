@@ -3,7 +3,7 @@
  * L'écran complet d'un joueur (REGLES.md § 3 « L'écran d'un joueur ») :
  * bandeau (56 px), ordre (128 px), panneau (le reste), sans défilement ;
  * accueil avant la partie, résultat à la fin, et les voiles de la partie
- * (nouveau panneau, compte à rebours, pause, gel, connexion perdue).
+ * (nouveau panneau, compte à rebours, pause, gel, connexion perdue, attente de l'arbitre).
  * Aucune taille d'écran imposée : la grille s'adapte à la fenêtre (décision du 28 nov. 2026).
  */
 import type { Seat } from '~/types/contrat'
@@ -26,7 +26,7 @@ const { etat, connexion, raison, dejaConnecte } = jeu
 const maintenant = useHorloge()
 
 const phase = computed(() => etat.stage.phase)
-const vue = computed(() => (phase.value === 'lobby' ? 'accueil' : phase.value === 'finished' ? 'resultat' : 'jeu'))
+const vue = computed(() => (etat.attente ? 'attente' : phase.value === 'lobby' ? 'accueil' : phase.value === 'finished' ? 'resultat' : 'jeu'))
 
 const voileConnexion = computed(() => connexion.value === 'refusee' || (dejaConnecte.value && connexion.value !== 'ouverte' && vue.value !== 'accueil'))
 
@@ -50,7 +50,12 @@ onBeforeUnmount(() => retirer?.())
       :seat="etat.seat" :name="etat.name" :connexion="connexion"
     />
 
-    <Accueil v-if="vue === 'accueil'" class="ecran-joueur__corps" :seat="seat" :name="etat.name" :connexion="connexion" @pret="jeu.pret" />
+    <!-- CL-22, CL-24 : la place est tenue par un autre onglet ; le snapshot arrive quand l'arbitre accepte celui-ci -->
+    <div v-if="vue === 'attente'" class="ecran-joueur__voile-corps">
+      <Voile ton="calme" titre="En attente de l'arbitre" texte="Cette place est déjà ouverte sur un autre poste. L'arbitre doit accepter celui-ci depuis sa page." />
+    </div>
+
+    <Accueil v-else-if="vue === 'accueil'" class="ecran-joueur__corps" :seat="seat" :name="etat.name" :connexion="connexion" @pret="jeu.pret" />
 
     <Resultat v-else-if="vue === 'resultat'" class="ecran-joueur__corps" :result="etat.result" />
 

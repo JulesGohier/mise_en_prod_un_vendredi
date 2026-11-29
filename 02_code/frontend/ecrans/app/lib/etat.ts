@@ -21,6 +21,8 @@ export interface Bulle { id: number; kind: FeedbackMessage['kind']; message: str
 export interface EtatJeu {
   seat: Seat | null
   token: string | null
+  /** la place est tenue par un autre onglet : celui-ci attend que l'arbitre l'accepte (`waiting`, jusqu'au `snapshot`) */
+  attente: boolean
   /** prénom donné avec « Prêt » ; null tant que le joueur ne s'est pas déclaré prêt */
   name: string | null
   stage: Stage
@@ -46,7 +48,7 @@ const PROGRES_VIDE: Progress = { done: 0, total: 0, elapsedMs: 0, penaltyMs: 0 }
 
 export function creerEtat(seat: Seat | null = null, token: string | null = null): EtatJeu {
   return {
-    seat, token, name: null,
+    seat, token, attente: false, name: null,
     stage: { stage: 0, name: '', phase: 'lobby' }, phasePrecedente: null, phaseDepuis: 0,
     progress: { ...PROGRES_VIDE }, progressRecu: 0,
     panel: null, modules: [],
@@ -122,6 +124,7 @@ export function appliquer(e: EtatJeu, m: ServerMessage, maintenant: number): boo
     case 'snapshot': {
       e.seat = m.seat
       e.token = m.token
+      e.attente = false
       e.name = m.name
       e.phasePrecedente = null
       e.phaseDepuis = maintenant
@@ -175,6 +178,9 @@ export function appliquer(e: EtatJeu, m: ServerMessage, maintenant: number): boo
     }
     case 'result':
       e.result = sansType(m)
+      return true
+    case 'waiting':
+      e.attente = true
       return true
     case 'ping':
     case 'pong':

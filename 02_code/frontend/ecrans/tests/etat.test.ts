@@ -1,7 +1,7 @@
 // État de l'écran joueur : application des messages du contrat (app/lib/etat.ts).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import type { FeedbackMessage, OrderMessage, PanelMessage, ProgressMessage, PropsMessage, ResultMessage, SnapshotMessage, StageMessage, StatusMessage, ValueMessage } from '../app/types/contrat.ts'
+import type { FeedbackMessage, OrderMessage, PanelMessage, ProgressMessage, PropsMessage, ResultMessage, SnapshotMessage, StageMessage, StatusMessage, ValueMessage, WaitingMessage } from '../app/types/contrat.ts'
 import { appliquer, bullesVisibles, chronoMs, creerEtat, estFige, panneauJouable, resteOrdreMs } from '../app/lib/etat.ts'
 import { exemple } from './outils.ts'
 
@@ -20,6 +20,16 @@ test('snapshot : place, jeton, prénom, étape, progression, panneau et ordre (C
   // le snapshot est copié, pas partagé
   e.modules[0].value = false
   assert.equal(s.panel?.modules[0].value, true)
+})
+
+test('waiting : l\'onglet attend l\'arbitre, sans rien du jeu, jusqu\'à son snapshot (CL-22, CL-24)', () => {
+  const e = creerEtat('A')
+  assert.equal(appliquer(e, exemple<WaitingMessage>('waiting'), T0), true)
+  assert.equal(e.attente, true)
+  assert.equal(e.panel, null)
+  appliquer(e, exemple<SnapshotMessage>('snapshot'), T0)
+  assert.equal(e.attente, false, 'accepté par l\'arbitre : le snapshot remplace l\'attente')
+  assert.equal(e.modules.length, 1)
 })
 
 test('panel, value, status et props mettent à jour les plaques', () => {
