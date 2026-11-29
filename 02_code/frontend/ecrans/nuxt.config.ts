@@ -7,7 +7,8 @@ export default defineNuxtConfig({
   devtools: { enabled: false },
   // jetons de couleur et polices embarquées de la bibliothèque (L9), jamais depuis internet
   css: ['mise-en-prod-ui/src/styles/tokens.css', '~/assets/ecrans.css'],
-  app: { head: { htmlAttrs: { lang: 'fr' }, meta: [{ name: 'viewport', content: 'width=device-width, initial-scale=1' }] } },
+  // icône vide : sans elle, Chrome demande /favicon.ico, auquel le WAR répond 404 (erreur dans la console)
+  app: { head: { htmlAttrs: { lang: 'fr' }, meta: [{ name: 'viewport', content: 'width=device-width, initial-scale=1' }], link: [{ rel: 'icon', href: 'data:,' }] } },
   runtimeConfig: {
     public: {
       // adresse du WebSocket du jeu (voir app/lib/connexion.ts, adresseServeur) :

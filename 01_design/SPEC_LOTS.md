@@ -1063,6 +1063,17 @@ le crochet de `Serveur.arbitrer`, `ecrans/app/pages/arbitre.vue` et
     (« 3 ajoutés, 1 déjà connu »), ex aequo, hors classement, « au calme »,
     export, résultats relus après redémarrage.
 
+**Nouvelle équipe, ajoutée le 29 nov. 2026 (point de cohérence de `main`)** :
+
+- Après un abandon, le moteur garde l'équipe et les prénoms pour que la même
+  équipe rejoue (CL-36). Si elle s'en va, l'arbitre clique sur « Nouvelle
+  équipe » (carte « Équipe » de `/arbitre`, à l'accueil, avec confirmation) :
+  `validate` envoyé à l'accueil efface l'équipe et les prénoms (`Engine`,
+  `REGLES.md` § 2 et § 9). Aucun résultat n'est écrit : `Serveur.arbitrer`
+  n'enregistre que si la partie est finie.
+- Contrôle : `EngineTest` (abandon puis nouvelle équipe) et `ValidationTest`
+  (abandon sans résultat, puis nouvelle équipe, toujours sans résultat).
+
 **Pour L11** :
 
 - Fiche arbitre :
@@ -1071,6 +1082,8 @@ le crochet de `Serveur.arbitrer`, `ecrans/app/pages/arbitre.vue` et
   - déroulé : nom de l'équipe, trois places prêtes, « Ouvrir la démo »… ; à
     la fin, cocher « hors classement » (volontaire) ou « au calme » si
     besoin, puis « Valider » ;
+  - partie annulée (CL-36) : « Abandonner la partie » ; la même équipe
+    rejoue, ou, si elle s'en va, « Nouvelle équipe » ;
   - CL-31 : vérifier soi-même qu'un joueur ne rejoue pas avec une autre
     équipe (le logiciel ne le voit pas) ;
   - corriger un résultat validé : arrêter le serveur, modifier

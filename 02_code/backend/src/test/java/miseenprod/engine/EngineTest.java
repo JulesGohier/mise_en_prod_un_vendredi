@@ -354,6 +354,15 @@ class EngineTest {
         assertEquals(3, p.last.size());
         p.send(new OpenDemo(18));
         assertEquals("demo-free", p.s.phase);
+
+        // l'équipe ne rejoue pas : abandon, puis « Nouvelle équipe » (validate à l'accueil) efface l'équipe et les prénoms
+        p.send(new Abort());
+        p.send(new Validate());
+        assertEquals("lobby", p.s.phase);
+        assertEquals(0, p.s.names.size());
+        assertEquals(null, p.s.team);
+        assertEquals(3, p.last.size(), "un snapshot par place, sans prénom");
+        p.last.forEach(o -> assertTrue(o.message().isNull("name")));
     }
 
     @Test

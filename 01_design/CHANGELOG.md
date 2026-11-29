@@ -2,6 +2,20 @@
 
 ## 29 nov. 2026
 
+- Point de cohérence de `main` (L0 à L7, L9, L10, revue de L5). Tous les
+  tests passent, et un essai de bout en bout (vrai serveur, trois onglets
+  Chrome, arbitre en WebSocket) joue l'accueil, la démo, le lancement,
+  l'étape 1, une erreur, CL-20 et l'abandon.
+  - « Nouvelle équipe » : `validate` à l'accueil efface l'équipe et les
+    prénoms (moteur, bouton de `/arbitre`). Avant, après un abandon,
+    l'équipe suivante héritait des prénoms sans pouvoir les changer.
+  - Icône vide dans `nuxt.config.ts` : Chrome ne demande plus
+    `/favicon.ico` (404 et erreur dans la console sur le vrai serveur) ; le
+    test contre le vrai serveur n'a plus d'exception pour lui.
+  - Docs remises à l'état du code : `REGLES.md` § 1 (panneaux, première
+    version), § 2 (remise à zéro), § 3 (maquette), § 9 (messages `referee`,
+    `admit`, `waiting`, `validate`, arborescence) et risques ;
+    `SPEC_COMPOSANTS.md` (grille fixe partout, L7 et L10 construits).
 - L5 branché au vrai serveur (L7).
   - Écran « En attente de l'arbitre » pour l'onglet qui demande une place
     déjà tenue en cours de partie (CL-22, CL-24), puis son panneau quand

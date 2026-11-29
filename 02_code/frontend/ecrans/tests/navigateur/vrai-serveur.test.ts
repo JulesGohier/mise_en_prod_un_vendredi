@@ -42,9 +42,9 @@ test('vrai serveur : connexion, rafraîchissement, onglet en attente puis accept
     const p = await navigateur.newPage()
     await p.setViewport(ECRAN)
     p.on('pageerror', (e) => erreurs.push(`${place} : ${(e as Error).message}`))
-    // le WAR répond 404 hors des pages de l'application et de /_nuxt/ (L7) : Chrome le dit pour /favicon.ico
-    p.on('console', (m) => { if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) erreurs.push(`${place} : ${m.text()}`) })
-    p.on('response', (r) => { if (r.status() >= 400 && !r.url().endsWith('/favicon.ico')) erreurs.push(`${place} : ${r.status()} ${r.url()}`) })
+    // aucune ressource en erreur : l'icône est vide (nuxt.config.ts), Chrome ne demande plus /favicon.ico
+    p.on('console', (m) => { if (m.type() === 'error') erreurs.push(`${place} : ${m.text()}`) })
+    p.on('response', (r) => { if (r.status() >= 400) erreurs.push(`${place} : ${r.status()} ${r.url()}`) })
     await p.goto(`${BASE}/jouer?place=${place}`, { waitUntil: 'networkidle0' })
     return p
   }

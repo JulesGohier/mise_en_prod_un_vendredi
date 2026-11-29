@@ -15,11 +15,11 @@ Trois joueurs mènent ensemble le projet du site de la Nuit de l'info, du cahier
 | Équipe | 3 joueurs pour le classement, avec le même rôle |
 | Parcours | Une démo hors chrono, puis 6 étapes : cahier des charges, développement, build, tests, préprod, prod. Toutes sur une grille de 6 × 5 |
 | Fin d'une étape | Un bouton rouge dans la grille d'un joueur, qui change à chaque étape. Une erreur de lancement coûte 10 s |
-| Panneaux | Ils grandissent de 12 à 24 commandes par joueur (de 12 à 30 cases). En prod, les 72 commandes de l'équipe servent toutes |
+| Panneaux | Ils grandissent de 12 à 24 commandes par joueur, toujours sur les 30 cases d'une grille de 6 × 5. En prod, les 72 commandes de l'équipe servent toutes |
 | Durée | 12 min maximum au chrono. Durée visée : 6 à 10 min, à vérifier en test |
 | Matériel | 1 PC portable et 1 souris par joueur. Pas de téléphone |
 | Technique | Nuxt côté écrans, Java et Jakarta EE 11 côté serveur, WebSocket, réseau local sans internet |
-| Première version | La démo et les 6 étapes avec 3 logiques de commande : appuyer, basculer, choisir |
+| Première version | La démo et les 6 étapes, avec les composants de `SPEC_COMPOSANTS.md` et leurs 12 logiques de commande (sans les écrans 37 et 38, gardés pour les incidents) |
 | Ensuite | 3 incidents (priorité 1), puis les défis au volume de la voix (priorité 2) |
 
 Tous les chiffres de réglage (durées, quotas, pénalités) sont des **valeurs de départ**. Ils vont dans un fichier de configuration et seront ajustés en test.
@@ -78,7 +78,7 @@ Pour la démo, les deux rôles sont tirés au sort, hors de cette rotation.
 2. **Démo (3 min au maximum).** L'arbitre l'ouvre, et l'équipe la termine avec « Initialiser le projet ».
 3. **Les six étapes.** Entre deux étapes, un écran « Nouveau panneau » dure 5 s, chrono arrêté.
 4. **Résultat.** L'écran affiche « Site en ligne » ou « Déploiement annulé », le temps, les pénalités et quelques statistiques.
-5. **Remise à zéro (environ 1 min).** L'arbitre valide le résultat, et le poste est prêt pour l'équipe suivante.
+5. **Remise à zéro (environ 1 min).** L'arbitre valide le résultat, et le poste est prêt pour l'équipe suivante. Après un abandon (CL-36), l'accueil garde l'équipe et les prénoms pour qu'elle rejoue ; si elle s'en va, l'arbitre clique sur « Nouvelle équipe », qui les efface (décision du 29 nov. 2026).
 
 Il faut prévoir des créneaux d'environ **20 min**, soit 3 équipes par heure et par poste. C'est une estimation à confirmer avec la première partie chronométrée.
 
@@ -147,7 +147,7 @@ La prod s'arrête à 24 commandes par joueur pour que tout puisse servir sans re
 
 **Maquette de la démo :** [les écrans, l'arbitre et les 8 apparences](https://claude.ai/artifact/81FN8kQxjXNAhp5qk7nx3Z). Le premier écran se joue en mode Play. Les coéquipiers y sont simulés, et la partie libre y passe à la suite après 8 manipulations, sans attendre les 60 s.
 
-Elle est dessinée pour la grille **4 × 3**, avec des cases d'environ 317 × 171 px. En 6 × 5, les commandes telles quelles ne tiennent pas. Il faudra une **version compacte** : commandes plus petites, relief réduit et texte gardé à 14 px. Il faut la maquetter avant de terminer le lot 1.
+Elle a été dessinée pour l'ancienne grille de démo en 4 × 3 (cases d'environ 317 × 171 px) et les 8 anciennes apparences : elle ne sert plus que de référence pour l'ambiance. Le jeu se joue sur la grille fixe de 6 × 5, avec les composants de `SPEC_COMPOSANTS.md`, à essayer dans `/bac-a-sable`.
 
 ### Équité entre les équipes
 
@@ -470,15 +470,15 @@ Un serveur Java (Jakarta EE 11) détient toute la partie et envoie à chaque éc
 
 ```text
 contrat/      un exemple JSON de chaque message, lu par les tests des deux côtés
-config/       etapes.json, catalogue.json
+config/       etapes.json, catalogue.json, serveur.json
 backend/      Maven, un WAR
   engine/     moteur pur : étapes, ordres, score, tirage. Ni servlet ni WebSocket
-  modules/    logiques (section 6)
+  modules/    logiques des composants (SPEC_COMPOSANTS.md § Validation)
   web/        WebSocket, horloge, fichiers de l'application
   results/    journal et résultats
-frontend/     Nuxt
-  app/pages/       jouer, arbitre, classement, bac-a-sable
-  app/components/  apparences des modules, bandeau, ordre
+frontend/
+  ecrans/            Nuxt : app/pages/ (jouer, arbitre, classement, bac-a-sable), app/components/ (bandeau, ordre, panneau)
+  mise-en-prod-ui/   les 38 composants, la plaque et les polices embarquées
 ```
 
 ### Le moteur
@@ -496,8 +496,10 @@ frontend/     Nuxt
 | Serveur vers un joueur | `value`, `feedback`, `stage`, `progress`, `result` | Nouvelle valeur, réussite, erreur ou gel, état de la partie |
 | Serveur vers un joueur | `status`, `props` | Voyant d'une plaque, contenu affiché par un composant (`SPEC_COMPOSANTS.md` § Validation) |
 | Serveur vers un joueur | `snapshot` | Tout ce qu'il doit voir, après une reconnexion |
+| Serveur vers un joueur | `waiting` | L'onglet attend que l'arbitre l'accepte sur sa place (CL-22, CL-24) |
+| Arbitre vers serveur | `referee`, `admit` | Code de la page arbitre, vérifié par le serveur ; accepter un onglet en attente sur une place (CL-22, CL-24) |
 | Arbitre vers serveur | `setup`, `openDemo`, `skipToLaunch`, `restartDemo` | Nom de l'équipe et commandes de la démo |
-| Arbitre vers serveur | `resume`, `pause`, `abort`, `penalty`, `validate` | Actions pendant et après la partie |
+| Arbitre vers serveur | `resume`, `pause`, `abort`, `penalty`, `validate` | Actions pendant et après la partie. `validate` porte « hors classement » et « au calme » (CL-30, CL-32, CL-34) ; envoyé à l'accueil, il efface l'équipe et les prénoms (« Nouvelle équipe ») |
 | Serveur vers l'arbitre | `overview` | État des postes, avancement, rôles du lancement |
 | Dans les deux sens | `ping`, `pong` | Battement de cœur |
 
@@ -603,7 +605,7 @@ L'objectif est une première partie à trois dimanche soir, puis un gel du code 
 
 | Risque | Parade |
 | --- | --- |
-| 30 modules sont trop difficiles à lire ou à fouiller | La taille des grilles est dans la configuration. Maquetter la version compacte, puis la tester dans le bac à sable sur le plus petit PC |
+| 30 modules sont trop difficiles à lire ou à fouiller | La taille des grilles est dans la configuration. Essayer les composants dans `/bac-a-sable` sur le plus petit PC, et retirer du catalogue ceux qui sont injouables sur 1 case (§ 3, grille fixe) |
 | Deux projets et deux langages à faire communiquer en quelques jours | Écrire les exemples de messages au lot 0. Faire passer un premier message de bout en bout très tôt |
 | Le bruit des autres postes empêche de s'entendre | Espacer les postes. En faire l'essai sur place |
 | Les défis vocaux se déclenchent mal | Ils sont désactivés par défaut et viennent en dernier |

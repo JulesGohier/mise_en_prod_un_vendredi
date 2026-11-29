@@ -115,7 +115,8 @@ public final class Engine {
                 if (!s.phase.equals("lobby")) reset(true);
             }
             case Validate v -> {
-                if (s.phase.equals("finished")) reset(false);
+                // à l'accueil (après un abandon, CL-36) : « Nouvelle équipe », l'équipe et les prénoms s'effacent
+                if (s.phase.equals("finished") || s.phase.equals("lobby")) reset(false);
             }
             // pas de pénalité à l'accueil, en démo ni après la fin
             case Penalty p -> {
@@ -142,7 +143,7 @@ public final class Engine {
         send(seat, s.snapshot(seat));
     }
 
-    /** Abandon : la même équipe rejoue, avec un nouveau tirage. Validation : place à l'équipe suivante. */
+    /** Abandon : la même équipe rejoue, avec un nouveau tirage. Validation, ou nouvelle équipe à l'accueil : place à l'équipe suivante. */
     private void reset(boolean sameTeam) {
         GameState old = s;
         s = GameState.initial();

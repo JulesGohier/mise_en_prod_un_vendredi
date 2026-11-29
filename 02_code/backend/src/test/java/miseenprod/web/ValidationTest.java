@@ -84,9 +84,11 @@ class ValidationTest {
             arbitre.dire(Banc.cmd("openDemo"));
             assertEquals("demo-free", b.serveur.state().phase());
             arbitre.dire(Banc.cmd("abort"));
-            arbitre.dire(Banc.cmd("validate"));
             assertEquals("lobby", b.serveur.state().phase());
             assertEquals("Les Pressés", b.serveur.state().team(), "l'équipe rejoue (CL-36)");
+            arbitre.dire(Banc.cmd("validate")); // à l'accueil : « Nouvelle équipe », toujours sans résultat
+            assertEquals("lobby", b.serveur.state().phase());
+            assertEquals(null, b.serveur.state().team(), "nouvelle équipe : l'équipe et les prénoms s'effacent");
             assertTrue(b.resultats.tous().isEmpty());
             assertFalse(Files.exists(b.resultats.fichier()));
         }

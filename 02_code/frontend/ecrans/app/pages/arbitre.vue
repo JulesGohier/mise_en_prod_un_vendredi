@@ -85,7 +85,14 @@ function nommer() {
 function admettre(seat: Seat) { envoyer({ type: 'admit', seat }) }
 
 function abandonner() {
-  if (confirm('Abandonner la partie ? Aucun résultat n\'est gardé ; la même équipe rejoue depuis l\'accueil, avec un nouveau tirage.')) envoyer({ type: 'abort' })
+  if (confirm('Abandonner la partie ? Aucun résultat n\'est gardé ; la même équipe rejoue depuis l\'accueil, avec un nouveau tirage (ou « Nouvelle équipe » si elle s\'en va).')) envoyer({ type: 'abort' })
+}
+
+/** à l'accueil, après un abandon, si l'équipe ne rejoue pas : le serveur efface l'équipe et les prénoms */
+function nouvelleEquipe() {
+  if (!confirm('Nouvelle équipe ? Le nom de l\'équipe et les trois prénoms sont effacés ; chaque joueur entre à nouveau le sien.')) return
+  envoyer({ type: 'validate', unranked: false, calm: false })
+  equipe.value = ''
 }
 
 function valider() {
@@ -125,6 +132,10 @@ function valider() {
           <button type="submit" :disabled="phase !== 'lobby' || !equipe.trim()">Enregistrer</button>
         </form>
         <p v-if="phase !== 'lobby'" class="doux">Le nom se change à l'accueil.</p>
+        <div v-else-if="vue.team || vue.seats.some((s) => s.name)" class="ligne">
+          <button type="button" class="danger" @click="nouvelleEquipe">Nouvelle équipe</button>
+          <span class="doux">efface le nom et les trois prénoms</span>
+        </div>
       </section>
 
       <section class="carte">

@@ -18,7 +18,7 @@ Principe directeur : tout ce qu'on affiche passe par des props ou des slots (cou
 Un panneau est une grille CSS de plaques ; chaque plaque contient un seul mécanisme ; chaque mécanisme est un composant Vue qui dessine en SVG à partir de pièces communes. Le serveur Java décide de tout ce qui est règle (ordre en cours, bonne réponse, pénalités) ; le navigateur ne fait qu'afficher et remonter les gestes.
 
 ```
-Panneau (grille CSS, 4×3 ou 6×5)
+Panneau (grille CSS de 6×5, chaque plaque sur 1 case)
 └─ MpPlate                 nom gravé + voyant + vis, 100 % de sa case
    ├─ MpEngraving          (slot label)
    ├─ MpLed                status venu du serveur
@@ -104,17 +104,16 @@ Le panneau est une grille CSS ; chaque plaque remplit sa case et tout ce qu'elle
 
 **Grille fixe** (décision du 28 nov. 2026, soir ; `REGLES.md` § 3) : en jeu, toutes les étapes se jouent sur une grille de 6 × 5 et chaque composant prend **1 case** (210 × 100 sur 1366 × 768), quelle que soit l'emprise du tableau ci-dessous ; les cases sans commande sont des plaques vides. Les emprises « 2 en hauteur » et « bloc 2 × 2 » ne disent plus la place prise : elles ne servent qu'à composer les panneaux, c'est-à-dire à choisir quels composants tirer (`etapes.json`, clé `composition`, lot L1). Sur 1 case, certains composants deviennent petits (disquette, terminal, pavé, cadran, molettes, curseur) : à essayer dans `/bac-a-sable` et à la souris.
 
-| Grille ou emprise | Taille d'une case ou d'un bloc (écran 1366 × 768) | Composants |
+| Emprise au catalogue | Composants | Place en jeu (écran 1366 × 768) |
 | --- | --- | --- |
-| Grille 4×3 (démo) | 317 × 171 | tous, sur 1 case |
-| Grille 6×5 (prod), 1 case | 210 × 100 | 01 à 12, 19, 23, 25, 31, 32, 38 |
-| 6×5, 2 cases l'une au-dessus de l'autre | 210 × 206 | 13 à 16, 18, 20, 24, 26 à 30, 33 à 36 |
-| 6×5, bloc 2 × 2 | 426 × 206 | 17, 21, 22, 37 |
+| 1 case | 01 à 12, 19, 23, 25, 31, 32, 38 | 1 case de 210 × 100 |
+| 2 en hauteur | 13 à 16, 18, 20, 24, 26 à 30, 33 à 36 | 1 case de 210 × 100 |
+| bloc 2 × 2 | 17, 21, 22, 37 | 1 case de 210 × 100 |
 
 - **Plaque** : `MpPlate` est un conteneur (`container-type: size`). Bandeau du nom : `clamp(16px, 20cqh, 64px)` ; voyant : 55 % du bandeau ; mécanisme : tout le reste, avec une petite marge.
 - **Nom gravé** : une ligne ; taille = la plus grande qui tient (hauteur du bandeau ou largeur libre divisée par le nombre de lettres).
 - **Mécanisme** : SVG avec un `viewBox` cadré sur sa vraie emprise, `preserveAspectRatio="xMidYMid meet"` : il grandit et se centre seul dans la zone libre.
-- **Pourquoi 2 cases en hauteur** : une case de 6×5 est plate (210 × 100) ; deux cases côte à côte ne grossissent pas le mécanisme, deux cases empilées le grossissent d'environ 2 fois.
+- **D'où viennent les emprises** : elles ont été choisies quand un composant pouvait occuper plusieurs cases (une case de 6×5 est plate, 210 × 100 : deux cases empilées grossissaient le mécanisme d'environ 2 fois). Depuis la grille fixe, elles ne servent qu'à composer les panneaux.
 - **Écrans plus grands** : rien à changer, la grille grandit et les plaques suivent. En dessous de 1366 × 768, les cases de 6×5 deviennent trop petites pour certains gestes (cadran, molettes) : à éviter.
 
 ## Validation et échanges avec le serveur
@@ -224,7 +223,7 @@ Trois vérifications tournent déjà sur le code livré ; les critères ci-desso
 
 Critères d'acceptation d'un composant :
 
-- [ ] Il remplit sa plaque aux trois tailles (4×3, 6×5 sur 1 case, 6×5 sur son emprise) sans déborder ni être coupé.
+- [ ] Il remplit sa plaque sur 1 case de la grille de 6×5 (210 × 100 en 1366 × 768, plus grande au-delà) sans déborder ni être coupé.
 - [ ] Toutes ses couleurs, libellés et nombres d'éléments sont des props ; changer une prop met à jour le dessin sans recharger.
 - [ ] Il émet `action` une seule fois par geste fini, avec les données listées au catalogue.
 - [ ] Il marche avec et sans v-model.
@@ -237,11 +236,10 @@ Pas encore testé : les 29 autres composants dans un navigateur, Safari et Firef
 
 ## Reste à faire
 
-Déjà construit : le panneau en grille fixe de 6 × 5 et la liaison WebSocket de l'écran joueur (L5, essayée contre le faux serveur), le jugement des actions par les 12 logiques (L3, L4), les pénalités et le moteur de partie (L6), les polices embarquées (L9). Ce qui suit reste à construire ou à décider par l'équipe.
+Déjà construit : le panneau en grille fixe de 6 × 5 et la liaison WebSocket de l'écran joueur (L5), le jugement des actions par les 12 logiques (L3, L4), les pénalités et le moteur de partie (L6), le serveur du jeu (L7), les polices embarquées (L9), l'arbitre et le classement (L10). Ce qui suit reste à construire ou à décider par l'équipe.
 
 | Tâche | Où | Détail |
 | --- | --- | --- |
-| Serveur du jeu | Java | relier le moteur aux écrans par WebSocket et servir l'application et ses polices dans le WAR (L7, voir `SPEC_LOTS.md` L6 et L9) |
 | Contenu des écrans 37 et 38 | Java | message, consigne et tonalité pour chaque incident (L8) |
 | Tests navigateur | Nuxt | les 29 composants pas encore manipulés ; Firefox, Safari, une tablette |
 | Performance | Nuxt | 30 plaques animées à la fois (radar, aiguille, dynamo) sur les machines de la salle |
