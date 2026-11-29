@@ -12,9 +12,16 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import miseenprod.engine.Draw;
 import miseenprod.engine.GameConfig;
+import miseenprod.engine.GameState;
+import miseenprod.engine.Robots;
 import miseenprod.results.Journal;
+import miseenprod.results.Resultats;
 
 /** Un serveur de test : vraie config, faux postes (ce qu'ils reçoivent), horloge et graine tenues par le test. */
 final class Banc implements AutoCloseable {
@@ -29,11 +36,50 @@ final class Banc implements AutoCloseable {
     long maintenant = 1_000_000;
     long graine = 42;
     final Journal journal;
+    final Resultats resultats;
     final Serveur serveur;
 
+    /** Journal et résultats dans ce dossier : un nouveau banc sur le même dossier est un redémarrage du serveur. */
     Banc(Path dossier) throws IOException {
+        this(dossier, "poste-test");
+    }
+
+    Banc(Path dossier, String poste) throws IOException {
         journal = Journal.ouvrir(dossier);
-        serveur = new Serveur(CONFIG, REGLAGES, CODE, journal, () -> maintenant, () -> graine);
+        resultats = Resultats.ouvrir(dossier.resolve("resultats"));
+        serveur = new Serveur(CONFIG, REGLAGES, CODE, journal, resultats, poste, () -> maintenant, () -> graine);
+    }
+
+    /**
+     * Trois robots (Robots, L6) jouent une partie entière à travers le serveur, de l'accueil au résultat ; l'arbitre
+     * donne le nom de l'équipe et ouvre la démo.
+     */
+    JsonObject partieDesRobots(Poste arbitre, String equipe) {
+        Map<String, Poste> postes = new TreeMap<>();
+        for (String seat : Draw.SEATS) {
+            Poste p = joueur(seat, null);
+            p.dire("{\"type\":\"ready\",\"name\":\"Robot " + seat + "\"}");
+            postes.put(seat, p);
+        }
+        arbitre.dire(Json.createObjectBuilder().add("type", "setup").add("team", equipe).build().toString());
+        arbitre.dire(cmd("openDemo"));
+        int repetition = CONFIG.etapes().getJsonObject("timings").getInt("repeatIgnoreMs");
+        Map<String, Integer> touche = new HashMap<>();
+        long seq = 0;
+        for (int t = 0; !serveur.state().phase().equals("finished"); t++) {
+            if (t > 50_000) throw new AssertionError("bloqué : " + serveur.state().phase() + ", étape " + serveur.state().stage());
+            GameState s = serveur.state();
+            for (Robots.Geste g : Robots.gestes(s)) {
+                Integer avant = touche.get(g.module());
+                int now = Robots.maintenant(s);
+                if (avant != null && now - avant < repetition) continue;
+                touche.put(g.module(), now);
+                postes.get(g.seat()).dire(Json.createObjectBuilder().add("type", "action").add("module", g.module())
+                        .add("payload", g.payload()).add("seq", ++seq).build().toString());
+            }
+            tic(1, postes.values().toArray(Poste[]::new));
+        }
+        return serveur.state().result();
     }
 
     /** Une fausse connexion : ce qu'elle reçoit, et le code de sa fermeture par le serveur. */

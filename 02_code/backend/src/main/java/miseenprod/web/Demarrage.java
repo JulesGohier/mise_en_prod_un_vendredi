@@ -10,8 +10,10 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.net.InetAddress;
 import java.nio.file.Path;
 import java.security.SecureRandom;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -20,6 +22,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import miseenprod.engine.GameConfig;
 import miseenprod.results.Journal;
+import miseenprod.results.Resultats;
 
 /**
  * Démarrage du WAR : lit les réglages de {@code config/} (copiés dans le WAR par Maven), ouvre le journal, crée le
@@ -27,7 +30,9 @@ import miseenprod.results.Journal;
  * toutes les {@code tickMs}, et les traite un par un (CL-11).
  *
  * <p>Variables d'environnement : {@code MISEENPROD_CODE_ARBITRE} (sinon 6 chiffres tirés au démarrage, écrits sur la
- * console) et {@code MISEENPROD_JOURNAL} (dossier du journal, {@code journal/} par défaut, à côté du serveur).
+ * console), {@code MISEENPROD_JOURNAL} (dossier du journal, {@code journal/} par défaut, à côté du serveur),
+ * {@code MISEENPROD_RESULTATS} (dossier de {@code resultats.json}, {@code resultats/} par défaut) et
+ * {@code MISEENPROD_POSTE} (nom du poste dans chaque résultat, le nom de la machine par défaut).
  */
 @WebListener
 public class Demarrage implements ServletContextListener {
@@ -37,6 +42,7 @@ public class Demarrage implements ServletContextListener {
     private static volatile Serveur serveur;
     private static volatile ScheduledExecutorService file;
     private static volatile JsonObject reglages;
+    private static volatile String poste;
     private Journal journal;
 
     @Override
@@ -47,9 +53,11 @@ public class Demarrage implements ServletContextListener {
             SecureRandom hasard = new SecureRandom();
             String code = System.getenv("MISEENPROD_CODE_ARBITRE");
             if (code == null || code.isBlank()) code = String.format("%06d", hasard.nextInt(1_000_000));
-            String dossier = System.getenv("MISEENPROD_JOURNAL");
-            journal = Journal.ouvrir(Path.of(dossier == null || dossier.isBlank() ? "journal" : dossier));
-            serveur = new Serveur(config, reglages, code.strip(), journal, () -> System.nanoTime() / 1_000_000, hasard::nextLong);
+            // CL-23 : les résultats validés sont relus ; un fichier illisible arrête le démarrage plutôt que d'être écrasé
+            Resultats resultats = Resultats.ouvrir(Path.of(env("MISEENPROD_RESULTATS", "resultats")));
+            poste = env("MISEENPROD_POSTE", nomDeLaMachine());
+            journal = Journal.ouvrir(Path.of(env("MISEENPROD_JOURNAL", "journal")));
+            serveur = new Serveur(config, reglages, code.strip(), journal, resultats, poste, () -> System.nanoTime() / 1_000_000, hasard::nextLong);
             file = Executors.newSingleThreadScheduledExecutor(r -> {
                 Thread t = new Thread(r, "partie");
                 t.setDaemon(true);
@@ -59,7 +67,8 @@ public class Demarrage implements ServletContextListener {
             Serveur s = serveur;
             // une exception arrêterait l'horloge : garde() la rattrape
             file.scheduleAtFixedRate(() -> garde(s::tic), tickMs, tickMs, TimeUnit.MILLISECONDS);
-            LOG.info("Mise en prod un vendredi : code arbitre " + code.strip() + " ; journal " + journal.fichier().toAbsolutePath());
+            LOG.info("Mise en prod un vendredi : code arbitre " + code.strip() + " ; poste " + poste + " ; journal "
+                    + journal.fichier().toAbsolutePath() + " ; résultats " + resultats.fichier().toAbsolutePath());
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -81,8 +90,45 @@ public class Demarrage implements ServletContextListener {
         file.execute(() -> garde(() -> tache.accept(s)));
     }
 
+    /** Une tâche pour la servlet /resultats : faite dans la file de la partie, comme une validation (L10). */
+    interface Tache<T> {
+        T faire(Serveur s) throws IOException;
+    }
+
+    /** Passe la tâche à la file de la partie et attend sa réponse ; ses exceptions remontent telles quelles. */
+    static <T> T demander(Tache<T> tache) throws IOException {
+        Serveur s = serveur;
+        try {
+            return file.submit(() -> tache.faire(s)).get();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException(e);
+        } catch (ExecutionException e) {
+            if (e.getCause() instanceof IOException io) throw io;
+            if (e.getCause() instanceof RuntimeException r) throw r;
+            throw new IOException(e.getCause());
+        }
+    }
+
     static int reglage(String cle) {
         return reglages.getInt(cle);
+    }
+
+    static String poste() {
+        return poste;
+    }
+
+    private static String env(String nom, String sinon) {
+        String v = System.getenv(nom);
+        return v == null || v.isBlank() ? sinon : v.strip();
+    }
+
+    private static String nomDeLaMachine() {
+        try {
+            return InetAddress.getLocalHost().getHostName();
+        } catch (IOException e) {
+            return "poste";
+        }
     }
 
     private static void garde(Runnable r) {

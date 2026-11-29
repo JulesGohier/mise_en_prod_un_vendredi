@@ -55,11 +55,16 @@ export interface SnapshotMessage { type: 'snapshot'; token: string; seat: Seat; 
 // arbitre → serveur
 export interface SetupMessage { type: 'setup'; team: string }
 export interface PenaltyMessage { type: 'penalty'; ms: number; reason: string }
-export type RefereeCommand = Bare<'openDemo' | 'skipToLaunch' | 'restartDemo' | 'resume' | 'pause' | 'abort' | 'validate'>
+export type RefereeCommand = Bare<'openDemo' | 'skipToLaunch' | 'restartDemo' | 'resume' | 'pause' | 'abort'>
 /** premier message de la page arbitre : son code ; faux, le serveur ferme en 4003 (lot L7) */
 export interface RefereeAuthMessage { type: 'referee'; code: string }
 /** l'arbitre accepte le dernier onglet qui attend sur cette place (CL-22, CL-24) */
 export interface AdmitMessage { type: 'admit'; seat: Seat }
+/**
+ * valide la partie finie : son résultat va au fichier des résultats, puis place à l'équipe suivante (lot L10) ;
+ * `unranked` : hors classement, un volontaire dans l'équipe (CL-30, CL-32) ; `calm` : joué au calme (CL-34)
+ */
+export interface ValidateMessage { type: 'validate'; unranked: boolean; calm: boolean }
 
 // serveur → arbitre
 export interface OverviewMessage { type: 'overview'; team: string | null; stage: Stage; progress: Progress; seats: SeatInfo[]; launch: { announcer: Seat; holder: Seat } | null }
@@ -70,7 +75,7 @@ export type Heartbeat = Bare<'ping' | 'pong'>
 export type PlayerMessage = JoinMessage | ReadyMessage | ActionMessage | Heartbeat
 export type ServerMessage = PanelMessage | OrderMessage | ValueMessage | StatusMessage | PropsMessage | FeedbackMessage
   | StageMessage | ProgressMessage | ResultMessage | SnapshotMessage | OverviewMessage | Heartbeat
-export type RefereeMessage = RefereeAuthMessage | AdmitMessage | SetupMessage | PenaltyMessage | RefereeCommand | Heartbeat
+export type RefereeMessage = RefereeAuthMessage | AdmitMessage | SetupMessage | PenaltyMessage | ValidateMessage | RefereeCommand | Heartbeat
 export type Message = PlayerMessage | ServerMessage | RefereeMessage
 
 /** clés de chaque message, vérifiées par TypeScript (aucune manquante, aucune en trop) ; tests/contrat.test.ts y compare les exemples */
@@ -96,7 +101,7 @@ export const MESSAGE_KEYS: { [M in Message as M['type']]: Record<keyof M, true> 
   resume: { type: true },
   pause: { type: true },
   abort: { type: true },
-  validate: { type: true },
+  validate: { type: true, unranked: true, calm: true },
   referee: { type: true, code: true },
   admit: { type: true, seat: true },
   overview: { type: true, team: true, stage: true, progress: true, seats: true, launch: true },

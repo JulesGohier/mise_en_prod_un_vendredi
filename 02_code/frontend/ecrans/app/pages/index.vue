@@ -11,6 +11,8 @@ useHead({ title: 'Mise en prod un vendredi' })
       <NuxtLink :to="{ path: '/jouer', query: { place: 'B' } }">Jouer · place B</NuxtLink>
       <NuxtLink :to="{ path: '/jouer', query: { place: 'C' } }">Jouer · place C</NuxtLink>
       <NuxtLink to="/bac-a-sable">Bac à sable</NuxtLink>
+      <NuxtLink to="/arbitre">Arbitre</NuxtLink>
+      <NuxtLink to="/classement">Classement</NuxtLink>
     </nav>
   </main>
 </template>

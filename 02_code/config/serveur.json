@@ -2,5 +2,6 @@
   "rate": { "messages": 20, "windowMs": 1000 },
   "maxMessageBytes": 4096,
   "sendQueueMax": 500,
-  "refereeRetryMs": 1000
+  "refereeRetryMs": 1000,
+  "importMaxBytes": 1048576
 }

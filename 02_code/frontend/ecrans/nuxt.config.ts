@@ -15,8 +15,12 @@ export default defineNuxtConfig({
       wsUrl: '/ws',
     },
   },
-  // en développement : le faux serveur (npm run faux-serveur) écoute sur le port 8081
-  $development: { runtimeConfig: { public: { wsUrl: ':8081/ws' } } },
+  // en développement : le faux serveur (npm run faux-serveur) écoute sur le port 8081 ; /classement lit
+  // /resultats sur le vrai serveur (mvn package payara-micro:start, port 8080), le faux serveur n'en a pas
+  $development: {
+    runtimeConfig: { public: { wsUrl: ':8081/ws' } },
+    nitro: { devProxy: { '/resultats': { target: 'http://localhost:8080/resultats' } } },
+  },
   typescript: {
     strict: true,
     tsConfig: {

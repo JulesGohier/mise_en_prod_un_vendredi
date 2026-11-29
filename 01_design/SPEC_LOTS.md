@@ -87,7 +87,7 @@ dans un second temps, une fois la V1 validée par une partie complète à trois
 | 2     | L7  | Serveur (Jakarta EE 11 / WebSocket)             | **livré**             | — (pour L10 : voir « Livré » dans L7)                                                |
 | 3     | L8  | Incidents : mécanique et écrans 37/38           | plus tard             | après une V1 validée ; mapper les 3 incidents sur des composants précis              |
 | 3     | L9  | Polices et sons embarqués                       | **livré**             | pas de son dans la V1 ; pour L7 : voir « Pour L7 » dans L9                           |
-| 3     | L10 | Arbitre et classement                           | prêt à coder          | —                                                                                    |
+| 3     | L10 | Arbitre et classement                           | **livré**             | — (pour L11 : voir « Livré » dans L10)                                               |
 | 3     | L11 | Intégration, recette, répétition générale       | prêt à coder          | dépend de tous les lots au-dessus                                                    |
 | 3     | L12 | Défis vocaux (priorité 2)                       | plus tard             | après une V1 validée ; test micros non fait (`REGLES.md` § 8)                        |
 
@@ -902,6 +902,131 @@ serveur. La page `/arbitre` demande un code (`REGLES.md` § 9).
 `02_code/frontend/ecrans/faux-serveur/arbitre.html`) parle déjà les messages
 d'arbitre du contrat et lit l'`overview` ; elle n'a ni code d'accès, ni
 export des résultats.
+
+**Livré le 29 nov. 2026** (`miseenprod.results.Resultats`, `web/ResultatsHttp`,
+le crochet de `Serveur.arbitrer`, `ecrans/app/pages/arbitre.vue` et
+`classement.vue`) :
+
+- Décisions de l'équipe :
+  - une partie abandonnée (`abort`) ne laisse aucun résultat ; une partie non
+    livrée (12:00) se valide et passe après les sites livrés (`REGLES.md` § 4) ;
+  - ex aequo (tous les critères du § 4 égaux) : même rang, le suivant saute
+    (1, 2, 2, 4) ;
+  - hors classement : seulement le volontaire (CL-30, CL-32), coché par
+    l'arbitre à la validation. CL-31 (un joueur qui rejoue avec une autre
+    équipe) n'est pas dans le logiciel : les organisateurs s'en occupent ;
+  - « joué au calme » (CL-34) : coché à la validation, montré au classement,
+    l'équipe reste classée ;
+  - `/classement` se lit sans code ; l'import et l'export demandent le code
+    de l'arbitre ;
+  - « sur 146 » (`REGLES.md` § 4) reste juste avec la prod à 24 commandes et
+    8 ordres : 3 × 47 actions lues − 1 (« Livrer le site ») + 6 lancements.
+- Contrat :
+  - `validate` porte `unranked` (hors classement) et `calm` (au calme),
+    deux booléens ; absents, ils valent faux (le faux arbitre de L5 marche
+    encore) ; une autre valeur, et le message est ignoré.
+    `contrat/validate.json` et `ValidateMessage` (`contrat.ts`) suivent ;
+  - `contrat/result.json` : `actions` passe de 164 (l'ancienne prod) à 146 ;
+  - aucun autre message WebSocket.
+- Le fichier des résultats :
+  - **Emplacement** : `resultats.json` dans `MISEENPROD_RESULTATS`, sinon
+    `resultats/` dans le dossier où tourne Payara (ignoré par git : il
+    contient les prénoms). `MISEENPROD_POSTE` donne le nom du poste (sinon le
+    nom de la machine). La console de Payara écrit au démarrage le code, le
+    poste, le journal et le fichier des résultats.
+  - **Format** : un tableau JSON, une entrée par partie validée :
+
+    ```json
+    { "id": "0f6c2a8e-…", "poste": "poste-2", "validatedAt": "2026-12-03T20:31:12Z",
+      "team": "Les Vendredis", "names": { "A": "Lya", "B": "Jules", "C": "Sam" },
+      "seed": 7654321987, "journal": "2026-12-03T20-15-02.jsonl",
+      "unranked": false, "calm": false,
+      "result": { "type": "result", "delivered": true, "timeMs": 512300, "penaltyMs": 41000,
+                  "finalMs": 553300, "errors": 9, "expired": 3, "actions": 146 } }
+    ```
+
+    `id` est tiré à la validation : c'est lui qui évite les doublons à
+    l'import. `result` est le message du moteur, tel quel. `seed` et
+    `journal` retrouvent la partie en cas de contestation (CL-35 :
+    `Journal.rejouer`).
+  - **Écriture** : dans `Serveur.arbitrer`, avant de passer `Validate` au
+    moteur (qui efface tout). Le fichier est réécrit en entier dans
+    `resultats.json.tmp`, écrit jusqu'au disque, puis renommé à la place de
+    l'ancien : un arrêt brutal laisse l'ancien ou le nouveau. Si l'écriture
+    échoue, la partie reste finie à l'écran de l'arbitre (une ligne `log` au
+    journal) et il revalide.
+  - **Relecture** (CL-23) : au démarrage. Un fichier illisible arrête le
+    démarrage (message dans la console) plutôt que d'être écrasé.
+- Route HTTP `/resultats` (servlet du WAR, par la file de la partie, comme
+  une validation) :
+  - `GET` sans code : le classement public, trié par le serveur
+    (`Resultats.classer`, sur `Engine.RANKING`), chaque entrée avec `rank`
+    (null hors classement), sans `names` ni `seed` ;
+  - `GET` avec l'en-tête `X-Code-Arbitre` : l'export complet,
+    `resultats-<poste>.json` (résultats importés compris) ;
+  - `POST` avec le code : importe un fichier exporté (au plus
+    `importMaxBytes`, nouveau dans `config/serveur.json`). Tout est vérifié
+    avant d'écrire : un objet invalide, et rien n'est importé (400). Réponse
+    `{added, known}` ; un `id` déjà connu est ignoré, donc importer deux fois
+    le même fichier, ou un export qui contient déjà des résultats importés,
+    n'ajoute rien ;
+  - code faux : 403, avec le même délai d'une seconde que la page arbitre
+    (un seul compteur pour le serveur).
+- `/arbitre` : code (gardé dans l'onglet, refusé : formulaire et message),
+  nom de l'équipe (à l'accueil), ouvrir, passer au lancement, recommencer la
+  démo, pause, reprise, pénalité « écran montré » (`penalties.screenShownMs`),
+  abandon (confirmé), accepter un onglet en attente, état des trois places,
+  étape, chrono, pénalités, déploiement, rôles du lancement ; à la fin, le
+  résultat, les deux cases et « Valider » (confirmé). « Ouvrir la démo » est
+  grisé tant que l'équipe n'a pas de nom et que les trois places ne sont pas
+  prêtes. Client WebSocket à part, `app/lib/arbitre.ts` (`connexion.ts`, du
+  lot L5, n'a pas changé).
+- `/classement` : le tableau (rang, équipe, « au calme », site livré ou non,
+  temps final, actions, erreurs, ordres expirés, poste), les équipes hors
+  classement à la fin, sans rang ; import de plusieurs fichiers à la fois et
+  export, avec le code. Pas de rafraîchissement automatique : bouton
+  « Rafraîchir », et après chaque import. En `npm run dev`, `/resultats` est
+  renvoyé vers `http://localhost:8080` (Payara) : le faux serveur n'en a pas.
+- Contrôle :
+  - `mvn test` (119 tests) : `ResultatsTest` (classement du § 4 avec
+    ex aequo et hors classement, import de deux postes sans doublon, fichier
+    invalide refusé en entier, relecture, fichier illisible, vue publique) ;
+    `ValidationTest` (une partie des robots se valide, survit au redémarrage
+    et apparaît au classement ; valeur invalide et écriture impossible : la
+    partie reste finie ; abandon sans résultat ; import et export avec le
+    code et son délai). `ServeurTest` ne compte plus que les `.jsonl` du
+    dossier du journal.
+  - `npm test` : `tests/arbitre.test.ts` (code envoyé, 4003 définitif,
+    reconnexion) ; le contrat de `validate`.
+  - Essayé à la main sur `npm run generate` puis `mvn package
+    payara-micro:start`, avec trois faux joueurs en WebSocket : code refusé
+    puis accepté, équipe, démo, pause, reprise, pénalité (15 s à l'étape 1),
+    onglet accepté (l'ancien fermé en 4001), abandon (aucun résultat) ;
+    `/classement` : import de deux fichiers avec un résultat commun
+    (« 3 ajoutés, 1 déjà connu »), ex aequo, hors classement, « au calme »,
+    export, résultats relus après redémarrage.
+
+**Pour L11** :
+
+- Fiche arbitre :
+  - noter le code de l'arbitre de chaque poste : fixé par
+    `MISEENPROD_CODE_ARBITRE`, sinon tiré au démarrage et lu dans la console ;
+  - déroulé : nom de l'équipe, trois places prêtes, « Ouvrir la démo »… ; à
+    la fin, cocher « hors classement » (volontaire) ou « au calme » si
+    besoin, puis « Valider » ;
+  - CL-31 : vérifier soi-même qu'un joueur ne rejoue pas avec une autre
+    équipe (le logiciel ne le voit pas) ;
+  - corriger un résultat validé : arrêter le serveur, modifier
+    `resultats.json` (une clé par ligne), redémarrer. Un fichier abîmé
+    empêche le démarrage : le message de la console dit lequel ;
+  - classement commun : sur chaque poste, `/classement` → « Exporter ce
+    poste » (clé USB) ; sur le poste du classement, « Importer des
+    fichiers… ». On peut réimporter autant de fois qu'on veut.
+- Fixer `MISEENPROD_POSTE` (poste-1, poste-2…) sur chaque poste. Les
+  dossiers `resultats/` et `journal/` sont relatifs au dossier d'où l'on
+  lance Payara : le lancer toujours du même endroit, ou fixer
+  `MISEENPROD_RESULTATS` et `MISEENPROD_JOURNAL`.
+- Sauvegarder `resultats.json` de chaque poste à la fin de la soirée.
 
 ## L11 — Intégration, recette, répétition générale
 

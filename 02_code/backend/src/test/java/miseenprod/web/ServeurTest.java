@@ -156,7 +156,7 @@ class ServeurTest {
             assertNotEquals(jeton, snap.getString("token"));
             assertNull(revenu.ferme);
             try (Stream<Path> fichiers = Files.list(dir)) {
-                assertEquals(2, fichiers.count(), "un journal par démarrage");
+                assertEquals(2, fichiers.filter(f -> f.toString().endsWith(".jsonl")).count(), "un journal par démarrage");
             }
         }
         // la partie interrompue se rejoue depuis son journal, graine comprise

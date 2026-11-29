@@ -3,6 +3,7 @@ package miseenprod.web;
 import static java.nio.charset.StandardCharsets.UTF_8;
 
 import jakarta.json.Json;
+import jakarta.json.JsonArray;
 import jakarta.json.JsonArrayBuilder;
 import jakarta.json.JsonException;
 import jakarta.json.JsonNumber;
@@ -10,6 +11,7 @@ import jakarta.json.JsonObject;
 import jakarta.json.JsonReader;
 import jakarta.json.JsonString;
 import jakarta.json.JsonValue;
+import java.io.IOException;
 import java.io.StringReader;
 import java.security.MessageDigest;
 import java.util.ArrayList;
@@ -42,6 +44,7 @@ import miseenprod.engine.GameState;
 import miseenprod.engine.Outgoing;
 import miseenprod.engine.StepResult;
 import miseenprod.results.Journal;
+import miseenprod.results.Resultats;
 
 /**
  * Le serveur de la partie (lot L7, REGLES.md § 9) : places et jetons, arbitre, filtrage des messages (CL-26), limite
@@ -95,6 +98,8 @@ public final class Serveur {
 
     private final GameConfig config;
     private final Journal journal;
+    private final Resultats resultats;
+    private final String poste;
     private final byte[] code;
     private final LongSupplier horloge, graines;
     private final int tickMs, pingMs, pauseAfterMs, maxMessages, fenetreMs, maxCaracteres, reessaiMs;
@@ -109,13 +114,18 @@ public final class Serveur {
 
     /**
      * @param reglages {@code config/serveur.json}
-     * @param code     le code de la page arbitre
-     * @param horloge  le temps du serveur, en ms (battement de cœur, limite de fréquence)
-     * @param graines  la graine de chaque {@code OpenDemo}
+     * @param code      le code de la page arbitre, et de l'import et de l'export des résultats
+     * @param resultats les résultats validés de ce poste (L10)
+     * @param poste     le nom de ce poste, écrit dans chaque résultat
+     * @param horloge   le temps du serveur, en ms (battement de cœur, limite de fréquence)
+     * @param graines   la graine de chaque {@code OpenDemo}
      */
-    public Serveur(GameConfig config, JsonObject reglages, String code, Journal journal, LongSupplier horloge, LongSupplier graines) {
+    public Serveur(GameConfig config, JsonObject reglages, String code, Journal journal, Resultats resultats, String poste,
+            LongSupplier horloge, LongSupplier graines) {
         this.config = config;
         this.journal = journal;
+        this.resultats = resultats;
+        this.poste = poste;
         this.code = code.getBytes(UTF_8);
         this.horloge = horloge;
         this.graines = graines;
@@ -245,15 +255,18 @@ public final class Serveur {
         prendre(c, seat, true);
     }
 
-    private void arbitre(Connexion c, String essai) {
+    /** Page arbitre, import et export des résultats : une seule tentative par {@code refereeRetryMs} pour tout le serveur. */
+    private boolean bonCode(String essai) {
         long now = horloge.getAsLong();
-        if (now < bloqueJusqua) {
-            renvoyer(c, 4003, "Code arbitre refusé");
-            return;
-        }
-        if (essai == null || !MessageDigest.isEqual(code, essai.getBytes(UTF_8))) {
-            bloqueJusqua = now + reessaiMs; // une seule tentative par seconde pour tout le serveur
-            log("code arbitre refusé");
+        if (now < bloqueJusqua) return false;
+        if (essai != null && MessageDigest.isEqual(code, essai.getBytes(UTF_8))) return true;
+        bloqueJusqua = now + reessaiMs;
+        log("code arbitre refusé");
+        return false;
+    }
+
+    private void arbitre(Connexion c, String essai) {
+        if (!bonCode(essai)) {
             renvoyer(c, 4003, "Code arbitre refusé");
             return;
         }
@@ -282,13 +295,57 @@ public final class Serveur {
             case "pause" -> pas(new Pause());
             case "resume" -> pas(new Resume());
             case "abort" -> pas(new Abort());
-            case "validate" -> pas(new Validate());
+            case "validate" -> {
+                if (state.result() == null || enregistrer(m)) pas(new Validate());
+            }
             case "admit" -> {
                 String seat = texte(m, "seat");
                 if (seat != null) admettre(seat);
             }
             default -> {}
         }
+    }
+
+    /**
+     * Avant que {@code Validate} efface la partie finie : son résultat va dans le fichier des résultats (L10), avec
+     * {@code unranked} (CL-30, CL-32) et {@code calm} (CL-34), faux s'ils manquent. Faux sinon : la partie reste finie,
+     * l'arbitre réessaiera.
+     */
+    private boolean enregistrer(JsonObject m) {
+        Boolean unranked = booleen(m, "unranked"), calm = booleen(m, "calm");
+        if (unranked == null || calm == null) return false;
+        JsonObject r = Resultats.valide(state, poste, journal.fichier().getFileName().toString(), unranked, calm);
+        try {
+            resultats.ajouter(r);
+        } catch (IOException | RuntimeException e) {
+            log("résultat non enregistré, partie gardée : " + e);
+            return false;
+        }
+        log("résultat " + r.getString("id") + " enregistré");
+        return true;
+    }
+
+    // ---------- résultats (L10), pour la route /resultats ----------
+
+    /** Le classement public : sans prénoms ni graine. */
+    public JsonArray classement() {
+        return Json.createArrayBuilder(resultats.classement()).build();
+    }
+
+    /** L'export complet de ce poste (résultats importés compris), ou null si le code est refusé. */
+    public JsonArray exporter(String essai) {
+        return bonCode(essai) ? Json.createArrayBuilder(resultats.tous()).build() : null;
+    }
+
+    /**
+     * Importe un fichier de résultats d'un autre poste : {@code {added, known}}, ou null si le code est refusé. Un
+     * fichier invalide est refusé en entier ({@link IllegalArgumentException}).
+     */
+    public JsonObject importer(String essai, JsonArray tableau) throws IOException {
+        if (!bonCode(essai)) return null;
+        int n = resultats.importer(tableau);
+        log(n + " résultats importés, " + (tableau.size() - n) + " déjà connus");
+        return Json.createObjectBuilder().add("added", n).add("known", tableau.size() - n).build();
     }
 
     // ---------- horloge ----------
@@ -374,5 +431,16 @@ public final class Serveur {
 
     private static String texte(JsonObject m, String cle) {
         return m.get(cle) instanceof JsonString s ? s.getString() : null;
+    }
+
+    /** Faux si la clé manque, null si ce n'est pas un booléen. */
+    private static Boolean booleen(JsonObject m, String cle) {
+        JsonValue v = m.get(cle);
+        if (v == null) return false;
+        return switch (v.getValueType()) {
+            case TRUE -> true;
+            case FALSE -> false;
+            default -> null;
+        };
     }
 }

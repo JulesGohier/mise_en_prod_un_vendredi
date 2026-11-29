@@ -43,8 +43,9 @@ rien ici ne dépend de l'autre.
                        journal des parties (results/).
   frontend/
     ecrans/            application Nuxt 4 (ssr: false) : l'écran joueur
-                       (/jouer), le bac à sable (/bac-a-sable) et un faux
-                       serveur du jeu pour les essais.
+                       (/jouer), l'arbitre (/arbitre), le classement
+                       (/classement), le bac à sable (/bac-a-sable) et un
+                       faux serveur du jeu pour les essais.
     mise-en-prod-ui/   bibliothèque Vue 3 des 38 composants + plaque,
                        gravure, voyant, et les deux polices embarquées.
                        Prototype testé (rendu SSR de chaque composant et
@@ -53,8 +54,7 @@ rien ici ne dépend de l'autre.
                        l'équipe.
 ```
 
-Restent à construire : les pages d'arbitre et de classement (L10), puis la
-recette (L11) ; voir `SPEC_LOTS.md`. Les commandes de build et de test sont dans `CLAUDE.md`.
+Reste à construire : la recette (L11) ; voir `SPEC_LOTS.md`. Les commandes de build et de test sont dans `CLAUDE.md`.
 
 ## La règle de tenue du dossier
 

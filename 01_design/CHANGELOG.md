@@ -2,6 +2,25 @@
 
 ## 29 nov. 2026
 
+- L10 livré : pages `/arbitre` et `/classement`, résultats validés dans un
+  fichier JSON (`miseenprod.results.Resultats`, route `/resultats` du WAR).
+  - Ce qu'il fait :
+    - `/arbitre` : code d'accès, équipe, démo, pause, reprise, pénalité,
+      abandon, onglets en attente, état des places, validation ;
+    - à la validation, le résultat va dans `resultats.json`
+      (`MISEENPROD_RESULTATS`, sinon `resultats/`), relu au démarrage (CL-23) ;
+    - `/classement` : classement du § 4 (ex aequo : même rang), lisible sans
+      code ; import des fichiers des autres postes et export, avec le code ;
+      un résultat importé deux fois ne compte qu'une fois.
+  - Décisions de l'équipe : une partie abandonnée ne laisse aucun résultat ;
+    hors classement seulement pour un volontaire (CL-30, CL-32), coché à la
+    validation ; CL-31 reste aux organisateurs, hors logiciel ; « au calme »
+    (CL-34) noté au classement ; « sur 146 » vérifié, toujours juste.
+  - Contrat : `validate` porte `unranked` et `calm` ; l'exemple
+    `result.json` passe de 164 actions (ancienne prod) à 146.
+  - Réglage : `importMaxBytes` dans `config/serveur.json`.
+  - Pour L11 (fiche arbitre, fichiers de résultats) : `SPEC_LOTS.md`, section
+    « Livré » de L10.
 - L7 livré : le serveur Jakarta EE (`miseenprod.web`, `miseenprod.results`).
   - Ce qu'il fait :
     - WebSocket sur `/ws` ;
