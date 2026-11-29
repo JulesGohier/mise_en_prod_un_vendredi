@@ -237,16 +237,12 @@ Pas encore testé : les 29 autres composants dans un navigateur, Safari et Firef
 
 ## Reste à faire
 
-Les composants sont prêts à être branchés ; ce qui suit reste à construire ou à décider par l'équipe.
+Déjà construit : le panneau en grille fixe de 6 × 5 et la liaison WebSocket de l'écran joueur (L5, essayée contre le faux serveur), le jugement des actions par les 12 logiques (L3, L4), les pénalités et le moteur de partie (L6), les polices embarquées (L9). Ce qui suit reste à construire ou à décider par l'équipe.
 
 | Tâche | Où | Détail |
 | --- | --- | --- |
-| Composant panneau | Nuxt | grille 4×3 ou 6×5 qui place les plaques selon leur emprise (1 case, 2 en hauteur, 2 × 2), à partir de la liste envoyée par le serveur |
-| Liaison WebSocket | Nuxt | envoyer chaque `action`, appliquer `status` et `props` reçus (format dans la partie serveur) |
-| Jugement des actions | Java | une règle par logique serveur (12 logiques, voir le tableau de la partie serveur) ; les règles d'exemple de `playground/rules.ts` servent de point de départ |
-| Pénalités | Java | temps ajouté par erreur (mauvais badge, mauvais fil, mauvais port…) |
-| Contenu des écrans 37 et 38 | Java | message, consigne et tonalité pour chaque incident |
-| Polices hors ligne | Java | embarquées dans `src/styles/polices/` et chargées par `tokens.css` (L9) ; reste à vérifier qu'elles sont servies dans le WAR (L7, voir `SPEC_LOTS.md` L9) |
+| Serveur du jeu | Java | relier le moteur aux écrans par WebSocket et servir l'application et ses polices dans le WAR (L7, voir `SPEC_LOTS.md` L6 et L9) |
+| Contenu des écrans 37 et 38 | Java | message, consigne et tonalité pour chaque incident (L8) |
 | Tests navigateur | Nuxt | les 29 composants pas encore manipulés ; Firefox, Safari, une tablette |
 | Performance | Nuxt | 30 plaques animées à la fois (radar, aiguille, dynamo) sur les machines de la salle |
 

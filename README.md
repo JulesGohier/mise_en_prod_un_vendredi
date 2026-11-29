@@ -34,23 +34,27 @@ rien ici ne dépend de l'autre.
 02_code/
   contrat/             un exemple JSON de chaque message WebSocket, lu par
                        les tests Java et TypeScript
-  config/              etapes.json : grilles, quotas, durées, pénalités
+  config/              etapes.json (grilles, quotas, durées, pénalités) et
+                       catalogue.json (commandes, démo, boutons de lancement)
   backend/             serveur Java 21 / Jakarta EE 11 (Maven, WAR, Payara
-                       Micro 7). Pour l'instant : le contrat des logiques
-                       de composant (modules/) et le test des exemples.
+                       Micro 7) : les 12 logiques de composant (modules/),
+                       le tirage et le moteur de partie (engine/). Pas
+                       encore de WebSocket (lot L7).
   frontend/
-    ecrans/            application Nuxt 4 (ssr: false) : types des
-                       messages, page de preuve de la bibliothèque.
+    ecrans/            application Nuxt 4 (ssr: false) : l'écran joueur
+                       (/jouer), le bac à sable (/bac-a-sable) et un faux
+                       serveur du jeu pour les essais.
     mise-en-prod-ui/   bibliothèque Vue 3 des 38 composants + plaque,
-                       gravure, voyant. Prototype testé (rendu SSR de
-                       chaque composant et ses variantes, types stricts,
-                       9 composants manipulés dans Chrome), pas encore
-                       revu par l'équipe.
+                       gravure, voyant, et les deux polices embarquées.
+                       Prototype testé (rendu SSR de chaque composant et
+                       ses variantes, types stricts, 9 composants
+                       manipulés dans Chrome), pas encore revu par
+                       l'équipe.
 ```
 
-Le moteur Java, les 12 logiques serveur et les écrans du jeu restent à
-construire : voir `SPEC_LOTS.md`. Les commandes de build et de test sont dans
-`CLAUDE.md`.
+Restent à construire : le serveur WebSocket qui relie le moteur aux écrans
+(L7), puis les pages d'arbitre et de classement (L10) et la recette (L11) ;
+voir `SPEC_LOTS.md`. Les commandes de build et de test sont dans `CLAUDE.md`.
 
 ## La règle de tenue du dossier
 

@@ -465,7 +465,7 @@ Un serveur Java (Jakarta EE 11) détient toute la partie et envoie à chaque éc
 - **Écrans :** Nuxt (Vue 3) et TypeScript, en application d'une seule page (`ssr: false`). `nuxt generate` produit des fichiers statiques, placés dans le WAR. Écrans et WebSocket ont ainsi la même adresse. Le serveur doit renvoyer l'application pour `/jouer`, `/arbitre`, `/classement` et `/bac-a-sable`, même après un rafraîchissement.
 - **Serveur :** Java 21 conseillé (Jakarta EE 11 demande au moins Java 17), Jakarta WebSocket 2.2, JSON-B ou JSON-P, Maven et JUnit.
 - **Serveur d'application :** Payara Micro 7, certifié Jakarta EE 11 Web Profile, livré en un seul jar (décision du 28 nov. 2026). Tomcat 11 gère Servlet et WebSocket, mais pas toute la plateforme.
-- **Sans internet :** les polices, les sons et les images sont fournis par le serveur. La maquette charge ses polices depuis Google Fonts : le jeu devra les embarquer.
+- **Sans internet :** les polices, les sons et les images sont fournis par le serveur. La maquette charge ses polices depuis Google Fonts ; le jeu les embarque (lot L9, 29 nov. 2026).
 - **Navigateur et résultats :** Chrome. Les résultats vont dans des fichiers JSON, sans base de données.
 
 ```text

@@ -82,7 +82,7 @@ dans un second temps, une fois la V1 validée par une partie complète à trois
 | 1     | L2  | Tirage équitable (Java)                         | **livré**             | — (pour L6 : voir « Livré » dans L2)                                                 |
 | 1     | L3  | Logiques des composants — simples               | **livré**             | — (pour L6 : voir « Livré » dans L3)                                                 |
 | 1     | L4  | Logiques des composants — composées             | **livré**             | — (pour L6 : voir « Livré » dans L3 et L4)                                           |
-| 1     | L5  | Écran joueur (Nuxt)                             | **livré**             | branchement au vrai serveur (L7) — voir « Livré » dans L5                            |
+| 1     | L5  | Écran joueur (Nuxt)                             | **livré**             | branchement au vrai serveur (L7) ; faux serveur à aligner sur L6 — voir L5           |
 | 2     | L6  | Moteur de partie (Java)                         | **livré**             | — (pour L7 : voir « Livré » dans L6)                                                 |
 | 2     | L7  | Serveur (Jakarta EE 11 / WebSocket)             | prêt à coder          | —                                                                                    |
 | 3     | L8  | Incidents : mécanique et écrans 37/38           | plus tard             | après une V1 validée ; mapper les 3 incidents sur des composants précis              |
@@ -498,7 +498,8 @@ vrai une fois prêt.
   elle n'a pas changé) : l'écran affiche la valeur provisoire du geste, et le
   `value` la recale.
 - Voyant : le serveur envoie `status: ok` à chaque action validée et ne
-  l'éteint plus avant le panneau suivant ; après une erreur, `ko`, puis 3 s
+  l'éteint plus avant le panneau suivant, sauf si l'ordre qui l'a cochée
+  expire (`null`, décision du 29 nov. 2026, L6) ; après une erreur, `ko`, puis 3 s
   plus tard `ok` si le module était déjà validé dans l'étape, `null` sinon.
   Le `snapshot` ne porte pas les voyants : après chaque `snapshot`, le
   serveur renvoie un `status: ok` pour chaque module déjà validé de l'étape.
@@ -519,6 +520,12 @@ vrai une fois prêt.
   `etapes.json`, le bouton de lancement sur 02 `MpChampignon`. Ses
   composants, libellés et ordres restent factices : il ne lit pas
   `catalogue.json`.
+- Le faux serveur ne suit pas encore deux décisions prises par L6 le 29 nov.
+  (`REGLES.md` § 4 et § 5) : il n'ignore les répétitions (CL-04) que sur les
+  modules sans valeur, au lieu de tous, et il garde allumé le voyant vert des
+  actions d'un ordre qui expire. Sans effet sur le vrai jeu (le moteur L6 les
+  applique), mais un essai contre le faux serveur se comporte un peu
+  autrement. À aligner dans `faux-serveur/partie.ts`.
 - `REGLES.md` § 3 « État visible » (chaque module affiche sa valeur en texte)
   n'est pas tenu par tous les composants de la bibliothèque (tige, case, clé,
   potentiomètre…). Ce n'est pas du ressort de L5.

@@ -17,6 +17,15 @@
   expire ; commande épuisée remise à neuf en prod ; lancement expiré hors des
   ordres expirés. Tests : CL-01 à CL-15, et 10 parties complètes à trois
   robots. Interface pour L7 dans `SPEC_LOTS.md`, L6.
+- Point de cohérence de `main` après L6 et L9. Tous les tests passent
+  (Java, bibliothèque, écrans, Chrome). Les props et les valeurs que le
+  moteur envoie pour les 233 entrées du catalogue se rendent sans
+  avertissement dans les composants Vue, et les composants émettent les
+  payloads que lisent les logiques Java. Docs remises à jour : `README.md`,
+  `SPEC_COMPOSANTS.md` § Reste à faire, `REGLES.md` § 9 (polices),
+  convention du voyant dans L5. Écart noté dans L5 : le faux serveur ne
+  suit pas encore CL-04 sur tous les modules ni l'extinction du voyant à
+  l'expiration d'un ordre.
 
 ## 28 nov. 2026
 
