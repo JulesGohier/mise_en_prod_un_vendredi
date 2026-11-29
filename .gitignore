@@ -2,6 +2,8 @@ node_modules/
 dist/
 dist-test/
 target/
+# journal des parties écrit par le serveur (L7) : prénoms et graines, pas pour un dépôt public
+journal/
 .nuxt/
 .output/
 .claude/worktrees/

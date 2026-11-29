@@ -29,7 +29,8 @@ export interface Order { exclamation: string; lines: OrderLine[]; numbered: bool
 /** `stage` : 0 pour la démo, puis 1 à 6 */
 export interface Stage { stage: number; name: string; phase: Phase }
 export interface Progress { done: number; total: number; elapsedMs: number; penaltyMs: number }
-export interface SeatInfo { seat: Seat; name: string | null; connected: boolean; ready: boolean }
+/** `waiting` : un nouvel onglet attend que l'arbitre l'accepte sur cette place (CL-22, CL-24) ; absent du faux serveur */
+export interface SeatInfo { seat: Seat; name: string | null; connected: boolean; ready: boolean; waiting?: boolean }
 
 // joueur → serveur
 export interface JoinMessage { type: 'join'; seat: Seat; token: string | null }
@@ -55,6 +56,10 @@ export interface SnapshotMessage { type: 'snapshot'; token: string; seat: Seat; 
 export interface SetupMessage { type: 'setup'; team: string }
 export interface PenaltyMessage { type: 'penalty'; ms: number; reason: string }
 export type RefereeCommand = Bare<'openDemo' | 'skipToLaunch' | 'restartDemo' | 'resume' | 'pause' | 'abort' | 'validate'>
+/** premier message de la page arbitre : son code ; faux, le serveur ferme en 4003 (lot L7) */
+export interface RefereeAuthMessage { type: 'referee'; code: string }
+/** l'arbitre accepte le dernier onglet qui attend sur cette place (CL-22, CL-24) */
+export interface AdmitMessage { type: 'admit'; seat: Seat }
 
 // serveur → arbitre
 export interface OverviewMessage { type: 'overview'; team: string | null; stage: Stage; progress: Progress; seats: SeatInfo[]; launch: { announcer: Seat; holder: Seat } | null }
@@ -65,7 +70,7 @@ export type Heartbeat = Bare<'ping' | 'pong'>
 export type PlayerMessage = JoinMessage | ReadyMessage | ActionMessage | Heartbeat
 export type ServerMessage = PanelMessage | OrderMessage | ValueMessage | StatusMessage | PropsMessage | FeedbackMessage
   | StageMessage | ProgressMessage | ResultMessage | SnapshotMessage | OverviewMessage | Heartbeat
-export type RefereeMessage = SetupMessage | PenaltyMessage | RefereeCommand | Heartbeat
+export type RefereeMessage = RefereeAuthMessage | AdmitMessage | SetupMessage | PenaltyMessage | RefereeCommand | Heartbeat
 export type Message = PlayerMessage | ServerMessage | RefereeMessage
 
 /** clés de chaque message, vérifiées par TypeScript (aucune manquante, aucune en trop) ; tests/contrat.test.ts y compare les exemples */
@@ -92,6 +97,8 @@ export const MESSAGE_KEYS: { [M in Message as M['type']]: Record<keyof M, true> 
   pause: { type: true },
   abort: { type: true },
   validate: { type: true },
+  referee: { type: true, code: true },
+  admit: { type: true, seat: true },
   overview: { type: true, team: true, stage: true, progress: true, seats: true, launch: true },
   ping: { type: true },
   pong: { type: true },

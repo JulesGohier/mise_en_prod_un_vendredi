@@ -84,7 +84,7 @@ dans un second temps, une fois la V1 validée par une partie complète à trois
 | 1     | L4  | Logiques des composants — composées             | **livré**             | — (pour L6 : voir « Livré » dans L3 et L4)                                           |
 | 1     | L5  | Écran joueur (Nuxt)                             | **livré**             | branchement au vrai serveur (L7) ; faux serveur à aligner sur L6 — voir L5           |
 | 2     | L6  | Moteur de partie (Java)                         | **livré**             | — (pour L7 : voir « Livré » dans L6)                                                 |
-| 2     | L7  | Serveur (Jakarta EE 11 / WebSocket)             | prêt à coder          | —                                                                                    |
+| 2     | L7  | Serveur (Jakarta EE 11 / WebSocket)             | **livré**             | — (pour L10 : voir « Livré » dans L7)                                                |
 | 3     | L8  | Incidents : mécanique et écrans 37/38           | plus tard             | après une V1 validée ; mapper les 3 incidents sur des composants précis              |
 | 3     | L9  | Polices et sons embarqués                       | **livré**             | pas de son dans la V1 ; pour L7 : voir « Pour L7 » dans L9                           |
 | 3     | L10 | Arbitre et classement                           | prêt à coder          | —                                                                                    |
@@ -650,6 +650,148 @@ testés, et un test prouve que rien du panneau ou des ordres d'un autre
 joueur ne fuite dans les messages envoyés à un poste.
 
 **Dépend de** : L0 (contrats), L6 (le moteur, au moins son interface pure).
+
+**Livré le 29 nov. 2026** (dans `02_code/backend/src/main/java/miseenprod/web/`
+et `results/`) :
+
+- Décisions de l'équipe :
+  - CL-22 réécrite dans `REGLES.md` § 5 : le PC de secours n'a pas de code à
+    taper, l'arbitre l'accepte depuis sa page. C'est le même mécanisme que
+    CL-24.
+  - Le code de la page arbitre est vérifié par le serveur (`REGLES.md` § 9).
+  - Le journal est au format JSON Lines, un fichier par démarrage.
+  - Les réglages du serveur sont dans `config/serveur.json`.
+  - Les conventions de L5 sont gardées toutes ; 4003 s'y ajoute.
+- Fichiers :
+
+  | Fichier | Rôle |
+  | --- | --- |
+  | `web/Serveur.java` | le cœur, sans conteneur : places et jetons, arbitre, filtrage, limite de fréquence, battement de cœur, pas du moteur, journal |
+  | `web/PointWs.java` | `@ServerEndpoint("/ws")` : passe chaque message à la file de la partie ; envois asynchrones, un à la fois (`web/Envois.java`) |
+  | `web/Demarrage.java` | `@WebListener` : lit `config/` dans le WAR, ouvre le journal, crée le serveur et sa file (un seul fil, un `Tick` toutes les `tickMs`) |
+  | `web/Application.java` | `/jouer`, `/arbitre`, `/classement`, `/bac-a-sable` renvoient `index.html` ; rien d'autre (`/_nuxt/` intact, 404 ailleurs) |
+  | `results/Journal.java` | écriture du journal et `Journal.rejouer(fichier, sortie)` |
+  | `webapp/WEB-INF/web.xml` | `woff2` servi en `font/woff2` (L9) |
+
+- Comment une connexion devient joueur ou arbitre :
+  - **Joueur** : `join {seat, token}`.
+    - Place inconnue : fermeture 4002.
+    - Place sans jeton, ou bon jeton (CL-20) : la connexion prend la place.
+      Le moteur reçoit `Join`, et son `snapshot` part avec le `token`.
+      L'ancienne connexion de la place est fermée en 4001.
+    - Jeton absent ou faux : à l'accueil, le nouvel onglet remplace l'ancien
+      (nouveau jeton, l'ancien est fermé en 4001). Hors de l'accueil, il
+      attend et ne reçoit que des `ping`, jusqu'à ce que l'arbitre l'accepte
+      (CL-22, CL-24).
+  - **Arbitre** : `referee {code}`.
+    - Bon code : la connexion reçoit l'`overview` après chaque événement et
+      chaque seconde, puis le `result` quand la partie finit (et dès la
+      connexion si elle est déjà finie).
+    - Code faux : fermeture 4003, et plus aucun essai pendant
+      `refereeRetryMs`, pour tout le serveur.
+    - Le code vient de `MISEENPROD_CODE_ARBITRE`. Sans cette variable,
+      6 chiffres sont tirés au démarrage et écrits sur la console de Payara.
+      Il n'est jamais écrit dans le dépôt ni dans le journal.
+- Pour L10, ce que la page arbitre envoie :
+  - d'abord `referee {code}` ;
+  - puis les messages d'arbitre du contrat : `setup`, `openDemo`,
+    `skipToLaunch`, `restartDemo`, `pause`, `resume`, `abort`, `validate`,
+    `penalty {ms > 0, reason}` ;
+  - et `admit {seat}`, qui accepte le dernier onglet en attente sur cette
+    place ; les autres onglets en attente sont fermés en 4001.
+
+  Le serveur tire lui-même la graine d'`openDemo`.
+- Pour L10, ce que la page arbitre reçoit :
+  - **`overview`** : celui du moteur, avec `waiting` en plus dans chaque
+    place (`contrat/overview.json`). `connected` vaut vrai si la place a une
+    connexion entendue depuis moins de `pauseAfterMs`.
+  - **`result`** : le message du moteur (`contrat/result.json`).
+- Pour L10, ce qui sert à valider un résultat : le Java de L10 peut lire
+  dans `Serveur.state()` l'équipe, les prénoms, `result()` et `seed()`
+  (la graine, montrable une fois la partie finie). C'est à faire avant de
+  passer `Validate` au moteur, dans `Serveur.arbitrer`, qui efface tout.
+  Rien n'est écrit dans un fichier de résultats : c'est L10.
+- Filtrage (CL-26) :
+  - le message doit être un objet JSON avec un `type` texte ;
+  - un joueur peut envoyer `ping`, `pong`, `ready {name: texte}` et
+    `action {module: texte, payload: objet, seq: entier}`. La place vient
+    de la connexion, jamais du message ;
+  - l'arbitre peut envoyer ses messages ;
+  - tout le reste est ignoré sans réponse ;
+  - au plus `rate.messages` messages par `rate.windowMs` et par connexion,
+    l'excédent est ignoré ; un message de plus de `maxMessageBytes` est
+    ignoré ;
+  - le moteur vérifie ensuite le module, la valeur et le moment.
+- Battement de cœur et pause (CL-21) : un `ping` part chaque `pingMs` vers
+  toutes les connexions, et un `pong` répond à chaque `ping`. En jeu, une
+  place muette plus de `pauseAfterMs` envoie `Pause()` au moteur, une seule
+  fois. La reprise reste une commande de l'arbitre.
+- Envois : chaque connexion a sa file, un message à la fois. Au-delà de
+  `sendQueueMax` messages en attente, la connexion est fermée en 1013 ;
+  l'écran se reconnecte et reçoit un snapshot. Les fermetures ne passent
+  jamais par le fil de la partie.
+- Journal :
+  - **Emplacement** : `MISEENPROD_JOURNAL`, sinon `journal/` dans le dossier
+    où tourne Payara (ignoré par git). Un fichier par démarrage,
+    `2026-12-03T20-15-02.jsonl`.
+  - **Lignes** :
+    - l'en-tête `{type: "journal", at, etapes, catalogue}` ;
+    - puis chaque événement remis au moteur, `{n, at, type, …}`, aux noms du
+      contrat. `n` est le nombre de tics passés avant lui, `seat` est ajouté
+      aux événements des joueurs, et `openDemo` porte la `seed` ;
+    - `{n, at, type: "result", …}` à la fin d'une partie ;
+    - `{n, at, type: "log", text}` pour les connexions, les refus, les
+      pauses et les erreurs du moteur.
+  - **Pourquoi par démarrage et non par partie** : après `Abort` ou
+    `Validate`, le moteur garde la numérotation des modules, que seule une
+    relecture depuis le démarrage redonne. Les lignes `openDemo` et
+    `result` délimitent les parties (CL-35).
+  - **Relecture** : `Journal.rejouer(fichier, sortie)` rend l'état final.
+- Si `step` lève une exception, l'état reste l'ancien et une ligne `log` est
+  écrite ; l'horloge continue.
+- WAR :
+  - Maven copie `02_code/config/*.json` dans `WEB-INF/classes/config/`.
+    Changer un réglage demande donc `mvn package`.
+  - Maven prend `02_code/frontend/ecrans/.output/public` s'il existe : lancer
+    `npm run generate` avant `mvn package`. La commande unique est le travail
+    de L11.
+- Contrat :
+  - nouveaux exemples `contrat/referee.json` et `contrat/admit.json` ;
+  - `waiting` ajouté aux places d'`overview.json` ;
+  - types ajoutés dans `frontend/ecrans/app/types/contrat.ts` (types
+    seulement ; `waiting` est facultatif, le faux serveur ne l'envoie pas).
+- Différences avec le faux serveur de L5 :
+  - l'`overview` ne part qu'aux arbitres qui ont donné le code ;
+  - pas de reprise automatique après une pause de déconnexion ;
+  - pas d'ouverture automatique de la démo ;
+  - un nouvel onglet en jeu attend l'arbitre.
+- Limites connues :
+  - Un onglet en attente affiche l'accueil, car L5 n'a pas d'écran
+    « En attente de l'arbitre ». Son `ready` est ignoré.
+  - Chrome copie le sessionStorage quand on duplique un onglet. Un onglet
+    dupliqué porte le même jeton, passe pour un rafraîchissement et
+    remplace l'autre sans validation.
+- Contrôle :
+  - `mvn test` : 111 tests. `ServeurTest` couvre CL-20 à CL-24, CL-26 (forme,
+    place, fréquence, taille, code arbitre), le battement de cœur, le
+    journal, une erreur du moteur et la file d'envoi. `FuiteTest` fait jouer
+    à trois robots une partie complète à travers le serveur, avec un
+    rafraîchissement et un onglet en attente. Il vérifie que chaque place
+    reçoit exactement les messages du moteur pour elle (comparés au journal
+    rejoué), qu'aucun module d'un autre panneau ne lui parvient, qu'un ordre
+    n'en nomme aucun, que l'arbitre ne reçoit que l'`overview` et le
+    `result`, et que la graine ne sort jamais.
+  - Les robots passent par `src/test/java/miseenprod/engine/Robots.java`,
+    côté test seulement.
+  - Essayé à la main sur `mvn package payara-micro:start`, après
+    `npm run generate` :
+    - les quatre pages répondent 200 en `text/html`, `/inconnu` répond 404 ;
+    - les deux `/_nuxt/*.woff2` répondent 200 en `font/woff2` ;
+    - `/ws` répond `snapshot` avec jeton, `overview` à l'arbitre, 4003 et
+      4002 ;
+    - dans Chrome, `/jouer?place=B` charge les deux polices, se connecte et
+      garde son jeton au rafraîchissement, sans aucune requête vers une
+      autre machine.
 
 ## L8 — Incidents : mécanique et écrans 37/38
 

@@ -2,6 +2,30 @@
 
 ## 29 nov. 2026
 
+- L7 livré : le serveur Jakarta EE (`miseenprod.web`, `miseenprod.results`).
+  - Ce qu'il fait :
+    - WebSocket sur `/ws` ;
+    - places et jetons ;
+    - arbitre identifié par un code que le serveur vérifie (fermeture 4003
+      si le code est faux) ;
+    - filtrage et limite de fréquence des messages (CL-26) ;
+    - `ping` chaque seconde, et pause après 2 s de silence (CL-21) ;
+    - un seul fil pour les messages et le tic de 100 ms (CL-11) ;
+    - une file d'envoi par connexion ;
+    - un journal JSON Lines par démarrage, que `Journal.rejouer` rejoue ;
+    - l'application Nuxt servie par le WAR, avec renvoi vers l'application
+      pour `/jouer`, `/arbitre`, `/classement` et `/bac-a-sable`, et les
+      polices en `font/woff2`.
+  - Décisions de l'équipe :
+    - CL-22 réécrite dans `REGLES.md` : le PC de secours est accepté par
+      l'arbitre, comme un deuxième onglet (CL-24), sans code à taper ;
+    - le code arbitre reste hors du dépôt (`REGLES.md` § 9).
+  - Contrat : nouveaux messages `referee` et `admit`, et `waiting` dans
+    `overview`. Leurs types sont ajoutés dans `ecrans/app/types/contrat.ts`.
+  - Nouveau fichier de réglages : `config/serveur.json`.
+  - Tests : CL-20 à CL-24, CL-26, et une partie complète à trois robots à
+    travers le serveur, sans fuite d'un poste à l'autre.
+  - Ce que L10 utilise : `SPEC_LOTS.md`, section « Livré » de L7.
 - L9 livré : Barlow Condensed (700) et JetBrains Mono (variable) embarquées
   dans `mise-en-prod-ui/src/styles/polices/` (woff2 du jeu latin, licence
   OFL jointe) et chargées par `tokens.css`. Plus aucun lien Google Fonts,

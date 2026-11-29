@@ -278,7 +278,7 @@ Le serveur tranche toujours, et il traite les messages dans leur ordre d'arrivé
 | --- | --- | --- |
 | CL-20 | Un joueur rafraîchit la page | Il retrouve sa place et son panneau grâce à un jeton conservé dans l'onglet |
 | CL-21 | Un poste se déconnecte plus de 2 s | La partie se met en pause. L'arbitre la reprend avec un compte à rebours de 3 s |
-| CL-22 | Un PC joueur tombe en panne | On ouvre la même place sur le PC de secours avec un code donné par l'arbitre |
+| CL-22 | Un PC joueur tombe en panne | On ouvre la même place sur le PC de secours, et l'arbitre l'accepte depuis sa page : c'est le même mécanisme que CL-24 (décision du 29 nov. 2026, lot L7, qui remplace « avec un code donné par l'arbitre ») |
 | CL-23 | Le serveur s'arrête | La partie en cours est rejouée. Les résultats déjà validés restent dans un fichier |
 | CL-24 | Deux onglets prennent la même place | Le dernier connecté remplace l'autre, après validation de l'arbitre en cours de partie |
 | CL-25 | La fenêtre est réduite en cours de partie | Rien : l'écran s'adapte à la fenêtre et le chrono continue. Retiré le 28 nov. 2026 (aucune taille d'écran imposée) |
@@ -514,7 +514,7 @@ frontend/     Nuxt
 
 - Les panneaux et ordres des autres ne sont **jamais envoyés** au navigateur, même cachés.
 - Le serveur vérifie la place, le module, la valeur et le moment de chaque message, et il limite leur fréquence. Le score n'est calculé que chez lui.
-- Chaque place est liée à un jeton. La page arbitre demande un code.
+- Chaque place est liée à un jeton. La page arbitre demande un code, que le serveur vérifie. Il n'est pas écrit dans le dépôt, qui est public (décision du 29 nov. 2026, lot L7).
 - La graine du tirage ne quitte pas le serveur avant la fin de la partie.
 - Les joueurs utilisent **vos PC**, en plein écran, sur un réseau réservé au jeu, sous l'œil de l'arbitre. Les outils de développement ne se bloquent pas par du code : la surveillance compte aussi.
 
