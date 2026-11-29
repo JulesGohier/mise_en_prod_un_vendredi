@@ -29,6 +29,11 @@ Gel du code : mercredi 2 déc., 18 h.
 
 ## Commandes
 
+- Build et lancement d'un poste, dans `02_code` (lot L11) : `npm run build`
+  (`npm run generate` des écrans, puis `mvn package`) ; `npm run poste --
+  --poste poste-1 --code <code>` lance le WAR sur Payara Micro avec le code
+  arbitre, le poste, le journal et les résultats (`02_code/backend/journal`,
+  `resultats`). Mêmes commandes sous PowerShell et Git Bash.
 - Bibliothèque de composants, dans `02_code/frontend/mise-en-prod-ui` :
   `npm install`, `npm test`, `npm run typecheck`, `npm run dev`.
 - Serveur Java, dans `02_code/backend` : `mvn test` ; `mvn package

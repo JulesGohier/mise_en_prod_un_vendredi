@@ -1,0 +1,11 @@
+{
+  "name": "mise-en-prod",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Build et lancement d'un poste (lot L11), sans dépendance : voir 01_design/FICHE_ARBITRE.md",
+  "scripts": {
+    "build": "cd frontend/ecrans && npm run generate && cd ../../backend && mvn package",
+    "poste": "node poste.ts"
+  }
+}

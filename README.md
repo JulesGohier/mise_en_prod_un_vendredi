@@ -28,10 +28,17 @@ rien ici ne dépend de l'autre.
   SPEC_LOTS.md         ce qui reste à construire, en lots, et ce qui
                        manque encore comme décision avant de coder.
   CHANGELOG.md         ce qui change, daté.
+  FICHE_ARBITRE.md     la fiche de l'arbitre d'un poste, à imprimer :
+                       lancement, déroulé, incidents, cas humains,
+                       classement commun, correction, sauvegarde.
+  RECETTE.md           la check-list de l'essai sur les vrais PC et de la
+                       répétition générale, avec ce qui reste à vérifier.
   maquette/            pointeurs vers l'atelier des composants (démo
                        interactive hébergée sur claude.ai, hors dépôt).
 
 02_code/
+  package.json         npm run build (écrans puis WAR) et npm run poste
+                       (lance un poste) : voir FICHE_ARBITRE.md
   contrat/             un exemple JSON de chaque message WebSocket, lu par
                        les tests Java et TypeScript
   config/              etapes.json (grilles, quotas, durées, pénalités) et
@@ -54,7 +61,8 @@ rien ici ne dépend de l'autre.
                        l'équipe.
 ```
 
-Reste à construire : la recette (L11) ; voir `SPEC_LOTS.md`. Les commandes de build et de test sont dans `CLAUDE.md`.
+Reste à faire : l'essai sur les vrais PC et la répétition générale
+(`01_design/RECETTE.md`, L11) ; voir `SPEC_LOTS.md`. Les commandes de build et de test sont dans `CLAUDE.md`.
 
 ## La règle de tenue du dossier
 

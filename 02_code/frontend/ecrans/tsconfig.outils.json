@@ -8,7 +8,7 @@
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true
   },
-  "include": ["faux-serveur/**/*.ts", "tests/**/*.ts", "app/lib/**/*.ts", "app/types/**/*.ts"],
+  "include": ["faux-serveur/**/*.ts", "tests/**/*.ts", "app/lib/**/*.ts", "app/types/**/*.ts", "../../poste.ts"],
   // bibliotheque.ts importe des fichiers .vue : vérifié par nuxt typecheck
   "exclude": ["node_modules", ".nuxt", ".output", "app/lib/bibliotheque.ts"]
 }

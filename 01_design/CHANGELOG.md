@@ -2,6 +2,29 @@
 
 ## 29 nov. 2026
 
+- L11 livré sur une seule machine : intégration et recette. Reste l'essai sur
+  les vrais PC et la répétition générale, par l'équipe (`RECETTE.md`).
+  - Une commande de build et une de lancement, dans `02_code` :
+    `npm run build` (écrans puis WAR) et `npm run poste -- --poste poste-1
+    --code <code>`. Cette dernière fixe le code, le poste, le journal et les
+    résultats, et marche sous PowerShell comme sous Git Bash, sans
+    `MSYS_NO_PATHCONV`.
+  - `tests/navigateur/partie-complete.test.ts` : trois parties complètes de
+    suite dans Chrome contre le vrai serveur, de la vraie page `/arbitre` au
+    classement. Il est sauté sans `VRAI_SERVEUR`. Les trois parties sont
+    livrées en 146 actions, sans erreur.
+  - `FICHE_ARBITRE.md` (à imprimer) et `RECETTE.md` (check-list des vrais
+    PC, mesures de la répétition, ce qui n'a pas pu être vérifié).
+  - Le critère de L11 est écrit. La référence « § 7 » de L11 est corrigée :
+    elle visait l'ancien lot 7 de § 10.
+  - Constats pour l'équipe :
+    - 9 composants n'ont aucun geste au clavier ;
+    - le PC du serveur doit être dédié (pause CL-21 sur une machine
+      chargée) ;
+    - le nom de l'équipe reste dans le champ de `/arbitre` après une
+      validation ;
+    - CL-31 n'est pas tranché.
+
 - Point de cohérence de `main` (L0 à L7, L9, L10, revue de L5). Tous les
   tests passent, et un essai de bout en bout (vrai serveur, trois onglets
   Chrome, arbitre en WebSocket) joue l'accueil, la démo, le lancement,

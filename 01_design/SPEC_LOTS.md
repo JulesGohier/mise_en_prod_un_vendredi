@@ -88,7 +88,7 @@ dans un second temps, une fois la V1 validée par une partie complète à trois
 | 3     | L8  | Incidents : mécanique et écrans 37/38           | plus tard             | après une V1 validée ; mapper les 3 incidents sur des composants précis              |
 | 3     | L9  | Polices et sons embarqués                       | **livré**             | pas de son dans la V1 ; pour L7 : voir « Pour L7 » dans L9                           |
 | 3     | L10 | Arbitre et classement                           | **livré**             | — (pour L11 : voir « Livré » dans L10)                                               |
-| 3     | L11 | Intégration, recette, répétition générale       | prêt à coder          | dépend de tous les lots au-dessus                                                    |
+| 3     | L11 | Intégration, recette, répétition générale       | **livré** (une machine) | essai sur les vrais PC et répétition générale (`RECETTE.md`) ; tests des 29 composants, 30 plaques animées |
 | 3     | L12 | Défis vocaux (priorité 2)                       | plus tard             | après une V1 validée ; test micros non fait (`REGLES.md` § 8)                        |
 
 ---
@@ -1101,12 +1101,107 @@ le crochet de `Serveur.arbitrer`, `ecrans/app/pages/arbitre.vue` et
 ## L11 — Intégration, recette, répétition générale
 
 **Ce qu'il livre** : build unique, essai sur les vrais PC, fiche arbitre,
-une partie complète à trois de bout en bout. Reprend `REGLES.md` § 7 et
-§ 11. Aussi : les tests navigateur des 29 composants pas encore manipulés,
-et la tenue de 30 plaques animées à la fois sur les PC de la salle
-(`SPEC_COMPOSANTS.md` § Reste à faire).
+une partie complète à trois de bout en bout. Reprend l'ancien lot 7
+« Intégration » de `REGLES.md` § 10, et § 11. ~~Reprend `REGLES.md` § 7 et
+§ 11.~~ La § 7 est l'ancien catalogue : la référence visait l'ancien lot 7
+(corrigé le 29 nov. 2026). Aussi : les tests navigateur des 29 composants
+pas encore manipulés, et la tenue de 30 plaques animées à la fois sur les PC
+de la salle (`SPEC_COMPOSANTS.md` § Reste à faire).
+
+**Fini quand** (décidé le 29 nov. 2026, en reprenant l'ancien lot 7) :
+`npm run build` puis `npm run poste` marchent sous PowerShell et Git Bash ;
+trois parties de suite, sans intervention, dans Chrome contre le serveur
+lancé ainsi, vont du nom de l'équipe à « Site en ligne », à la validation et
+au classement ; `mvn test`, `npm test`, `npm run typecheck` et `npm run
+test:navigateur` passent. Pour l'équipe, sur les vrais PC : trois parties de
+suite sans intervention technique (`RECETTE.md`).
 
 **Dépend de** : tous les lots au-dessus (L0 à L10).
+
+**Livré le 29 nov. 2026, sur une seule machine** :
+
+- Build et lancement, dans `02_code` (`package.json` sans dépendance,
+  mêmes commandes sous PowerShell et Git Bash, npm passant ses scripts à
+  cmd.exe sous Windows) :
+  - `npm run build` : `npm run generate` dans `frontend/ecrans`, puis
+    `mvn package` dans `backend` (tests Java compris). Sans réseau une fois
+    les dépendances en place (`mvn -o package` passe).
+  - `npm run poste -- --poste poste-1 --code <code> [--port 8080]`
+    (`poste.ts`) : fixe `MISEENPROD_CODE_ARBITRE`, `MISEENPROD_POSTE`,
+    `MISEENPROD_JOURNAL` et `MISEENPROD_RESULTATS` (dans
+    `02_code/backend/journal` et `resultats`, quel que soit le dossier de
+    lancement, sauf si ces deux-là sont déjà fixés), écrit les adresses du
+    poste pour les marque-pages, puis lance `java -jar` sur le jar de Payara
+    Micro de `~/.m2` (version du `pom.xml`). Node passe les arguments tels
+    quels : sous Git Bash, plus besoin de `MSYS_NO_PATHCONV`. Refuse de
+    démarrer sans code, sans WAR ou sans jar, et dit quoi faire.
+- Partie de bout en bout : `frontend/ecrans/tests/navigateur/partie-complete.test.ts`,
+  sauté sans `VRAI_SERVEUR` (mode d'emploi en tête du fichier). La vraie
+  page `/arbitre` et trois onglets `/jouer` : code, nom de l'équipe,
+  prénoms, « Ouvrir la démo », la partie, « Valider le résultat », puis
+  `/classement`. Trois parties de suite (`PARTIES`) : la 1re joue toute la
+  démo, les suivantes « Passer au lancement », la 3e est validée « au
+  calme ». Chaque onglet lit ses ordres à l'écran ; la commande est cherchée
+  par son libellé et la valeur se retrouve par la phrase de
+  `config/catalogue.json`. Le geste se fait au clavier, par l'écran, pour
+  les composants qui en ont un ; les 9 qui ne se jouent qu'à la souris
+  reçoivent par la connexion de l'onglet l'action que le composant
+  émettrait (voir plus bas).
+- `01_design/FICHE_ARBITRE.md` (à imprimer, une par poste) et
+  `01_design/RECETTE.md` (check-list de l'essai sur les vrais PC et de la
+  répétition générale, mesures de `REGLES.md` § 11 à remplir, ce qui n'a pas
+  pu être vérifié).
+- Rien de changé dans `engine/`, `modules/`, `contrat/`, `config/` ni
+  `src/core/`.
+
+**Essayé le 29 nov. 2026, sur une seule machine (Windows 11, Chrome)** :
+
+- `npm run build` sous PowerShell et sous Git Bash (1 min 10, 119 tests
+  Java) ; `mvn -o package` passe sans réseau.
+- `npm run poste` sous Git Bash puis sous PowerShell : `/jouer`, `/arbitre`
+  et `/classement` répondent 200 ; les résultats validés sont relus au
+  redémarrage (CL-23).
+- `partie-complete.test.ts` contre ce serveur : trois parties de suite,
+  sans redémarrage ni geste à la main, en 10 min 11. Chacune est livrée en
+  146 actions, sans erreur ni ordre expiré, en 2:16, 2:33 et 2:38 au chrono
+  (de 3 à 4 min de bout en bout, démo comprise). Les trois sont au
+  classement, rangées par temps, la 3e « au calme ». Deux essais ont échoué
+  avant : le test tapait le nom de l'équipe à la suite de l'ancien (voir
+  plus bas), puis une pause CL-21 due à la charge de la machine (voir plus
+  bas). Le test s'arrête maintenant tout de suite sur une pause.
+
+**Constats pour l'équipe** :
+
+- Neuf composants n'ont aucun geste au clavier : 33 badge, 28 câble,
+  17 cadran (les chiffres), 30 disquette (l'insertion), 36 dynamo,
+  14 manivelle, 11 radar, 34 relier, 32 schéma. Cela contredit le critère
+  « se manipule au clavier » de `SPEC_COMPOSANTS.md` ; à voir avec les tests
+  navigateur des 29 composants. Leur geste à la souris n'a donc pas été joué
+  dans une partie.
+- Pause CL-21 sans coupure réseau : à un essai, sur une machine chargée
+  (un jeu et un enregistreur vidéo en même temps), le fil de la partie a
+  pris environ 1,5 s de retard ; le serveur a cru les places A et B muettes
+  plus de 2 s (`pauseAfterMs`) et a mis la partie en pause. Le PC du serveur
+  doit donc être dédié au jeu (`RECETTE.md`). Si cela arrive sur les vrais
+  PC, `pauseAfterMs` est un réglage à revoir par l'équipe (pas touché).
+- `/arbitre` (L10) : après « Valider le résultat », le champ « Nom de
+  l'équipe » garde le nom de l'équipe précédente ; ce qu'on tape s'y
+  ajoute. Seul « Nouvelle équipe » le vide. Noté dans la fiche arbitre ; le
+  vider aussi à la validation tiendrait en une ligne d'`arbitre.vue`, à
+  décider par l'équipe (pas fait : périmètre de L10).
+- CL-31 (un joueur qui rejoue avec une autre équipe) : les règles ne disent
+  pas ce que devient le résultat de la seconde équipe. Noté dans la fiche
+  arbitre et dans `RECETTE.md`, à trancher.
+- La partie automatique n'hésite pas et ne parle pas : son temps ne dit
+  rien de la durée d'une vraie partie (`REGLES.md` § 11, risque principal).
+
+**Reste à faire par l'équipe, sur les vrais PC** (`RECETTE.md`) : réseau sans
+internet, adresse du serveur et pare-feu Windows, marque-pages, plein écran
+et zoom, mise à l'échelle de Windows, CL-20 à CL-23 et le PC de secours
+pour de vrai, classement commun par clé USB, trois parties de suite sans
+intervention technique, puis la répétition générale avec ses mesures. Et,
+sur demande à un agent : les tests navigateur des 29 composants et la tenue
+de 30 plaques animées.
 
 ## L12 — Défis vocaux (priorité 2)
 
