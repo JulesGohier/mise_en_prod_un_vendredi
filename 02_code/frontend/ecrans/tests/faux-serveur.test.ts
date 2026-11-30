@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { FAUX, LOGIQUES, type But } from '../faux-serveur/composants.ts'
 import { FaussePartie } from '../faux-serveur/partie.ts'
+import { GESTES, repartirGestes } from '../faux-serveur/gestes.ts'
 import { placer } from '../app/lib/grille.ts'
 import { LANCEMENTS, LEURRES, RESERVES } from '../faux-serveur/libelles.ts'
 import { LONGUEUR_MAX_LIBELLE } from '../app/lib/libelles.ts'
@@ -18,28 +19,40 @@ test('logique de chaque composant : la même que dans le catalogue', () => {
   assert.deepEqual(new Map(Object.entries(LOGIQUES)), logiqueCatalogue())
 })
 
-test('panneaux factices : la composition de etapes.json, sur la grille fixe de 5 × 4, 1 case chacun, lancement sur 02', () => {
+test('panneaux factices : les gestes de etapes.json, au plus gestureMax fois chacun, sur la grille fixe de 5 × 4, lancement en plus sur 02', () => {
   const emprises = empriseCatalogue()
   const partie = new FaussePartie({ config: CONFIG, graine: 9, journal: () => {} })
+  let graine = 7
+  const r = () => { graine = (graine * 16807) % 2147483647; return graine / 2147483647 }
   try {
     for (const [i, e] of CONFIG.stages.entries()) {
       partie.etape = i
-      const modules = partie['panneau'](e, true, new Set())
-      const compte: Record<string, Record<string, number>> = {}
-      for (const m of modules) {
-        const em = emprises.get(m.tag)!
-        compte[em] ??= {}
-        compte[em][LOGIQUES[m.tag]] = (compte[em][LOGIQUES[m.tag]] ?? 0) + 1
+      let gestes = null
+      for (let essai = 0; !gestes && essai < 100; essai++) gestes = repartirGestes(e.composition, e.gestureMax, r)
+      assert.ok(gestes, `${e.id} : répartition des gestes`)
+      const equipe: Record<string, number> = {}
+      const taille = Object.values(e.composition).reduce((a, b) => a + b, 0) / 3
+      for (const seat of ['A', 'B', 'C'] as const) {
+        const modules = partie['panneau'](e, gestes[seat], seat === 'B', false, new Set())
+        assert.equal(modules.length, taille + (seat === 'B' ? 1 : 0), `${e.id}, ${seat} : autant de commandes sur chaque panneau, le lancement en plus`)
+        const compte: Record<string, number> = {}
+        for (const m of modules.filter((x) => x.role !== 'lancement')) { // le lancement est hors variété (30 nov. 2026, soir)
+          const g = GESTES[m.tag]
+          compte[g] = (compte[g] ?? 0) + 1
+          equipe[g] = (equipe[g] ?? 0) + 1
+        }
+        for (const [g, n] of Object.entries(compte)) assert.ok(n <= e.gestureMax, `${e.id}, ${seat} : ${n} fois ${g}`)
+        const lancement = modules.filter((m) => m.role === 'lancement')
+        assert.equal(lancement.length, seat === 'B' ? 1 : 0, `${e.id}, ${seat} : bouton de lancement chez le porteur`)
+        if (seat === 'B') {
+          assert.equal(lancement[0].tag, 'MpChampignon')
+          assert.equal(lancement[0].props.color, 'var(--mp-launch)')
+        }
+        const vus = modules.map((m) => ({ id: m.id, component: m.tag, col: m.col, row: m.row }))
+        assert.deepEqual(partie.grille, { cols: 5, rows: 4 })
+        assert.deepEqual(placer(vus, 5, 4, (c) => emprises.get(c), true).erreurs, [], e.id)
       }
-      const attendu = Object.fromEntries(Object.entries(e.composition).filter(([, v]) => Object.keys(v).length))
-      assert.deepEqual(compte, attendu, e.id)
-      const lancement = modules.filter((m) => m.role === 'lancement')
-      assert.equal(lancement.length, 1, `${e.id} : un bouton de lancement`)
-      assert.equal(lancement[0].tag, 'MpChampignon')
-      assert.equal(lancement[0].props.color, 'var(--mp-launch)')
-      const vus = modules.map((m) => ({ id: m.id, component: m.tag, col: m.col, row: m.row }))
-      assert.deepEqual(partie.grille, { cols: 5, rows: 4 })
-      assert.deepEqual(placer(vus, 5, 4, (c) => emprises.get(c), true).erreurs, [], e.id)
+      assert.deepEqual(equipe, e.composition, `${e.id} : la composition de l'équipe`)
     }
   } finally { partie.arreter() }
 })

@@ -85,7 +85,9 @@ test('trois joueurs : accueil, démo complète, étape 1 complète, transition, 
       assert.ok(r.recus.some((m) => m.type === 'order' && m.lines.length === 0), `${r.seat} : « Reste à l'écoute »`)
       assert.equal(r.etat.panel?.stage, 2)
       assert.deepEqual([r.etat.panel?.cols, r.etat.panel?.rows], [5, 4], 'grille fixe, même en développement')
-      assert.equal(r.etat.modules.length, 11, 'les 11 commandes du développement, le reste en plaques vides')
+      // les 11 commandes du développement, le bouton de lancement en plus chez son porteur (30 nov. 2026, soir)
+      const lancement = r.etat.modules.some((m) => m.props.color === 'var(--mp-launch)') ? 1 : 0
+      assert.equal(r.etat.modules.length, 11 + lancement, 'les 11 commandes du développement (et le lancement), le reste en plaques vides')
     }
     // la démo : 9 actions d'équipe, sans pénalité ; puis l'étape 1 : 9 actions aussi
     const progres = robots[0].recus.filter((m) => m.type === 'progress')
@@ -182,10 +184,11 @@ test('erreurs : 2 s chacune, voyant orange, et trois erreurs en 5 s figent le pa
     const stop = fairejouer(serveur.partie, robots)
     await jusqua(() => robots.every((r) => r.etat.stage.phase === 'playing'), 15000, 'l\'étape 1')
     stop()
-    // un robot tape sur le gros bouton leurre (DEPLOY, SHIP IT…) : aucun ordre ne le demande
-    const a = robots[0]
+    // un robot tape sur le gros bouton leurre (DEPLOY, SHIP IT…) : aucun ordre ne le demande. Un seul par étape,
+    // sur le « appuyer » d'un joueur qui n'a pas le bouton (un geste au plus une fois par panneau, 30 nov. 2026)
+    const a = robots.find((r) => r.etat.modules.some((m) => LEURRES.includes(m.label)))
+    assert.ok(a, 'un leurre sur un panneau')
     const leurre = a.etat.modules.find((m) => LEURRES.includes(m.label))!
-    assert.ok(leurre, 'un leurre sur le panneau A')
     for (let i = 0; i < 3; i++) { a.connexion.action(leurre.id, { hits: 1 }); await attendre(350) }
     await jusqua(() => a.etat.figeJusqua > Date.now(), 2000, 'le gel du panneau')
     assert.equal(a.etat.figeMessage, 'Trop d\'erreurs : panneau figé')
@@ -220,11 +223,12 @@ test('voyant : vert jusqu\'au panneau suivant (même après ledMs et un rafraîc
     r.jouer = false
     r.rouvrir()
     await jusqua(() => r.etat.modules.find((m) => m.id === id)?.status === 'ok', 3000, 'le voyant vert après rafraîchissement')
-    // une erreur sur le leurre : orange, puis éteint (il n'a jamais été validé)
-    const leurre = r.etat.modules.find((m) => LEURRES.includes(m.label))!
-    r.connexion.action(leurre.id, { hits: 1 })
-    await jusqua(() => r.etat.modules.find((m) => m.id === leurre.id)?.status === 'ko', 2000, 'le voyant orange')
-    await jusqua(() => r.etat.modules.find((m) => m.id === leurre.id)?.status === null, 2000, 'le voyant éteint')
+    // une erreur sur le leurre (un seul par étape, chez qui l'a) : orange, puis éteint (il n'a jamais été validé)
+    const rl = robots.find((x) => x.etat.modules.some((m) => LEURRES.includes(m.label)))!
+    const leurre = rl.etat.modules.find((m) => LEURRES.includes(m.label))!
+    rl.connexion.action(leurre.id, { hits: 1 })
+    await jusqua(() => rl.etat.modules.find((m) => m.id === leurre.id)?.status === 'ko', 2000, 'le voyant orange')
+    await jusqua(() => rl.etat.modules.find((m) => m.id === leurre.id)?.status === null, 2000, 'le voyant éteint')
     // panneau suivant : plus aucun voyant
     r.jouer = true
     stop = fairejouer(serveur.partie, robots)

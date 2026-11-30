@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
  * Zone de l'ordre (REGLES.md § 3 et § 4) : l'ordre à annoncer, ses actions cochées au fur et
- * à mesure, et son compte à rebours. Jamais l'identifiant des modules visés (le serveur ne
- * l'envoie pas). Sans action : « Reste à l'écoute ». En prod, actions numérotées.
+ * à mesure, et son compte à rebours s'il en a un (aucun depuis le 30 nov. 2026 : l'ordre prend
+ * alors toute la largeur). Jamais l'identifiant des modules visés (le serveur ne l'envoie pas).
+ * Sans action : « Reste à l'écoute ». En prod, actions numérotées.
  */
 import type { Order, Phase } from '~/types/contrat'
 import { secondesRestantes } from '~/lib/temps'
@@ -22,7 +23,7 @@ const toutFait = computed(() => lignes.value.length > 0 && lignes.value.every((l
 </script>
 
 <template>
-  <section class="ordre" :class="{ 'ordre--urgent': urgent && !toutFait }" aria-live="polite">
+  <section class="ordre" :class="{ 'ordre--urgent': urgent && !toutFait, 'ordre--sans-limite': resteMs === null }" aria-live="polite">
     <template v-if="phase === 'demo-free'">
       <div class="ordre__message">
         <strong>Touchez à tout !</strong>
@@ -51,12 +52,9 @@ const toutFait = computed(() => lignes.value.length > 0 && lignes.value.every((l
           </li>
         </component>
       </div>
-      <div class="ordre__temps">
-        <template v-if="resteMs !== null">
-          <span class="ordre__secondes">{{ secondesRestantes(resteMs) }}<small> s</small></span>
-          <span class="ordre__jauge"><span class="ordre__reste" :style="{ width: `${(part ?? 0) * 100}%` }" /></span>
-        </template>
-        <span v-else class="ordre__illimite">sans limite</span>
+      <div v-if="resteMs !== null" class="ordre__temps">
+        <span class="ordre__secondes">{{ secondesRestantes(resteMs) }}<small> s</small></span>
+        <span class="ordre__jauge"><span class="ordre__reste" :style="{ width: `${(part ?? 0) * 100}%` }" /></span>
       </div>
     </template>
   </section>
@@ -103,7 +101,8 @@ const toutFait = computed(() => lignes.value.length > 0 && lignes.value.every((l
 .ordre__secondes small { font-size: 20px; }
 .ordre__jauge { width: 100%; height: 16px; padding: 2px; box-sizing: border-box; background: #08140f; border: 1px solid rgba(126, 240, 189, .5); overflow: hidden; }
 .ordre__reste { display: block; height: 100%; background: repeating-linear-gradient(90deg, var(--mp-screen-text, #7ef0bd) 0 8px, transparent 8px 11px); transition: width .1s linear; }
-.ordre__illimite { font-size: 16px; opacity: .7; }
+/* sans compte à rebours (30 nov. 2026) : pas de colonne des secondes */
+.ordre--sans-limite { grid-template-columns: minmax(0, 1fr); }
 .ordre--urgent .ordre__secondes { color: #ff6b6b; text-shadow: 0 0 10px rgba(255, 107, 107, .6); animation: ordre-urgent .5s ease-in-out infinite alternate; }
 .ordre--urgent .ordre__jauge { border-color: rgba(255, 107, 107, .7); }
 .ordre--urgent .ordre__reste { background: repeating-linear-gradient(90deg, #ff6b6b 0 8px, transparent 8px 11px); }

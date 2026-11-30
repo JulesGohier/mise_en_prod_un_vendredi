@@ -445,7 +445,7 @@ public final class Engine {
         Order o = new Order();
         o.launch = true;
         o.shape = List.of(l.holder);
-        o.totalMs = s.stage == 0 ? null : c.timing("launchOrderMs");
+        o.totalMs = s.stage == 0 ? null : c.optionalTiming("launchOrderMs"); // null : sans limite (décision du 30 nov. 2026)
         o.leftMs = o.totalMs;
         o.exclamation = exclamation(s.rng());
         o.lines.add(new Line(l.holder, l.module, Boolean.TRUE, "Faut " + button.logic.describe(button.config, Boolean.TRUE) + " !"));

@@ -5,8 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 import jakarta.json.Json;
+import jakarta.json.JsonArrayBuilder;
 import jakarta.json.JsonObject;
 import jakarta.json.JsonReader;
+import jakarta.json.JsonValue;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -31,12 +33,18 @@ import miseenprod.modules.Gagnants;
 final class Partie {
 
     static final GameConfig CONFIG = new GameConfig(lire("catalogue.json"), lire("etapes.json"));
+    /**
+     * Les minuteries d'avant le 30 nov. 2026 (15, 25 et 40 s par ordre, 15 s pour le lancement) : la config du jeu
+     * n'en a plus, mais le moteur sait toujours les appliquer si on les remet dans etapes.json.
+     */
+    static final GameConfig MINUTEE = minutee(CONFIG);
     static final int TICK = CONFIG.timing("tickMs");
     static final int LAST = CONFIG.lastStage();
 
     /** Une action d'ordre à faire maintenant, et qui la lit. */
     record Todo(String reader, Line line, boolean launch) {}
 
+    final GameConfig config;
     GameState s = GameState.initial();
     final List<GameEvent> journal = new ArrayList<>();
     final List<Outgoing> sent = new ArrayList<>();
@@ -52,22 +60,51 @@ final class Partie {
         }
     }
 
+    Partie() {
+        this(CONFIG);
+    }
+
+    Partie(GameConfig config) {
+        this.config = config;
+    }
+
+    private static GameConfig minutee(GameConfig c) {
+        List<Integer> ordres = List.of(0, 15_000, 15_000, 25_000, 25_000, 40_000, 40_000);
+        JsonArrayBuilder stages = Json.createArrayBuilder();
+        for (int i = 0; i <= c.lastStage(); i++)
+            stages.add(Json.createObjectBuilder(c.stage(i)).add("orderMs", i == 0 ? JsonValue.NULL : Json.createValue(ordres.get(i))));
+        JsonObject timings = Json.createObjectBuilder(c.etapes().getJsonObject("timings")).add("launchOrderMs", 15_000).build();
+        return new GameConfig(c.catalogue(), Json.createObjectBuilder(c.etapes()).add("timings", timings).add("stages", stages).build());
+    }
+
     static Partie lobby() {
-        Partie p = new Partie();
+        return lobby(CONFIG);
+    }
+
+    static Partie lobby(GameConfig config) {
+        Partie p = new Partie(config);
         p.send(new Setup("Les Robots"));
         for (String seat : Draw.SEATS) p.send(new Ready(seat, "Robot " + seat));
         return p;
     }
 
     static Partie demo(long seed) {
-        Partie p = lobby();
+        return demo(seed, CONFIG);
+    }
+
+    static Partie demo(long seed, GameConfig config) {
+        Partie p = lobby(config);
         p.send(new OpenDemo(seed));
         return p;
     }
 
     /** L'étape 1 en jeu, ses premiers ordres donnés : la démo est sautée et lancée. */
     static Partie stage1(long seed) {
-        Partie p = demo(seed);
+        return stage1(seed, CONFIG);
+    }
+
+    static Partie stage1(long seed, GameConfig config) {
+        Partie p = demo(seed, config);
         p.send(new SkipToLaunch());
         p.press();
         p.until(x -> x.s.phase.equals("playing"), 100);
@@ -76,14 +113,14 @@ final class Partie {
 
     /** Une autre partie qui part du même état : l'état n'est jamais modifié par le moteur. */
     Partie fork() {
-        Partie p = new Partie();
+        Partie p = new Partie(config);
         p.s = s;
         p.seq = seq;
         return p;
     }
 
     List<Outgoing> send(GameEvent e) {
-        StepResult r = Engine.step(s, e, CONFIG);
+        StepResult r = Engine.step(s, e, config);
         s = r.state();
         last = r.out();
         journal.add(e);
@@ -135,6 +172,13 @@ final class Partie {
         return act(module(l), win(module(l), l.goal));
     }
 
+    /** Un module libre (ni réservé ni bouton de lancement) de cette logique, chez la première place qui en a un. */
+    Module free(String logic) {
+        return Draw.SEATS.stream().flatMap(seat -> s.modules.values().stream()
+                .filter(m -> m.seat.equals(seat) && !m.reserved && !m.plate.launch() && m.logic.logic().equals(logic)))
+                .findFirst().orElseThrow();
+    }
+
     /** Un module libre (ni réservé ni bouton de lancement) de cette logique, chez cette place. */
     Module free(String seat, String logic) {
         return s.modules.values().stream()
@@ -162,7 +206,7 @@ final class Partie {
      * {@code idle} leur dit de laisser, sans toucher deux fois un module en moins de 300 ms (CL-04).
      */
     void robots(Predicate<Partie> stop, Predicate<Todo> idle, int maxTicks) {
-        int repeat = CONFIG.timing("repeatIgnoreMs");
+        int repeat = config.timing("repeatIgnoreMs");
         for (int t = 0; !stop.test(this); t++) {
             if (t >= maxTicks) fail("bloqué : " + s.phase + ", étape " + s.stage + ", chrono " + s.chrono);
             for (Todo todo : todo()) {

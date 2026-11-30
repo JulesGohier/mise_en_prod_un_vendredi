@@ -39,6 +39,50 @@ datent d'avant. Ce qui a changé :
 
 ---
 
+## Révision du 30 nov. 2026 (soir) : après la première partie
+
+Trois retours de la première partie, tranchés par Jules (`REGLES.md` § 1 à 5) :
+
+1. **Variété** : un même geste (appuyer, tourner, taper un code… 21 gestes)
+   au plus une fois par panneau, deux en prod. Composition par geste et pour
+   l'équipe ; la démo passe à 7 commandes par joueur. Le bouton de lancement
+   ne compte ni parmi les commandes ni dans la variété : il s'ajoute chez son
+   porteur, et « Livrer le site » n'est plus une action des ordres de la
+   prod (54 actions en prod, 129 en tout avec les lancements, 128 avant).
+2. **Plus de compte à rebours** : ni sur les ordres (`orderMs` à null
+   partout), ni sur l'ordre de lancement (`timings.launchOrderMs` à null).
+   La limite de 12 min de la partie reste.
+3. **État final des composants à plusieurs clics** : jugé 1,5 s après le
+   dernier contact (`timings.settleMs`) ; le digicode et les autres saisies
+   gardent leur touche ✓.
+
+Ce qui a changé, par lot :
+
+- L1 : `config/catalogue.json` (clés `gesture` et `settle` de chaque
+  composant) ; `config/etapes.json` (`composition` par geste et pour
+  l'équipe, `gestureMax`, `orderMs` et `launchOrderMs` à null, `settleMs`,
+  `settleReplyMs`). `CatalogueTest` vérifie les gestes, les compositions et
+  qu'aucun geste ne manque de libellés sur deux étapes voisines.
+- L2 : `Draw.java` répartit les gestes entre les trois panneaux (au plus
+  `gestureMax` chacun ; le bouton de lancement en plus chez son porteur) et
+  reprend toute la partie si une étape bute sur la précédente (paires
+  pièges de la prod). Les ordres de la prod n'ont plus de place pour
+  « Livrer le site ». `DrawTest` : 1 000 graines.
+- L5 : `lib/attente.ts` et `useJeu` (état final après `settleMs` sans
+  contact) ; zone de l'ordre sans colonne des secondes quand il n'y a pas de
+  limite ; le faux serveur compose par geste (`faux-serveur/gestes.ts`), avec
+  un seul leurre par étape.
+- L6 : ordre de lancement sans limite si `launchOrderMs` est null ;
+  `RobotsTest` attend 129 actions. Les tests d'expiration (CL-01, CL-02, CL-14, pause) tournent avec les
+  minuteries d'avant (`Partie.MINUTEE`) : le mécanisme reste dans le moteur.
+- Rien ne change dans `contrat/` ni dans la bibliothèque `mise-en-prod-ui`.
+
+**À vérifier à l'essai** : la composition par geste (`REGLES.md` § 3) est
+une première proposition, à rejouer ; la durée d'une partie sans compte à
+rebours (12 min suffisent-elles ?) ; 1,5 s d'attente sur les compteurs.
+
+---
+
 ## ⚠ Point à vérifier avant le lot 2 (Tirage)
 
 Le tableau de composition des panneaux de `REGLES.md` § 3 (colonnes
@@ -99,12 +143,12 @@ dans un second temps, une fois la V1 validée par une partie complète à trois
 | ----- | --- | ----------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------ |
 | —     | —   | Composants Vue (bibliothèque `mise-en-prod-ui`) | **livré (prototype)** | 14 composants redessinés à plat le 30 nov. ; revue par l'équipe, essai à la souris sur les vrais PC, tests sur les 29 composants restants — voir `SPEC_COMPOSANTS.md` |
 | 0     | L0  | Socle et contrats                               | **livré**             | —                                                                                    |
-| 1     | L1  | Catalogue des commandes                         | **livré**             | relecture des textes par l'équipe                                                    |
-| 1     | L2  | Tirage équitable (Java)                         | **livré**             | — (pour L6 : voir « Livré » dans L2)                                                 |
+| 1     | L1  | Catalogue des commandes                         | **livré**             | relecture des textes par l'équipe ; 30 nov. (soir) : gestes, composition par geste, plus de compte à rebours |
+| 1     | L2  | Tirage équitable (Java)                         | **livré**             | — (pour L6 : voir « Livré » dans L2) ; 30 nov. (soir) : un geste au plus une fois par panneau |
 | 1     | L3  | Logiques des composants — simples               | **livré**             | — (pour L6 : voir « Livré » dans L3)                                                 |
 | 1     | L4  | Logiques des composants — composées             | **livré**             | — (pour L6 : voir « Livré » dans L3 et L4)                                           |
-| 1     | L5  | Écran joueur (Nuxt)                             | **livré**             | — (pour L11 : voir « Branché au vrai serveur » dans L5) ; 30 nov. : attente du verdict, aspect terminal, grilles d'essai du bac à sable |
-| 2     | L6  | Moteur de partie (Java)                         | **livré**             | — (pour L7 : voir « Livré » dans L6)                                                 |
+| 1     | L5  | Écran joueur (Nuxt)                             | **livré**             | — (pour L11 : voir « Branché au vrai serveur » dans L5) ; 30 nov. : attente du verdict, aspect terminal, grilles d'essai du bac à sable ; 30 nov. (soir) : état final après 1,5 s, ordre sans secondes |
+| 2     | L6  | Moteur de partie (Java)                         | **livré**             | — (pour L7 : voir « Livré » dans L6) ; 30 nov. (soir) : lancement sans limite, hors des ordres de la prod |
 | 2     | L7  | Serveur (Jakarta EE 11 / WebSocket)             | **livré**             | — (pour L10 : voir « Livré » dans L7)                                                |
 | 3     | L8  | Incidents : mécanique et écrans 37/38           | plus tard             | après une V1 validée ; mapper les 3 incidents sur des composants précis              |
 | 3     | L9  | Polices et sons embarqués                       | **livré**             | pas de son dans la V1 ; pour L7 : voir « Pour L7 » dans L9                           |

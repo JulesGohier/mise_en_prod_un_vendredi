@@ -58,22 +58,30 @@ class DrawTest {
         assertEquals(d.roles().get(roles.get(1)), st.holder(), where + " : porteur");
     }
 
-    /** Quotas par emprise, 1 case par plaque dans la grille de l'étape (5 × 4) sans chevauchement, bouton chez le porteur, paires pièges groupées. */
+    /**
+     * Composition par geste (un geste au plus gestureMax fois par panneau, autant de commandes sur chacun, le bouton de
+     * lancement en plus chez son porteur et hors variété), 1 case par plaque dans la grille de l'étape (5 × 4) sans
+     * chevauchement, paires pièges entières.
+     */
     Set<String> panneaux(JsonObject s, Draw.Stage st, String where) {
-        Map<String, Integer> quota = new HashMap<>();
-        s.getJsonObject("composition").forEach((fp, logics) -> logics.asJsonObject().forEach((logic, n) -> {
-            if (((JsonNumber) n).intValue() > 0) quota.put(fp + "/" + logic, ((JsonNumber) n).intValue());
-        }));
+        Map<String, Integer> composition = new HashMap<>();
+        s.getJsonObject("composition").forEach((g, n) -> composition.put(g, ((JsonNumber) n).intValue()));
+        int max = s.getInt("gestureMax");
+        int taille = composition.values().stream().mapToInt(Integer::intValue).sum() / 3;
+        Map<String, Integer> equipe = new HashMap<>();
         List<String> labels = new ArrayList<>();
         Map<String, Integer> traps = new HashMap<>();
         int launches = 0;
         for (String seat : SEATS) {
-            Map<String, Integer> lu = new HashMap<>();
+            Map<String, Integer> gestes = new HashMap<>();
             int rows = s.getInt("rows"), cols = s.getInt("cols");
             boolean[][] used = new boolean[rows][cols];
             for (Draw.Plate p : st.panels().get(seat)) {
                 JsonObject comp = COMPS.getJsonObject(p.entry().getString("component"));
-                lu.merge(comp.getString("footprint") + "/" + comp.getString("logic"), 1, Integer::sum);
+                if (!p.launch()) { // le bouton de lancement ne compte pas dans la variété (30 nov. 2026, soir)
+                    gestes.merge(comp.getString("gesture"), 1, Integer::sum);
+                    equipe.merge(comp.getString("gesture"), 1, Integer::sum);
+                }
                 labels.add(p.entry().getString("label"));
                 if (p.entry().containsKey("trap")) traps.merge(p.entry().getString("trap"), 1, Integer::sum);
                 if (p.launch()) {
@@ -86,8 +94,10 @@ class DrawTest {
                 assertTrue(!used[p.row() - 1][p.col() - 1], where + " : chevauchement, " + p);
                 used[p.row() - 1][p.col() - 1] = true;
             }
-            assertEquals(quota, lu, where + ", panneau " + seat);
+            assertEquals(taille + (seat.equals(st.holder()) ? 1 : 0), st.panels().get(seat).size(), where + ", panneau " + seat);
+            gestes.forEach((g, n) -> assertTrue(n <= max, where + ", panneau " + seat + " : " + n + " fois " + g));
         }
+        assertEquals(composition, equipe, where);
         assertEquals(1, launches, where);
         Set<String> unique = new HashSet<>(labels);
         assertEquals(labels.size(), unique.size(), where + " : libellé en double");
@@ -107,27 +117,21 @@ class DrawTest {
             List<List<String>> orders = st.orders().get(reader);
             assertEquals(s.getInt("ordersPerPlayer"), orders.size(), where + ", lecteur " + reader);
             int[] lu = new int[3];
-            int shorter = 0;
             for (List<String> o : orders) {
-                if (o.size() == size - 1) shorter++;
-                else assertEquals(size, o.size(), where + ", lecteur " + reader);
+                assertEquals(size, o.size(), where + ", lecteur " + reader);
                 if (prod) assertTrue(new HashSet<>(o).size() >= 2, where + " : un ordre de prod vise un seul joueur");
                 for (String t : o) {
                     lu[(SEATS.indexOf(t) - r + 3) % 3]++;
                     onPanel.merge(t, 1, Integer::sum);
                 }
             }
-            // en prod, « Livrer le site » compte dans les 18 actions de l'annonceur
-            int launch = prod && reader.equals(st.announcer()) ? 1 : 0;
-            assertEquals(launch, shorter, where + ", lecteur " + reader);
-            if (launch == 1) lu[(SEATS.indexOf(st.holder()) - r + 3) % 3]++;
             assertEquals(List.of(split.getInt("own"), split.getInt("first"), split.getInt("second")),
                     List.of(lu[0], lu[1], lu[2]), where + ", lecteur " + reader);
         }
         if (prod)
             for (String seat : SEATS)
                 assertEquals(st.panels().get(seat).size(), onPanel.get(seat) + (seat.equals(st.holder()) ? 1 : 0),
-                        where + " : en prod, chaque commande du panneau " + seat + " sert une fois");
+                        where + " : en prod, chaque commande du panneau " + seat + " sert une fois, le lancement en plus");
     }
 
     @Test
@@ -138,11 +142,10 @@ class DrawTest {
         assertEquals(List.of(List.of("C"), List.of("A"), List.of("C"), List.of("A")), byId.get("dev").orders().get("B"));
         assertEquals(List.of(List.of("A", "B"), List.of("C", "A")), byId.get("build").orders().get("A"));
         assertEquals(List.of(List.of("C", "A"), List.of("B", "C"), List.of("A", "B")), byId.get("tests").orders().get("C"));
+        // « Livrer le site » n'est plus dans les ordres (30 nov. 2026, soir) : le dernier ordre de l'annonceur est entier
         Draw.Stage prod = byId.get("prod");
         List<List<String>> annonce = prod.orders().get(prod.announcer());
-        List<String> dernier = new ArrayList<>(List.of(prod.announcer(), next(prod.announcer(), 1), next(prod.announcer(), 2)));
-        dernier.remove(prod.holder());
-        assertEquals(dernier, annonce.get(annonce.size() - 1), "dernier ordre de l'annonceur, sans le porteur");
+        assertEquals(List.of(prod.announcer(), next(prod.announcer(), 1), next(prod.announcer(), 2)), annonce.get(annonce.size() - 1));
     }
 
     static String next(String seat, int k) {

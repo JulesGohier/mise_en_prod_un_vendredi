@@ -29,8 +29,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Contrôle de config/catalogue.json (lot L1), à relancer après chaque retouche des textes :
- * composants, libellés (22 caractères, pas de doublon), phrases, paires pièges, quotas par emprise,
- * grille de 5 × 4 à toutes les étapes (6 × 5 avant le 30 nov. 2026).
+ * composants, libellés (22 caractères, pas de doublon), phrases, paires pièges, compositions par geste
+ * (un geste au plus gestureMax fois par panneau, décision du 30 nov. 2026), grille de 5 × 4 à toutes les étapes.
  * Format : SPEC_LOTS.md, lot L1.
  */
 class CatalogueTest {
@@ -67,14 +67,14 @@ class CatalogueTest {
         return comps.getJsonObject(e.getString("component"));
     }
 
-    /** Emprise et logique : "1/appui", "2v/choix"… */
-    String seau(JsonObject e) {
-        return comp(e).getString("footprint") + "/" + comp(e).getString("logic");
+    /** Le geste d'une entrée : appuyer, tourner, taper… (clé gesture de son composant). */
+    String geste(JsonObject e) {
+        return comp(e).getString("gesture");
     }
 
     Map<String, Integer> compter(List<JsonObject> entrees) {
         Map<String, Integer> n = new HashMap<>();
-        entrees.forEach(e -> n.merge(seau(e), 1, Integer::sum));
+        entrees.forEach(e -> n.merge(geste(e), 1, Integer::sum));
         return n;
     }
 
@@ -159,7 +159,7 @@ class CatalogueTest {
 
     @Test
     void boutonDeLancement() {
-        assertEquals("1/appui", seau(launch));
+        assertEquals("appuyer", geste(launch));
         Set<String> ids = new TreeSet<>();
         stages.forEach(s -> ids.add(s.getString("id")));
         assertEquals(ids, new TreeSet<>(launch.getJsonObject("buttons").keySet()));
@@ -167,39 +167,63 @@ class CatalogueTest {
     }
 
     @Test
-    void compositionsEtQuotasParEmprise() {
+    void chaqueComposantAUnGeste() {
+        Set<String> gestes = Set.of("appuyer", "maintenir", "marteler", "basculer", "cocher", "tourner", "glisser", "compter",
+                "taper", "écrire", "allumer", "viser", "arrêter", "brancher", "couper", "insérer", "diriger", "tracer", "badger",
+                "relier", "enchaîner", "lire");
+        comps.forEach((tag, c) -> assertTrue(gestes.contains(c.asJsonObject().getString("gesture", "")), "geste de " + tag));
+        // REGLES.md § 4 : l'état final de ces composants est jugé après settleMs sans contact (décision du 30 nov. 2026)
+        Set<String> attente = new TreeSet<>();
+        comps.forEach((tag, c) -> { if (c.asJsonObject().getBoolean("settle", false)) attente.add(tag); });
+        assertEquals(new TreeSet<>(Set.of("MpCompteur", "MpPotar", "MpLevierCrans", "MpVanne", "MpCurseur", "MpManivelle",
+                "MpSelecteur", "MpDiodes", "MpDip", "MpMatrice", "MpMixage")), attente);
+    }
+
+    @Test
+    void compositionsParGeste() {
         Map<String, Integer> dispo = compter(commands);
+        // hors paire piège : une étape sans paire (cahier, développement) ne tire que celles-là
+        Map<String, Integer> sansPiege = compter(commands.stream().filter(e -> !e.containsKey("trap")).toList());
         Map<String, Integer> dispoDemo = compter(demo);
+        List<Integer> paires = new ArrayList<>();
         List<Map<String, Integer>> besoins = new ArrayList<>();
         for (JsonObject s : stages) {
             String id = s.getString("id");
-            int commandes = 0;
+            int max = s.getInt("gestureMax");
+            int equipe = 0;
             Map<String, Integer> besoin = new HashMap<>();
-            for (var f : s.getJsonObject("composition").entrySet())
-                for (var l : f.getValue().asJsonObject().entrySet()) {
-                    int n = ((JsonNumber) l.getValue()).intValue();
-                    commandes += n;
-                    besoin.put(f.getKey() + "/" + l.getKey(), 3 * n);
-                }
+            for (var g : s.getJsonObject("composition").entrySet()) {
+                int n = ((JsonNumber) g.getValue()).intValue();
+                assertTrue(dispo.containsKey(g.getKey()) || dispoDemo.containsKey(g.getKey()), id + " : geste inconnu " + g.getKey());
+                assertTrue(n > 0 && n <= 3 * max, id + ", " + g.getKey() + " : " + n + " pour trois panneaux, " + max + " au plus chacun");
+                equipe += n;
+                besoin.put(g.getKey(), n); // le bouton de lancement est en plus, hors composition (30 nov. 2026, soir)
+            }
+            int commandes = equipe / 3;
             // grille fixe (REGLES.md § 3) : 5 × 4 partout depuis le 30 nov. 2026, 1 case par commande, les cases libres en plaques vides
             assertEquals(List.of(5, 4), List.of(s.getInt("cols"), s.getInt("rows")), "grille : " + id);
-            assertTrue(commandes <= s.getInt("cols") * s.getInt("rows"), "plus de commandes que de cases : " + id);
-            assertTrue(besoin.getOrDefault("1/appui", 0) > 0, "pas de place pour le bouton de lancement : " + id);
+            assertEquals(0, equipe % 3, "chaque panneau a autant de commandes : " + id);
+            assertTrue(commandes + 1 <= s.getInt("cols") * s.getInt("rows"), "plus de commandes et de lancement que de cases : " + id);
+            assertTrue(max == 1 || id.equals("prod"), "un geste au plus une fois par panneau, deux en prod : " + id);
             int lues = s.getInt("ordersPerPlayer") * s.getInt("actionsPerOrder");
             JsonObject split = s.getJsonObject("split");
             assertEquals(lues, split.getInt("own") + split.getInt("first") + split.getInt("second"), "split : " + id);
             // en prod tout sert : chaque joueur lit autant d'actions qu'un panneau a de commandes (REGLES.md § 4)
             if (id.equals("prod")) assertEquals(lues, commandes, "en prod, tout sert");
             if (id.equals("demo")) besoin.forEach((k, n) -> assertTrue(dispoDemo.getOrDefault(k, 0) >= n, "démo, " + k + " : il en faut " + n));
-            else besoins.add(besoin);
+            else {
+                besoins.add(besoin);
+                paires.add(s.getInt("trapPairs"));
+            }
         }
-        // aucun libellé dans deux étapes qui se suivent : chaque seau doit couvrir deux étapes voisines
+        // aucun libellé dans deux étapes qui se suivent : chaque geste doit couvrir deux étapes voisines
         for (int i = 0; i + 1 < besoins.size(); i++) {
             Map<String, Integer> somme = new HashMap<>(besoins.get(i));
             besoins.get(i + 1).forEach((k, n) -> somme.merge(k, n, Integer::sum));
             int etape = i + 1;
-            somme.forEach((k, n) -> assertTrue(dispo.getOrDefault(k, 0) >= n,
-                    k + " : il en faut " + n + " pour les étapes " + etape + " et " + (etape + 1) + ", il y en a " + dispo.getOrDefault(k, 0)));
+            Map<String, Integer> d = paires.get(i) + paires.get(i + 1) == 0 ? sansPiege : dispo;
+            somme.forEach((k, n) -> assertTrue(d.getOrDefault(k, 0) >= n,
+                    k + " : il en faut " + n + " pour les étapes " + etape + " et " + (etape + 1) + ", il y en a " + d.getOrDefault(k, 0)));
         }
     }
 }

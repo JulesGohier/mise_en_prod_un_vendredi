@@ -50,7 +50,7 @@ test('les réglages viennent de config/etapes.json : reconnexion toutes les 0,5 
   assert.equal(reglages.pingMs, 1000)
   assert.equal(reglages.nbEtapes, 6)
   assert.deepEqual(reglages.grille, { cols: 5, rows: 4 }, 'grille fixe : celle de la prod (5 × 4 depuis le 30 nov. 2026)')
-  assert.deepEqual(reglages.etapes.map((e) => e.commandes), [9, 9, 11, 12, 14, 15, 18], 'commandes par joueur (composition de L1, grille de 5 × 4)')
+  assert.deepEqual(reglages.etapes.map((e) => e.commandes), [7, 9, 11, 12, 14, 15, 18], 'commandes par joueur (composition par geste du 30 nov. 2026, grille de 5 × 4)')
 })
 
 test('adresse du WebSocket : même adresse que la page, autre port, ou adresse complète', () => {

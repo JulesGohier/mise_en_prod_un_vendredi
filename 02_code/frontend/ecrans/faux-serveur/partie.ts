@@ -11,9 +11,10 @@
  */
 import { randomInt, randomUUID } from 'node:crypto'
 import type { OverviewMessage, Order, Phase, Progress, Seat, ServerMessage, Stage } from '../app/types/contrat.ts'
-import { ranger, type Emprise } from '../app/lib/grille.ts'
-import { FAUX, LOGIQUES, choisir, fauxComposant, type But, type FauxComposant, type Hasard, type Payload } from './composants.ts'
+import { ranger } from '../app/lib/grille.ts'
+import { FAUX, choisir, fauxComposant, type But, type FauxComposant, type Hasard, type Payload } from './composants.ts'
 import { EXCLAMATIONS, LANCEMENTS, LEURRES, RESERVES, type Commande } from './libelles.ts'
+import { GESTES, GESTE_LANCEMENT, repartirGestes } from './gestes.ts'
 
 // ---------- configuration (forme de config/etapes.json) ----------
 export interface ConfigEtape {
@@ -23,13 +24,15 @@ export interface ConfigEtape {
   launch: { announcer: string; holder: string } | null
   /** ancienne règle (grilles 4 × 3) : sans effet depuis la grille fixe (5 × 4) */
   singleCell?: boolean
-  /** par panneau de joueur : { emprise: { logique: nombre } } (lot L1) */
-  composition: Record<string, Record<string, number>>
+  /** au plus tant de fois le même geste sur un panneau : 1, ou 2 en prod (décision du 30 nov. 2026) */
+  gestureMax: number
+  /** pour l'équipe : { geste: nombre de commandes } (lot L1, décision du 30 nov. 2026) */
+  composition: Record<string, number>
 }
 export interface ConfigJeu {
   penalties: { errorMs: number; expiredOrderMs: number; launchMs: number }
   timings: {
-    tickMs: number; limitMs: number; launchOrderMs: number; launchCountdownMs: number; launchLockMs: number
+    tickMs: number; limitMs: number; launchOrderMs: number | null; launchCountdownMs: number; launchLockMs: number
     transitionMs: number; nextOrderDelayMs: number; correctionMs: number; repeatIgnoreMs: number
     spam: { errors: number; windowMs: number; freezeMs: number }
     ledMs: number; demoFreeMs: number; pingMs: number; pauseAfterMs: number; resumeCountdownMs: number
@@ -360,11 +363,16 @@ export class FaussePartie {
     const e = this.cfg.stages[this.etape]
     const lancement = roles ?? (e.launch ? { annonceur: this.roles[e.launch.announcer], porteur: this.roles[e.launch.holder] } : null)
     const utilises = new Set<string>()
+    let gestes = null
+    for (let essai = 0; !gestes && essai < 100; essai++) gestes = repartirGestes(e.composition, e.gestureMax, this.r)
+    if (!gestes) throw new Error(`étape ${e.id} : composition impossible à répartir (etapes.json)`)
+    // un gros bouton leurre par étape, à partir de l'étape 1, sur le « appuyer » d'un joueur qui n'a pas le bouton
+    const leurreChez = this.etape > 0 ? this.liste().find((p) => p.seat !== lancement?.porteur)?.seat : undefined
     for (const p of this.liste()) {
       this.libererOrdre(p)
       p.ordre = null
       p.prochainDans = null
-      p.panneau = this.panneau(e, p.seat === lancement?.porteur, utilises)
+      p.panneau = this.panneau(e, gestes[p.seat], p.seat === lancement?.porteur, p.seat === leurreChez, utilises)
       p.scenario = this.scenario(e, p.seat)
       p.figeJusqua = 0
       p.erreurs = []
@@ -384,25 +392,21 @@ export class FaussePartie {
   }
 
   /**
-   * Panneau d'un joueur selon la composition de l'étape (etapes.json, lot L1) : un créneau par
-   * commande (emprise, logique), le bouton de lancement (02, MpChampignon) sur un créneau
-   * « 1 / appui » de son porteur, un gros bouton leurre sur un autre à partir de l'étape 1.
-   * Grille fixe (REGLES.md § 3, décision du 28 nov. 2026, soir) : celle de la prod à toutes les
-   * étapes, chaque module sur 1 case, les cases libres restent vides. Le composant est choisi
-   * dans la logique et l'emprise de son créneau (l'emprise ne fait plus que varier les types).
+   * Panneau d'un joueur selon ses gestes (gestes.ts, comme le tirage du vrai serveur) : un créneau par
+   * commande, le bouton de lancement (02, MpChampignon) en plus chez son porteur, hors composition, et sur le
+   * « appuyer » d'un autre joueur un gros bouton leurre, qu'aucun ordre ne demande (`leurre`). Grille fixe (REGLES.md § 3) : chaque module
+   * sur 1 case, les cases libres restent vides. Le composant est choisi parmi ceux du geste.
    * Composants et libellés factices ; placement tiré au hasard (le vrai : lot L2).
    */
-  private panneau(e: ConfigEtape, porteBouton: boolean, utilises: Set<string>): ModuleFaux[] {
+  private panneau(e: ConfigEtape, gestes: Record<string, number>, porteBouton: boolean, leurre: boolean, utilises: Set<string>): ModuleFaux[] {
     const { cols, rows } = this.grille
-    const creneaux: { emprise: Emprise; logique: string; role: ModuleFaux['role'] }[] = []
-    for (const [emprise, parLogique] of Object.entries(e.composition)) {
-      for (const [logique, n] of Object.entries(parLogique)) for (let i = 0; i < n; i++) creneaux.push({ emprise: emprise as Emprise, logique, role: 'normal' })
-    }
-    const appuis = melanger(this.r, creneaux.filter((c) => c.emprise === '1' && c.logique === 'appui'))
-    if (porteBouton && appuis.length) appuis.shift()!.role = 'lancement'
-    if (this.etape > 0 && appuis.length > 1) appuis.shift()!.role = 'leurre'
-    const choisis = melanger(this.r, creneaux).map((c) => ({ ...c, f: c.role === 'normal' ? this.composantPour(c.emprise, c.logique) : fauxComposant('MpChampignon')! }))
-    // chaque module sur 1 case, à une case tirée au hasard parmi les 30
+    const creneaux: { geste: string; role: ModuleFaux['role'] }[] = []
+    for (const [geste, n] of Object.entries(gestes)) for (let i = 0; i < n; i++) creneaux.push({ geste, role: 'normal' })
+    const appuis = melanger(this.r, creneaux.filter((c) => c.geste === GESTE_LANCEMENT))
+    if (leurre && appuis.length) appuis.shift()!.role = 'leurre'
+    if (porteBouton) creneaux.push({ geste: GESTE_LANCEMENT, role: 'lancement' })
+    const choisis = melanger(this.r, creneaux).map((c) => ({ ...c, f: c.role === 'normal' ? this.composantPour(c.geste) : fauxComposant('MpChampignon')! }))
+    // chaque module sur 1 case, à une case tirée au hasard parmi les 20
     const pos = ranger(choisis.map(() => '1' as const), cols, rows, this.r)
     const modules: ModuleFaux[] = []
     choisis.forEach(({ f, role }, i) => {
@@ -420,12 +424,12 @@ export class FaussePartie {
     return modules
   }
 
-  /** un composant factice pour un créneau (emprise du catalogue, logique) */
-  private composantPour(emprise: Emprise, logique: string): FauxComposant {
-    const candidats = FAUX.filter((f) => LOGIQUES[f.tag] === logique && f.emprise === emprise)
+  /** un composant factice pour un créneau : un de ce geste, de préférence avec un but qu'on sait jouer */
+  private composantPour(geste: string): FauxComposant {
+    const candidats = FAUX.filter((f) => GESTES[f.tag] === geste)
     const jouables = candidats.filter((f) => f.but && (!this.o.clavier || f.clavier))
     if (jouables.length && this.r() < (this.o.clavier ? 0.9 : 0.8)) return choisir(this.r, jouables)
-    return choisir(this.r, candidats.length ? candidats : FAUX.filter((f) => f.emprise === emprise))
+    return choisir(this.r, candidats.length ? candidats : FAUX)
   }
 
   private commande_(f: FauxComposant, role: ModuleFaux['role'], utilises: Set<string>): Commande {

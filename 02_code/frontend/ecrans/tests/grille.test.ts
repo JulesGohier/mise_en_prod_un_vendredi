@@ -49,7 +49,7 @@ test('chaque étape tient dans la grille de la prod (5 × 4), avec des plaques v
   const prod = CONFIG.stages[CONFIG.stages.length - 1]
   assert.deepEqual([prod.cols, prod.rows], [5, 4])
   for (const s of CONFIG.stages) {
-    const n = Object.values(s.composition).flatMap((x) => Object.values(x)).reduce((a, b) => a + b, 0)
+    const n = Object.values(s.composition).reduce((a, b) => a + b, 0) / 3 // pour l'équipe : un panneau en a le tiers
     assert.ok(n <= prod.cols * prod.rows, `${s.id} : ${n} commandes`)
     const places = ranger(Array<Emprise>(n).fill('1'), prod.cols, prod.rows, Math.random)
     assert.ok(places.every((p) => p !== null), s.id)

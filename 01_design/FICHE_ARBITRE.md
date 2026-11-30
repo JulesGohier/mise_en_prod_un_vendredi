@@ -121,8 +121,9 @@ Valeurs de `02_code/config/etapes.json` au 29 nov. 2026 : si l'équipe les
 change, mettre ce mémo à jour.
 
 - Temps final : chrono des six étapes plus les pénalités. La démo ne compte pas.
-- Pénalités : erreur 2 s, ordre expiré 5 s, bouton de lancement pressé trop tôt
-  ou pas à temps 10 s, écran montré 15 s.
+- Pénalités : erreur 2 s, bouton de lancement pressé trop tôt 10 s, écran
+  montré 15 s. Aucun ordre n'a de compte à rebours (30 nov. 2026) : rien
+  n'expire.
 - À 12:00 au chrono, pénalités non comprises, la partie s'arrête sur
   « Déploiement annulé ». L'équipe est classée après tous les sites livrés.
 - Classement des sites livrés : le meilleur temps final, puis le moins

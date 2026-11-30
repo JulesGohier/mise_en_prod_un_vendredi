@@ -9,6 +9,12 @@ public record GameConfig(JsonObject catalogue, JsonObject etapes) {
         return etapes.getJsonObject("timings").getInt(key);
     }
 
+    /** Une durée qui peut valoir null (sans limite) : l'ordre de lancement depuis le 30 nov. 2026. */
+    Integer optionalTiming(String key) {
+        JsonObject t = etapes.getJsonObject("timings");
+        return t.isNull(key) ? null : t.getInt(key);
+    }
+
     int spam(String key) {
         return etapes.getJsonObject("timings").getJsonObject("spam").getInt(key);
     }

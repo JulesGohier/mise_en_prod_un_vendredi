@@ -7,6 +7,7 @@ import { Connexion, adresseServeur, type EtatConnexion, type MemoireOnglet } fro
 import { appliquer, creerEtat, type EtatJeu } from '~/lib/etat'
 import { reglages } from '~/lib/reglages'
 import { creerRetenue, debutGeste, finGeste, liberer, mettreDeCote, vider } from '~/lib/retenue'
+import { creerAttente, garder, prendre, type Payload } from '~/lib/attente'
 import type { ServerMessage } from '~/types/contrat'
 
 /** messages qui changent tout l'écran : ce qui était retenu s'applique avant eux (lib/retenue.ts) */
@@ -33,6 +34,35 @@ export function useJeu(seat: Seat) {
   let liberation: ReturnType<typeof setTimeout> | undefined
   const plus = (ms: number, fn: () => void) => { const t = setTimeout(() => { minuteries.delete(t); fn() }, ms); minuteries.add(t) }
   const montrerEnCours = () => { for (const m of etat.modules) m.enCours = retenue.enCours.has(m.id) }
+
+  // REGLES.md § 4 (30 nov. 2026) : sur un composant à plusieurs clics, seul l'état final part, après attenteMs sans contact
+  const attente = creerAttente()
+  const minuteriesAttente = new Map<string, ReturnType<typeof setTimeout>>()
+  /** plaques sous le doigt (ou sous une touche) en ce moment */
+  const doigts = new Set<string>()
+  const composantDe = (module: string) => etat.modules.find((m) => m.id === module)?.component ?? ''
+  function armer(module: string) {
+    clearTimeout(minuteriesAttente.get(module))
+    minuteriesAttente.set(module, setTimeout(() => envoyerAttente(module), reglages.attenteMs))
+  }
+  /** l'état final part ; le verdict attend encore la réponse du serveur (reponseMs au plus) */
+  function envoyerAttente(module: string) {
+    clearTimeout(minuteriesAttente.get(module))
+    minuteriesAttente.delete(module)
+    const etats = prendre(attente, module)
+    if (!etats.length) return
+    for (const p of etats) c.action(module, p)
+    finGeste(retenue, module, Date.now(), reglages.reponseMs)
+    montrerEnCours()
+    relacher()
+  }
+  /** nouveau panneau, nouvelle étape, reprise : ce qui attendait n'a plus de plaque où aller */
+  function oublierAttente() {
+    minuteriesAttente.forEach(clearTimeout)
+    minuteriesAttente.clear()
+    attente.clear()
+    doigts.clear()
+  }
 
   function poser(m: ServerMessage, recu: number) {
     const maintenant = Date.now()
@@ -66,6 +96,7 @@ export function useJeu(seat: Seat) {
     surMessage: (m) => {
       const maintenant = Date.now()
       if (mettreDeCote(retenue, m, maintenant)) return
+      if (SANS_ATTENTE.has(m.type)) oublierAttente()
       if (SANS_ATTENTE.has(m.type) || (m.type === 'feedback' && m.kind === 'freeze')) {
         clearTimeout(liberation)
         for (const x of vider(retenue)) poser(x.m, x.recu)
@@ -83,15 +114,28 @@ export function useJeu(seat: Seat) {
   etat.token = c.jeton
 
   onMounted(() => c.demarrer())
-  onBeforeUnmount(() => { c.arreter(); clearTimeout(liberation); minuteries.forEach(clearTimeout) })
+  onBeforeUnmount(() => { c.arreter(); clearTimeout(liberation); minuteries.forEach(clearTimeout); oublierAttente() })
 
   return {
     etat,
     connexion,
     raison,
     dejaConnecte,
-    /** geste fini sur une plaque : part au serveur, et le verdict attend verdictMs */
-    action: (module: string, payload: Record<string, unknown>) => {
+    /**
+     * geste fini sur une plaque : part au serveur, et le verdict attend verdictMs. Sur un composant à plusieurs
+     * clics, l'état est gardé et ne part qu'après attenteMs sans contact (voyant orange jusque-là).
+     */
+    action: (module: string, payload: Payload) => {
+      const composant = composantDe(module)
+      if (reglages.aAttendre.has(composant)) {
+        garder(attente, module, composant, payload)
+        debutGeste(retenue, module) // le verdict reste retenu tant que l'état attend
+        if (!doigts.has(module)) armer(module)
+        montrerEnCours()
+        return
+      }
+      // ce qui attend ailleurs part d'abord : en prod, l'ordre des actions compte
+      for (const autre of [...attente.keys()]) envoyerAttente(autre)
       c.action(module, payload)
       finGeste(retenue, module, Date.now(), reglages.verdictMs)
       montrerEnCours()
@@ -99,6 +143,13 @@ export function useJeu(seat: Seat) {
     },
     /** début (true) ou fin (false) d'un geste sur une plaque : voyant orange, verdict retenu */
     geste: (module: string, en: boolean) => {
+      if (en) doigts.add(module)
+      else doigts.delete(module)
+      if (attente.has(module)) { // la plaque attend son état final : toucher repousse l'envoi, lâcher relance l'attente
+        if (en) clearTimeout(minuteriesAttente.get(module))
+        else armer(module)
+        return
+      }
       if (en) debutGeste(retenue, module)
       else finGeste(retenue, module, Date.now(), reglages.verdictMs)
       montrerEnCours()

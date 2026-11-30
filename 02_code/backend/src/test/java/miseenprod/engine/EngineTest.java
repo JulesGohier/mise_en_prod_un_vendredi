@@ -5,10 +5,13 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import jakarta.json.Json;
+import jakarta.json.JsonArrayBuilder;
 import jakarta.json.JsonObject;
 import jakarta.json.JsonValue;
 import java.util.Collections;
 import java.util.List;
+import java.util.SplittableRandom;
 import java.util.Set;
 import java.util.stream.Stream;
 import miseenprod.engine.GameEvent.Abort;
@@ -41,7 +44,7 @@ class EngineTest {
 
     @Test
     void cl01ActionRecueAvantLeTicDExpiration() {
-        Partie p = Partie.stage1(1);
+        Partie p = Partie.stage1(1, Partie.MINUTEE);
         p.until(x -> x.order("A").leftMs <= TICK, 200);
         Line a = p.order("A").lines.get(0);
         Partie late = p.fork();
@@ -60,7 +63,7 @@ class EngineTest {
 
     @Test
     void cl02OrdreExpireAMoitieFait() {
-        Partie p = Partie.demo(2);
+        Partie p = Partie.demo(2, Partie.MINUTEE);
         p.robots(x -> x.s.stage == 3 && x.s.phase.equals("playing"), t -> false, 20_000);
         Line first = p.order("A").lines.get(0);
         Module m = p.module(first);
@@ -130,7 +133,7 @@ class EngineTest {
         assertEquals(1, p.got("A", "value").size());
         assertTrue(p.got("A", "status").isEmpty());
 
-        Module b = p.free("B", "appui");
+        Module b = p.free("appui"); // un seul « appuyer » par panneau (30 nov. 2026), parfois pris par un ordre
         p.act(b, p.win(b, true));
         p.act(b, p.win(b, true));
         assertEquals(2, p.s.errors);
@@ -152,15 +155,16 @@ class EngineTest {
     @Test
     void cl06ActionPendantLeGel() {
         Partie p = Partie.stage1(6);
-        Module b = p.free("A", "appui");
+        Module b = p.free("appui"); // un seul « appuyer » par panneau (30 nov. 2026), parfois pris par un ordre
+        String seat = b.seat;
         List<Outgoing> third = List.of();
         for (int i = 0; i < C.spam("errors"); i++) {
             third = p.act(b, p.win(b, true));
             p.tick(C.timing("repeatIgnoreMs") / TICK);
         }
-        assertTrue(third.stream().anyMatch(o -> o.seat().equals("A") && o.message().getString("type").equals("feedback")
+        assertTrue(third.stream().anyMatch(o -> o.seat().equals(seat) && o.message().getString("type").equals("feedback")
                 && o.message().getString("kind").equals("freeze")));
-        Module m = p.free("A", "bascule");
+        Module m = p.free(seat, "bascule");
         Object v = m.value;
         p.act(m, set(p, m, !(Boolean) v)); // pendant le gel : ignorée, la valeur ne change pas
         assertEquals(v, value(p, m));
@@ -178,9 +182,10 @@ class EngineTest {
         Partie p = Partie.demo(8);
         p.robots(x -> x.s.phase.equals("transition"), t -> false, 20_000);
         int errors = p.s.errors, pen = p.s.penalties;
-        Module m = p.free("A", "bascule");
+        // n'importe quelle commande de A (un panneau n'a plus forcément de bascule, 30 nov. 2026), menée vers un but
+        Module m = p.s.modules.values().stream().filter(x -> x.seat.equals("A") && !x.plate.launch()).findFirst().orElseThrow();
         Object v = m.value;
-        p.act(m, set(p, m, !(Boolean) v));
+        p.act(m, p.win(m, m.logic.randomGoal(m.config, m.value, new SplittableRandom(8))));
         assertEquals(v, value(p, m));
         assertEquals(errors, p.s.errors);
         assertEquals(pen, p.s.penalties);
@@ -195,7 +200,7 @@ class EngineTest {
         assertEquals(C.timing("limitMs"), r.getInt("timeMs"));
         assertEquals(r.getInt("timeMs") + r.getInt("penaltyMs"), r.getInt("finalMs"));
         assertEquals(0, r.getInt("actions")); // seuls les ordres réussis et les lancements comptent
-        assertTrue(r.getInt("expired") > 0);
+        assertEquals(0, r.getInt("expired")); // sans limite par ordre (30 nov. 2026), rien n'expire
         for (String seat : Draw.SEATS) assertEquals(List.of(r), p.got(seat, "result"));
 
         p.send(new Validate()); // l'arbitre valide : place à l'équipe suivante
@@ -273,16 +278,35 @@ class EngineTest {
 
     @Test
     void cl14OrdreDeLancementExpire() {
-        Partie p = Partie.stage1(14);
+        Partie p = Partie.stage1(14, Partie.MINUTEE);
         p.robots(x -> x.s.launch.active, Partie.Todo::launch, 5_000);
         String announcer = p.s.launch.announcer;
         int pen = p.s.penalties, now = p.s.now;
         p.until(x -> x.s.penalties > pen, 200);
-        assertEquals(C.timing("launchOrderMs"), p.s.now - now);
+        assertEquals(Partie.MINUTEE.timing("launchOrderMs"), p.s.now - now);
         assertEquals(pen + LAUNCH, p.s.penalties);
-        assertEquals(C.timing("launchOrderMs"), p.order(announcer).leftMs); // le même ordre repart avec 15 s
-        assertEquals(C.timing("launchOrderMs"), p.got(announcer, "order").get(0).getInt("remainingMs"));
+        assertEquals(Partie.MINUTEE.timing("launchOrderMs"), p.order(announcer).leftMs); // le même ordre repart avec 15 s
+        assertEquals(Partie.MINUTEE.timing("launchOrderMs"), p.got(announcer, "order").get(0).getInt("remainingMs"));
         assertEquals(0, p.s.expired); // décision du 29 nov. : pas compté parmi les ordres expirés
+        assertTrue(p.s.launch.active);
+    }
+
+    @Test
+    void sansLimiteParOrdreNiPourLeLancement() { // décision du 30 nov. 2026 : orderMs et launchOrderMs à null
+        Partie p = Partie.stage1(30);
+        for (String seat : Draw.SEATS) {
+            assertNull(p.order(seat).totalMs);
+            assertTrue(p.got(seat, "order").isEmpty() || p.got(seat, "order").get(0).isNull("remainingMs"));
+        }
+        p.tick(120_000 / TICK);
+        assertEquals(0, p.s.expired);
+        assertEquals(0, p.s.penalties);
+        p.robots(x -> x.s.launch.active, Partie.Todo::launch, 5_000);
+        String announcer = p.s.launch.announcer;
+        assertNull(p.order(announcer).totalMs);
+        int pen = p.s.penalties;
+        p.tick(60_000 / TICK);
+        assertEquals(pen, p.s.penalties);
         assertTrue(p.s.launch.active);
     }
 
@@ -298,10 +322,12 @@ class EngineTest {
 
     @Test
     void prodCommandeEpuiseeRemiseASaValeurDeDepart() {
+        // la prod du 30 nov. 2026 n'a plus de fils (geste « couper ») : on lui en remet, pris à la préprod
+        GameConfig avecFils = recomposer(recomposer(C, Partie.LAST - 1, "couper", "diriger"), Partie.LAST, "enchaîner", "couper");
         long seed = 0;
-        while (Draw.of(C.catalogue(), C.etapes(), seed).stages().get(Partie.LAST).panels().values().stream()
+        while (Draw.of(avecFils.catalogue(), avecFils.etapes(), seed).stages().get(Partie.LAST).panels().values().stream()
                 .flatMap(List::stream).noneMatch(pl -> pl.entry().getString("component").equals("MpFils"))) seed++;
-        Partie p = Partie.demo(seed);
+        Partie p = Partie.demo(seed, avecFils);
         p.robots(x -> x.s.stage == Partie.LAST, t -> false, 50_000); // transition vers la prod
         List<Module> fils = p.s.modules.values().stream().filter(m -> m.plate.entry().getString("component").equals("MpFils")).toList();
         for (Module m : fils) m.value = Collections.nCopies(((List<?>) m.value).size(), 1); // tous coupés, par erreur
@@ -313,9 +339,20 @@ class EngineTest {
                     && o.message().getJsonArray("value").stream().allMatch(JsonValue.FALSE::equals)), m.id + " remis à neuf");
     }
 
+    /** La même config, où l'étape {@code stage} a le geste {@code par} à la place de {@code geste}, en même nombre. */
+    private static GameConfig recomposer(GameConfig c, int stage, String geste, String par) {
+        JsonObject s = c.stage(stage);
+        JsonObject comp = s.getJsonObject("composition");
+        JsonObject nouvelle = Json.createObjectBuilder(comp).remove(geste).add(par, comp.getInt(geste)).build();
+        JsonArrayBuilder stages = Json.createArrayBuilder();
+        for (int i = 0; i <= c.lastStage(); i++)
+            stages.add(i == stage ? Json.createObjectBuilder(s).add("composition", nouvelle).build() : c.stage(i));
+        return new GameConfig(c.catalogue(), Json.createObjectBuilder(c.etapes()).add("stages", stages).build());
+    }
+
     @Test
     void pauseEtReprise() {
-        Partie p = Partie.stage1(16);
+        Partie p = Partie.stage1(16, Partie.MINUTEE);
         p.tick(10);
         int left = p.order("A").leftMs, chrono = p.s.chrono;
         p.send(new Pause());

@@ -2,6 +2,23 @@
 
 ## 30 nov. 2026
 
+- **Après la première partie** (décisions de Jules, `REGLES.md` § 1 à 5) :
+  (1) **variété** : 21 gestes (appuyer, tourner, taper un code…), un même
+  geste au plus une fois par panneau, deux en prod ; composition par geste
+  et pour l'équipe, la démo passe à 7 commandes par joueur ; le bouton de
+  lancement ne compte ni parmi les commandes ni dans la variété : il
+  s'ajoute chez son porteur, et « Livrer le site » n'est plus une action des
+  ordres de la prod (54 actions en prod, 129 en tout avec les lancements) ; (2) **plus de
+  compte à rebours** : ni sur les ordres ni sur le lancement, la limite de
+  12 min reste ; (3) **état final** : compteur, potentiomètre, levier,
+  vanne, curseur, manivelle, sélecteur, diodes, micro-interrupteurs, matrice
+  et mixage n'envoient que leur état final, 1,5 s après le dernier contact,
+  et les étapes intermédiaires ne coûtent plus d'erreur ; le digicode et les
+  autres saisies gardent ✓. Config (`gesture`, `settle`, `gestureMax`,
+  `settleMs`), tirage Java, moteur (lancement sans limite), écran joueur (`lib/attente.ts`, ordre sans secondes), faux
+  serveur, tests. Détail dans `SPEC_LOTS.md`, « Révision du 30 nov. 2026
+  (soir) ».
+
 - **Grille de 5 × 4** (décision de l'équipe, `REGLES.md` § 2 à 4), au lieu
   du 6 × 5 : cases de 256 × 129 en 1366 × 768, composants environ 25 % plus
   grands, libellés à 12 px. Commandes par joueur : 9, 9, 11, 12, 14, 15, 18

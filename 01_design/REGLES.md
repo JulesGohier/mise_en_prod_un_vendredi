@@ -14,8 +14,10 @@ Trois joueurs mènent ensemble le projet du site de la Nuit de l'info, du cahier
 | --- | --- |
 | Équipe | 3 joueurs pour le classement, avec le même rôle |
 | Parcours | Une démo hors chrono, puis 6 étapes : cahier des charges, développement, build, tests, préprod, prod. Toutes sur une grille de 5 × 4 |
-| Fin d'une étape | Un bouton rouge dans la grille d'un joueur, qui change à chaque étape. Une erreur de lancement coûte 10 s |
-| Panneaux | Ils grandissent de 9 à 18 commandes par joueur, toujours sur les 20 cases d'une grille de 5 × 4. En prod, les 54 commandes de l'équipe servent toutes |
+| Fin d'une étape | Un bouton rouge dans la grille d'un joueur, qui change à chaque étape. Le presser trop tôt coûte 10 s |
+| Panneaux | Ils grandissent de 9 à 18 commandes par joueur (7 en démo), plus le bouton de lancement chez son porteur, toujours sur les 20 cases d'une grille de 5 × 4. En prod, les 54 commandes de l'équipe servent toutes |
+| Variété | Un même geste (appuyer, tourner, taper un code…) au plus une fois par panneau, deux fois en prod ; le bouton de lancement n'y compte pas (décision du 30 nov. 2026) |
+| Temps | Aucun compte à rebours sur les ordres, lancement compris (décision du 30 nov. 2026). Seule la limite de 12 min de la partie reste |
 | Durée | 12 min maximum au chrono. Durée visée : 6 à 10 min, à vérifier en test |
 | Matériel | 1 PC portable et 1 souris par joueur. Pas de téléphone |
 | Technique | Nuxt côté écrans, Java et Jakarta EE 11 côté serveur, WebSocket, réseau local sans internet |
@@ -33,14 +35,16 @@ Après une démo, six étapes suivent la vie d'un projet. Chaque étape se termi
 | Étape | Grille | Ordres lus par joueur | Actions par ordre | Actions de l'équipe | Ordre des actions | Temps par ordre | Bouton qui la termine |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Démo | 5 × 4 | 3 | 1 | 9 | Sans objet | Sans limite | Initialiser le projet |
-| 1. Cahier des charges | 5 × 4 | 3 | 1 | 9 | Sans objet | 15 s | Valider les specs |
-| 2. Développement | 5 × 4 | 4 | 1 | 12 | Sans objet | 15 s | Lancer le build |
-| 3. Build | 5 × 4 | 2 | 2 | 12 | Libre | 25 s | Lancer les tests |
-| 4. Tests | 5 × 4 | 3 | 2 | 18 | Libre | 25 s | Envoyer en préprod |
-| 5. Préprod | 5 × 4 | 2 | 3 | 18 | Libre | 40 s | Déployer en prod |
-| 6. Prod | 5 × 4 | 6 | 3 | 53 | Imposé | 40 s | Livrer le site |
+| 1. Cahier des charges | 5 × 4 | 3 | 1 | 9 | Sans objet | Sans limite | Valider les specs |
+| 2. Développement | 5 × 4 | 4 | 1 | 12 | Sans objet | Sans limite | Lancer le build |
+| 3. Build | 5 × 4 | 2 | 2 | 12 | Libre | Sans limite | Lancer les tests |
+| 4. Tests | 5 × 4 | 3 | 2 | 18 | Libre | Sans limite | Envoyer en préprod |
+| 5. Préprod | 5 × 4 | 2 | 3 | 18 | Libre | Sans limite | Déployer en prod |
+| 6. Prod | 5 × 4 | 6 | 3 | 54 | Imposé | Sans limite | Livrer le site |
 
-Hors démo, chaque joueur lit 20 ordres et l'équipe réalise 122 actions, plus 6 lancements. En prod, un des 18 ordres n'a que 2 actions : la place restante est le bouton « Livrer le site ». (Grille de 5 × 4 depuis le 30 nov. 2026 ; en 6 × 5, la prod comptait 8 ordres par joueur et 71 actions.)
+**Sans limite** (décision du 30 nov. 2026, après la première partie : le compte à rebours mettait trop de stress et rendait la partie confuse). Aucun ordre n'expire ; avant, 15 s au cahier des charges et au développement, 25 s au build et aux tests, 40 s en préprod et en prod. Le moteur sait toujours appliquer une limite si `orderMs` reprend une valeur dans `config/etapes.json`.
+
+Hors démo, chaque joueur lit 20 ordres et l'équipe réalise 123 actions, plus 6 lancements. « Livrer le site » se lit après tous les ordres de la prod, comme les autres lancements (décision du 30 nov. 2026, soir ; avant, il remplaçait une action d'un des 18 ordres, et l'équipe en réalisait 122). (Grille de 5 × 4 depuis le 30 nov. 2026 ; en 6 × 5, la prod comptait 8 ordres par joueur et 71 actions.)
 
 ### La démo
 
@@ -54,10 +58,10 @@ La démo vise 3 min au maximum. L'arbitre peut la raccourcir en passant au lance
 
 ### Le bouton de lancement
 
-- **Une vraie commande de la grille :** un gros bouton rouge (le champignon, composant 02), à une place tirée au sort, présent dès le début de l'étape. D'autres gros boutons, comme `DEPLOY` ou `SHIP IT`, peuvent semer le doute.
-- **Le moment :** quand tous les ordres de l'étape sont réussis, un joueur reçoit l'ordre de lancement, avec 15 s. Un **autre** joueur a le bouton.
+- **Une vraie commande de la grille :** un gros bouton rouge (le champignon, composant 02), à une place tirée au sort, présent dès le début de l'étape. Il s'ajoute aux commandes du panneau de son porteur : il ne compte ni parmi elles, ni dans la variété des gestes (décision du 30 nov. 2026, soir). D'autres gros boutons, comme `DEPLOY` ou `SHIP IT`, peuvent semer le doute.
+- **Le moment :** quand tous les ordres de l'étape sont réussis, un joueur reçoit l'ordre de lancement, sans limite de temps (décision du 30 nov. 2026 ; 15 s avant). Un **autre** joueur a le bouton.
 - **Lancé trop tôt :** un appui avant cet ordre affiche « Pipeline cassé » et coûte 10 s. L'étape continue.
-- **Lancé trop tard :** après 15 s, l'équipe prend 10 s de pénalité et l'ordre recommence.
+- ~~**Lancé trop tard :** après 15 s, l'équipe prend 10 s de pénalité et l'ordre recommence.~~ Retiré le 30 nov. 2026 : l'ordre de lancement n'a plus de limite (`timings.launchOrderMs` à null).
 
 Les places A, B et C sont tirées au sort à chaque partie : le serveur tire, avec la graine, quelle place tient chaque lettre du tableau (décidé le 28 nov. 2026). Sur les six étapes, chacun possède le bouton deux fois et annonce le lancement deux fois. Chaque duo annonceur et porteur apparaît une seule fois.
 
@@ -88,44 +92,50 @@ Le panneau change à chaque étape et grandit de 9 à 18 commandes par joueur, t
 
 *(schéma dans la version en ligne de ce document)*
 
-**Grille fixe** (décision du 28 nov. 2026, soir ; remplace les grilles de 4 × 3 à 6 × 5). Toutes les étapes, démo comprise, se jouent sur une grille de 5 × 4 (**décision du 30 nov. 2026**, qui remplace le 6 × 5 : des cases de 256 × 129 px au lieu de 211 × 100 en 1366 × 768, des composants environ 25 % plus grands et des libellés plus lisibles ; la prod passe de 24 à 18 commandes par joueur et la partie de 146 à 128 actions, lancements compris). Chaque commande prend 1 case, quelle que soit l'emprise de son composant au catalogue : tous les modules ont la même taille à toutes les étapes. Les cases sans commande sont des plaques vides. Chaque étape tire un nouveau panneau, avec le nombre de commandes du tableau ci-dessous (9 en démo, puis 9, 11, 12, 14, 15 et 18 par joueur). Les colonnes « Composants d'1 case », « Composants hauts » et « Composants 2 × 2 » ne disent donc plus la place occupée : elles disent quels composants tirer, d'après leur emprise au catalogue, pour que toutes les équipes aient le même mélange (décision du 28 nov. 2026, soir, lot L1). Un composant haut ou 2 × 2 est dessiné plus petit sur sa case : s'il se révèle injouable à l'essai, on retire ses entrées du catalogue.
+**Grille fixe** (décision du 28 nov. 2026, soir ; remplace les grilles de 4 × 3 à 6 × 5). Toutes les étapes, démo comprise, se jouent sur une grille de 5 × 4 (**décision du 30 nov. 2026**, qui remplace le 6 × 5 : des cases de 256 × 129 px au lieu de 211 × 100 en 1366 × 768, des composants environ 25 % plus grands et des libellés plus lisibles ; la prod passe de 24 à 18 commandes par joueur et la partie de 146 à 128 actions, lancements compris). Chaque commande prend 1 case, quelle que soit l'emprise de son composant au catalogue : tous les modules ont la même taille à toutes les étapes. Les cases sans commande sont des plaques vides. Chaque étape tire un nouveau panneau, avec le nombre de commandes du tableau ci-dessous (7 en démo depuis le 30 nov. 2026, puis 9, 11, 12, 14, 15 et 18 par joueur). Un composant haut ou 2 × 2 au catalogue est dessiné plus petit sur sa case : s'il se révèle injouable à l'essai, on retire ses entrées du catalogue.
 
-**Composition par emprise** (décidée le 28 nov. 2026 ; remplace l'ancienne composition par Appuyer, Basculer et Choisir, écrite quand chaque commande prenait 1 case). Elle se compte par emprise du composant au catalogue (1 case, 2 en hauteur ou bloc 2 × 2, `SPEC_COMPOSANTS.md` § Tailles) et par logique. ~~Une commande prend 1 case, 2 cases l'une au-dessus de l'autre ou un bloc 2 × 2, selon son composant. En 4 × 3, toutes les plaques tiennent sur 1 case. Dans les autres grilles, chacune prend son emprise du 6 × 5.~~ Remplacé par la grille fixe ci-dessus : toutes sur 1 case.
+**Composition par geste** (décision du 30 nov. 2026, après la première partie ; remplace la composition par emprise et par logique du 28 nov. 2026). Les panneaux avaient trop de boutons à presser. Chaque composant a désormais un geste (tableau ci-dessous, clé `gesture` de `config/catalogue.json`), et **un même geste n'apparaît qu'une fois sur un panneau**, deux fois au plus en prod. Le bouton de lancement ne compte pas : il s'ajoute chez son porteur, hors composition et hors variété (décision du 30 nov. 2026, soir). La composition fixe le nombre de commandes de chaque geste pour l'équipe. Le tirage les répartit entre les trois panneaux, avec autant de commandes sur chacun : un geste compté 3 est sur les trois panneaux, un geste compté 2 sur deux d'entre eux. Le composant de chaque commande est tiré parmi ceux de son geste.
 
-| Étape | Grille | Composants d'1 case | Composants hauts | Composants 2 × 2 | Commandes par joueur | Plaques vides | Pour l'équipe | Commandes demandées au plus, lancement compris | Paires pièges |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Démo | 5 × 4 | 9 | — | — | 9 | 11 | 27 | 10 sur 27 | 0 |
-| 1. Cahier des charges | 5 × 4 | 9 | — | — | 9 | 11 | 27 | 10 sur 27 | 0 |
-| 2. Développement | 5 × 4 | 9 | 2 | — | 11 | 9 | 33 | 13 sur 33 | 0 |
-| 3. Build | 5 × 4 | 9 | 2 | 1 | 12 | 8 | 36 | 13 sur 36 | 2 |
-| 4. Tests | 5 × 4 | 10 | 3 | 1 | 14 | 6 | 42 | 19 sur 42 | 3 |
-| 5. Préprod | 5 × 4 | 12 | 2 | 1 | 15 | 5 | 45 | 19 sur 45 | 4 |
-| 6. Prod | 5 × 4 | 14 | 3 | 1 | 18 | 2 | 54 | **54 sur 54** | 5 |
+| Étape | Grille | Commandes par joueur, hors lancement | Plaques vides (chez le porteur) | Pour l'équipe, hors lancement | Commandes demandées au plus, lancement compris | Paires pièges | Même geste par panneau, au plus |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Démo | 5 × 4 | 7 | 13 (12 chez le porteur) | 21 | 10 sur 22 | 0 | 1 |
+| 1. Cahier des charges | 5 × 4 | 9 | 11 (10) | 27 | 10 sur 28 | 0 | 1 |
+| 2. Développement | 5 × 4 | 11 | 9 (8) | 33 | 13 sur 34 | 0 | 1 |
+| 3. Build | 5 × 4 | 12 | 8 (7) | 36 | 13 sur 37 | 2 | 1 |
+| 4. Tests | 5 × 4 | 14 | 6 (5) | 42 | 19 sur 43 | 3 | 1 |
+| 5. Préprod | 5 × 4 | 15 | 5 (4) | 45 | 19 sur 46 | 4 | 1 |
+| 6. Prod | 5 × 4 | 18 | 2 (1) | 54 | **55 sur 55** | 5 | 2 |
 
-Chaque emprise au catalogue est fixée aussi par logique, pour que toutes les équipes aient la même composition (voir « Équité » plus bas). Nombre de commandes par joueur, chacune sur 1 case :
+Les gestes, et le nombre de commandes de chacun **pour l'équipe** (trois panneaux), sans le bouton de lancement :
 
-| Emprise au catalogue | Logique | Démo | Cahier | Dév. | Build | Tests | Préprod | Prod |
+| Geste | Composants | Démo | Cahier | Dév. | Build | Tests | Préprod | Prod |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 case | appui | 3 | 2 | 2 | 2 | 2 | 3 | 3 |
-| 1 case | bascule | 3 | 2 | 2 | 2 | 2 | 3 | 3 |
-| 1 case | nombre | 2 | 1 | 1 | 1 | 1 | 1 | 2 |
-| 1 case | choix | 1 | 2 | 1 | 1 | 1 | 1 | 1 |
-| 1 case | maintien | — | 1 | 1 | — | 1 | 1 | 1 |
-| 1 case | rafale | — | 1 | — | 1 | 1 | — | 1 |
-| 1 case | timing | — | — | 1 | 1 | — | 1 | 1 |
-| 1 case | viser | — | — | 1 | — | 1 | 1 | 1 |
-| 1 case | séquence (schéma) | — | — | — | 1 | 1 | 1 | 1 |
-| 2 en hauteur | choix | — | — | 1 | — | 1 | — | 1 |
-| 2 en hauteur | nombre | — | — | 1 | — | — | 1 | 1 |
-| 2 en hauteur | séquence | — | — | — | 1 | — | — | — |
-| 2 en hauteur | multi-réglage | — | — | — | 1 | — | 1 | — |
-| 2 en hauteur | vitesse | — | — | — | — | 1 | — | 1 |
-| 2 en hauteur | relier | — | — | — | — | 1 | — | — |
-| 2 × 2 | séquence | — | — | — | 1 | 1 | 1 | 1 |
+| appuyer | 01 poussoir, 02 champignon, 03 sous capot | 3 | 3 | 3 | 3 | 3 | 3 | 4 |
+| maintenir | 04 bouton à maintenir | — | 3 | 3 | 3 | 3 | 3 | 3 |
+| marteler | 05 pompe | — | 3 | — | 3 | — | — | 3 |
+| basculer | 06 tige, 07 bascule, 24 micro-interrupteurs | 3 | 3 | 3 | 3 | 3 | 3 | 3 |
+| cocher | 09 case | 3 | 3 | — | 3 | 3 | 3 | 3 |
+| tourner | 10 clé, 12 potentiomètre, 13 sélecteur, 14 manivelle, 15 vanne, 36 dynamo | 3 | 3 | 3 | 3 | 3 | 3 | 6 |
+| glisser | 08 levier à crans, 18 curseur, 20 mixage | 2 | 3 | 3 | 3 | 3 | 3 | 4 |
+| compter | 19 compteur | 3 | 3 | — | 3 | — | 3 | 3 |
+| taper un code | 16 molettes, 17 cadran, 21 pavé, 26 pads | — | — | 3 | — | 3 | 3 | 3 |
+| écrire | 22 terminal | — | — | 3 | — | 3 | — | 3 |
+| allumer | 25 diodes, 27 matrice | 1 | — | 3 | — | 3 | 3 | 3 |
+| viser | 11 radar | — | — | 3 | — | 3 | 3 | 3 |
+| arrêter au bon moment | 23 aiguille | — | — | 3 | — | 3 | 3 | 3 |
+| tracer | 32 schéma | — | — | 3 | — | 3 | 3 | 3 |
+| diriger | 31 joystick | 3 | 3 | — | 3 | 2 | — | 3 |
+| brancher | 28 câble | — | — | — | 2 | — | 2 | — |
+| couper | 29 fils | — | — | — | 2 | — | 2 | — |
+| insérer | 30 disquette | — | — | — | 2 | — | 2 | — |
+| badger | 33 badge | — | — | — | — | 2 | — | 2 |
+| relier | 34 câbles à relier | — | — | — | 3 | — | 3 | — |
+| enchaîner (dans l'ordre) | 35 collecteurs | — | — | — | — | 2 | — | 2 |
+| **Pour l'équipe** | | **21** | **27** | **33** | **36** | **42** | **45** | **54** |
 
-La démo n'utilise que des logiques simples, tirées de sa propre liste. Le bouton de lancement (composant 02, `MpChampignon`) prend une des places « appui, 1 case » de son porteur. Les écrans 37 et 38 ne sont pas dans la composition de la première version : le lot des incidents les placera.
+Comment ces nombres ont été choisis : un libellé ne revenant pas dans deux étapes qui se suivent, deux étapes voisines ne demandent jamais plus d'un geste que le catalogue n'a de libellés (`CatalogueTest`). Les gestes qui n'ont que 2 libellés (câble, fils, disquette, badge, collecteurs) vont sur deux panneaux, une étape sur deux. En prod, 4 « appuyer » laissent la place à deux paires pièges de boutons, pour tenir les 5 paires pièges de l'étape. Le développement, où tout passe par la parole, reçoit les gestes à dicter (taper un code, écrire). La démo tire dans sa propre liste, qui n'a que 7 gestes : elle passe de 9 à 7 commandes par joueur. Les écrans 37 et 38 (geste « lire ») ne sont pas dans la composition de la première version : le lot des incidents les placera.
 
-La prod s'arrête à 18 commandes par joueur pour que tout puisse servir sans rendre la partie interminable : ses 20 cases reçoivent 18 commandes (14 composants d'une case, 3 hauts et un 2 × 2 au catalogue, tous sur 1 case) et 2 plaques vides, soit 53 actions et un lancement pour l'équipe. Pour passer de 6 × 5 à 5 × 4 (30 nov. 2026), chaque étape a perdu surtout des appuis et des bascules, pour garder la variété des composants. Le nombre de commandes par joueur doit rester un multiple de 3, pour que chacun lise des ordres de 3 actions en nombre égal.
+La prod s'arrête à 18 commandes par joueur pour que tout puisse servir sans rendre la partie interminable : ses 20 cases reçoivent 18 commandes, le bouton « Livrer le site » chez son porteur et des plaques vides, soit 54 actions et un lancement pour l'équipe. Le nombre de commandes par joueur doit rester un multiple de 3, pour que chacun lise des ordres de 3 actions en nombre égal.
 
 **Aucun libellé n'apparaît deux fois dans une étape, ni dans deux étapes qui se suivent.** Il peut revenir plus tard. Une paire piège réunit deux libellés proches, comme `git push` et `git pull`. Les deux sont toujours présents ensemble, sur un même panneau ou sur deux.
 
@@ -152,7 +162,7 @@ Elle a été dessinée pour l'ancienne grille de démo en 4 × 3 (cases d'enviro
 ### Équité entre les équipes
 
 - **Fixe pour tout le monde :** la composition ci-dessus et le **scénario des ordres**. Le scénario dit qui lit, combien d'actions et qui les exécute.
-- **Tiré au sort à chaque partie :** les libellés, leur place, les modules visés et les valeurs demandées. Observer une autre équipe sert donc peu.
+- **Tiré au sort à chaque partie :** les libellés, leur place, les modules visés et les valeurs demandées, le composant de chaque geste, et les panneaux qui reçoivent un geste que l'équipe n'a que deux fois. Observer une autre équipe sert donc peu.
 - **Rejouable :** le serveur enregistre la graine du tirage avec le résultat. Elle permet de recréer les panneaux en cas de contestation.
 
 ## 4. Les ordres et les règles
@@ -185,9 +195,9 @@ Chaque joueur reçoit exactement la même répartition. Voici les actions lues p
 | 6. Prod | 6 | 6 | 6 | 18 |
 | **Total** | **13** | **14** | **14** | **41** |
 
-Les 18 de la prod comprennent le bouton « Livrer le site » pour le joueur qui l'annonce. Les cinq autres lancements s'ajoutent à ce tableau.
+Les six lancements s'ajoutent à ce tableau, « Livrer le site » compris (décision du 30 nov. 2026, soir ; avant, il faisait partie des 18 actions de la prod).
 
-**Scénario des ordres** (décidé le 28 nov. 2026), le même pour toutes les équipes. Les actions d'un lecteur sont distribuées en tourniquet (soi, 1er coéquipier, 2e coéquipier, soi…, en sautant celui qui n'en a plus), puis coupées en ordres dans cet ordre. Le 1er coéquipier est la place suivante : A → B → C → A. En prod, le dernier ordre de l'annonceur perd son action chez le porteur du bouton : cette action est « Livrer le site », lue après tous les ordres.
+**Scénario des ordres** (décidé le 28 nov. 2026), le même pour toutes les équipes. Les actions d'un lecteur sont distribuées en tourniquet (soi, 1er coéquipier, 2e coéquipier, soi…, en sautant celui qui n'en a plus), puis coupées en ordres dans cet ordre. Le 1er coéquipier est la place suivante : A → B → C → A. ~~En prod, le dernier ordre de l'annonceur perd son action chez le porteur du bouton : cette action est « Livrer le site », lue après tous les ordres.~~ Retiré le 30 nov. 2026 (soir) : le lancement n'est jamais une action des ordres.
 
 | Étape | Ordres d'un lecteur, dans l'ordre |
 | --- | --- |
@@ -209,15 +219,15 @@ En développement, tout passe par la parole. Dans les autres étapes arrive le �
 3. **Exécution.** Chaque action réussie se coche chez le lecteur. Celui qui agit voit un flash vert : un halo vert de 2 s autour de la plaque, et son voyant qui passe au vert et le reste jusqu'au panneau suivant (décision du 28 nov. 2026). Une erreur allume le voyant en rouge 3 s ; il revient ensuite au vert si le module était déjà validé, sinon il s'éteint. Une action cochée reste acquise.
    **Attente du verdict** (décision du 30 nov. 2026) : pour qu'une réussite soit voulue et pas trouvée en tâtonnant, celui qui agit ne voit pas tout de suite le résultat. Pendant son geste, puis 1,5 s après (`timings.verdictMs`), le voyant de la plaque qu'il manipule est orange, et son écran ne montre rien qui trahirait le résultat : ni vert, ni rouge, ni halo, ni coche de ses ordres, ni déploiement, ni pénalité, ni bulle. Tout s'affiche ensuite d'un coup ; le rouge reste quand même 3 s. Ses coéquipiers voient tout tout de suite : le lecteur peut dire « c'est bon ». Le serveur, lui, juge l'action dès qu'elle arrive.
 4. **Réussite.** Toutes les actions sont faites. La barre de l'étape avance et le lecteur reçoit l'ordre suivant 1 s plus tard.
-5. **Expiration.** Le temps est écoulé. L'équipe prend 5 s de pénalité et le lecteur reçoit un ordre de même forme avec d'autres commandes. La répartition reste donc exacte. Le voyant vert des actions déjà cochées de cet ordre s'éteint, puisqu'elles ne comptent plus (décision du 29 nov. 2026, lot L6).
+5. **Expiration.** Sans objet depuis le 30 nov. 2026 : aucun ordre n'a plus de limite de temps (§ 2). Ce qui suit ne vaut que si `orderMs` reprend une valeur. Le temps est écoulé. L'équipe prend 5 s de pénalité et le lecteur reçoit un ordre de même forme avec d'autres commandes. La répartition reste donc exacte. Le voyant vert des actions déjà cochées de cet ordre s'éteint, puisqu'elles ne comptent plus (décision du 29 nov. 2026, lot L6).
 
 Un joueur qui a fini ses ordres de l'étape voit « Reste à l'écoute ». Il peut encore avoir des actions à exécuter.
 
 ### La prod : tout sert
 
-- **Aucun leurre :** chaque commande des trois panneaux doit être réussie dans un ordre, une seule fois. Le bouton « Livrer le site » est la 72e.
+- **Aucun leurre :** chaque commande des trois panneaux doit être réussie dans un ordre, une seule fois. Le bouton « Livrer le site » vient en plus, après tous les ordres.
 - **Réserve :** le serveur garde, pour chaque panneau, les commandes qu'il reste à demander. Un nouvel ordre les pioche là.
-- **Ordre expiré :** ses commandes retournent dans la réserve, même celles déjà cochées. L'ordre de remplacement garde la même forme. En fin d'étape, il peut redemander les mêmes commandes, avec un but adapté à leur valeur du moment.
+- **Ordre expiré** (sans objet depuis le 30 nov. 2026, aucun ordre n'expire) **:** ses commandes retournent dans la réserve, même celles déjà cochées. L'ordre de remplacement garde la même forme. En fin d'étape, il peut redemander les mêmes commandes, avec un but adapté à leur valeur du moment.
 - **Commandes servies marquées :** le voyant vert d'une commande validée reste allumé jusqu'à la fin de l'étape, prod comprise (décision du 28 nov. 2026, qui remplace « Pas de marquage »). En retoucher une est une erreur.
 - **Commande épuisée :** si une commande de la réserve n'a plus aucun but possible (tous les fils 29 coupés, tous les câbles 34 reliés, par erreur), le serveur la remet à sa valeur de départ au moment de la demander. La forme de l'ordre et le total restent exacts (décision du 29 nov. 2026, lot L6).
 
@@ -228,14 +238,15 @@ Un joueur qui a fini ses ordres de l'étape voit « Reste à l'écoute ». Il pe
 - **Action trop tôt en prod :** c'est une erreur. Quand son tour arrive, un interrupteur ou un sélecteur déjà à la bonne valeur est validé tout seul. Un bouton doit être rappuyé.
 - **Anti-matraquage :** 3 erreurs du même joueur en 5 s figent son panneau pendant 3 s.
 - **Curseurs :** l'action part quand on relâche. Les molettes se règlent en cliquant sur la position voulue.
+- **Composants à plusieurs clics : seul l'état final compte** (décision du 30 nov. 2026, après la première partie). Compteur, potentiomètre, levier à crans, vanne, curseur, manivelle, sélecteur, diodes, micro-interrupteurs, matrice et mixage (clé `settle` de `config/catalogue.json`) : leurs clics ne partent pas un par un. L'écran du joueur garde le dernier état et ne l'envoie qu'une fois la plaque laissée 1,5 s sans contact (`timings.settleMs`) ; toucher la plaque repousse l'envoi. Les étapes intermédiaires (une diode passée par la mauvaise couleur, un compteur monté d'un cran de trop, un compteur touché avant son tour en prod) ne coûtent donc jamais d'erreur : seul l'état final est jugé, comme une action ordinaire. Les diodes partent une par une, avec la dernière couleur de chacune. Agir sur une autre plaque envoie tout de suite ce qui attendait, pour garder l'ordre des actions en prod. Le voyant reste orange jusqu'au verdict (§ 4, « Attente du verdict »), qui s'affiche dès la réponse du serveur (au plus `timings.settleReplyMs` après l'envoi). Le digicode, le cadran, les molettes, les pads et le terminal gardent leur touche ✓ : ils n'envoient déjà rien avant, et une pause pendant la dictée enverrait sinon un code incomplet.
 
 ### Pénalités
 
 | Événement | Pénalité |
 | --- | --- |
 | Erreur de manipulation | 2 s |
-| Ordre expiré | 5 s |
-| Bouton de lancement pressé trop tôt, ou pas à temps | 10 s |
+| Ordre expiré (sans objet depuis le 30 nov. 2026 : aucun ordre n'expire) | 5 s |
+| Bouton de lancement pressé trop tôt (« pas à temps » : retiré le 30 nov. 2026) | 10 s |
 | Incident non résolu (priorité 1) | 10 s |
 | Défi vocal raté (priorité 2) | 5 s |
 | Écran montré à un coéquipier, décidé par l'arbitre | 15 s |
@@ -246,8 +257,8 @@ On a le droit de tout dire. Il est interdit de regarder ou de photographier l'é
 
 - **Temps final** = chrono des six étapes + pénalités. La démo ne compte pas.
 - **Limite :** à 12:00 au chrono, hors pénalités, la partie s'arrête sur « Déploiement annulé ».
-- **Site livré :** ces équipes sont classées par temps final. À égalité, on compte le moins d'erreurs, puis le moins d'ordres expirés.
-- **Site non livré :** ces équipes passent après. On compte d'abord les actions des ordres réussis et les lancements (sur 128), puis le moins d'erreurs.
+- **Site livré :** ces équipes sont classées par temps final. À égalité, on compte le moins d'erreurs, puis le moins d'ordres expirés (toujours 0 depuis le 30 nov. 2026, sauf si `orderMs` reprend une valeur).
+- **Site non livré :** ces équipes passent après. On compte d'abord les actions des ordres réussis et les lancements (sur 129 depuis le 30 nov. 2026, soir), puis le moins d'erreurs.
 
 ## 5. Cas limites
 
@@ -257,10 +268,10 @@ Le serveur tranche toujours, et il traite les messages dans leur ordre d'arrivé
 
 | N° | Situation | Décision |
 | --- | --- | --- |
-| CL-01 | Une action arrive au moment où l'ordre expire | Elle compte si le serveur la reçoit avant de traiter le tic d'expiration |
-| CL-02 | Un ordre expire à moitié fait | 5 s de pénalité. Les actions cochées ne comptent pas au classement. Les modules gardent leur valeur |
+| CL-01 | Une action arrive au moment où l'ordre expire | Sans objet depuis le 30 nov. 2026 (aucun ordre n'expire), testé avec des minuteries remises. Elle compte si le serveur la reçoit avant de traiter le tic d'expiration |
+| CL-02 | Un ordre expire à moitié fait | Sans objet depuis le 30 nov. 2026, testé avec des minuteries remises. 5 s de pénalité. Les actions cochées ne comptent pas au classement. Les modules gardent leur valeur |
 | CL-03 | Un module revient sur son ancienne valeur après une action cochée | L'action reste acquise. Le retour est une erreur, sauf correction dans les 3 s d'une autre erreur |
-| CL-04 | Double clic involontaire | Les répétitions sur le même module sont ignorées pendant 300 ms, sur tous les modules, bascules et compteurs compris (décision du 29 nov. 2026, lot L6) |
+| CL-04 | Double clic involontaire | Les répétitions sur le même module sont ignorées pendant 300 ms, sur tous les modules, bascules et compteurs compris (décision du 29 nov. 2026, lot L6). Depuis le 30 nov. 2026, les composants à plusieurs clics n'envoient que leur état final (§ 4, « Erreurs ») : leurs clics rapides ne sont plus perdus |
 | CL-05 | Une molette est réglée sur sa valeur du moment, ou un curseur relâché sans changement | Rien ne se passe : ni action, ni erreur |
 | CL-06 | Une action arrive pendant le gel anti-matraquage | Elle est ignorée, et la valeur ne change pas |
 | CL-07 | Pas assez de modules libres pour créer un ordre | Ne doit pas arriver : avant la prod, au plus 9 modules sont réservés. En prod, la réserve contient exactement ce qu'il reste à demander. Des tests le vérifient |
@@ -270,7 +281,7 @@ Le serveur tranche toujours, et il traite les messages dans leur ordre d'arrivé
 | CL-11 | Deux joueurs agissent au même instant | Les actions sont traitées l'une après l'autre. Aucune n'est perdue |
 | CL-12 | Le bouton de lancement est pressé avant son ordre | 10 s de pénalité, puis les nouveaux appuis sur ce bouton sont ignorés 3 s. Aucun ordre n'est perdu. Cela ne compte pas pour l'anti-matraquage |
 | CL-13 | L'appui arrive juste avant la réussite du dernier ordre | Il est trop tôt : l'ordre d'arrivée au serveur tranche |
-| CL-14 | L'ordre de lancement expire | 10 s de pénalité, et le même ordre repart avec 15 s. Il ne compte pas parmi les ordres expirés du classement (décision du 29 nov. 2026, lot L6) |
+| CL-14 | L'ordre de lancement expire | Sans objet depuis le 30 nov. 2026 (le lancement n'a plus de limite), testé avec des minuteries remises. 10 s de pénalité, et le même ordre repart avec 15 s. Il ne compte pas parmi les ordres expirés du classement (décision du 29 nov. 2026, lot L6) |
 | CL-15 | Le bouton de la démo est pressé avant son ordre | Le message « Pas encore ! » s'affiche, sans pénalité |
 
 ### Technique
@@ -597,7 +608,7 @@ L'objectif est une première partie à trois dimanche soir, puis un gel du code 
 | Durée de la démo | 3 min au maximum | Réduire la partie libre |
 | Durée des six étapes | 6 à 10 min | Réduire d'abord la prod, grille et quotas ensemble |
 | Durée de la prod seule | Pas de moment où l'équipe se lasse | Réduire encore la prod (15 commandes par joueur, 5 ordres) en gardant la règle « tout sert », avec des quotas recalculés |
-| Ordres expirés en prod pour une équipe débutante | Moins de 1 sur 3 | Allonger les 40 s ou réduire la grille |
+| Ordres expirés en prod pour une équipe débutante | Sans objet depuis le 30 nov. 2026 (aucun ordre n'expire) | — |
 | Équipes débutantes qui livrent le site | La grande majorité | Réduire la prod ou relever la limite de 12 min |
 | Lisibilité en 5 × 4 | Personne ne se plaint de la taille du texte | Passer en 4 × 4 (prod à 15 commandes par joueur) |
 | Ressenti de chacun | Les trois disent avoir parlé et agi | Chercher ce qui a mis un joueur de côté |
@@ -613,7 +624,7 @@ L'objectif est une première partie à trois dimanche soir, puis un gel du code 
 | Manque de PC | Un seul poste suffit pour jouer. Annoncer des créneaux |
 | Une équipe mémorise les commandes d'une autre | Les panneaux changent à chaque partie |
 
-**Le risque principal est la durée.** La partie compte maintenant 122 actions, dont 53 en prod (140, dont 71, en 6 × 5). Personne ne les a encore jouées, donc il faut chronométrer dès la première version jouable.
+**Le risque principal est la durée.** La partie compte maintenant 123 actions, dont 54 en prod (140, dont 71, en 6 × 5). Personne ne les a encore jouées, donc il faut chronométrer dès la première version jouable.
 
 ### À décider ensemble
 

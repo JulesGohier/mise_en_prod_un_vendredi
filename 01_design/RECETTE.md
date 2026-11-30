@@ -123,7 +123,7 @@ d'un changement de durée, de quota ou de grille, jamais un essai seul (`REGLES.
 | Durée de la démo | 3 min au maximum | | Réduire la partie libre |
 | Durée des six étapes | 6 à 10 min | | Réduire d'abord la prod, grille et quotas ensemble |
 | Durée de la prod seule | Pas de moment où l'équipe se lasse | | Réduire encore la prod (15 commandes par joueur, 5 ordres) en gardant « tout sert », avec des quotas recalculés |
-| Ordres expirés en prod, équipe débutante | Moins de 1 sur 3 | | Allonger les 40 s ou réduire la grille |
+| Ordres expirés en prod, équipe débutante | Sans objet depuis le 30 nov. 2026 (aucun ordre n'expire) | | — |
 | Équipes débutantes qui livrent le site | La grande majorité | | Réduire la prod ou relever la limite de 12 min |
 | Lisibilité en 5 × 4 | Personne ne se plaint de la taille du texte | | Passer en 4 × 4 (prod à 15 commandes par joueur) |
 | Ressenti de chacun | Les trois disent avoir parlé et agi | | Chercher ce qui a mis un joueur de côté |

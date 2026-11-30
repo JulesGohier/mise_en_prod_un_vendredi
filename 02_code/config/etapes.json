@@ -10,7 +10,7 @@
   "timings": {
     "tickMs": 100,
     "limitMs": 720000,
-    "launchOrderMs": 15000,
+    "launchOrderMs": null,
     "launchCountdownMs": 3000,
     "launchLockMs": 3000,
     "transitionMs": 5000,
@@ -20,6 +20,8 @@
     "spam": { "errors": 3, "windowMs": 5000, "freezeMs": 3000 },
     "ledMs": 3000,
     "verdictMs": 1500,
+    "settleMs": 1500,
+    "settleReplyMs": 300,
     "demoFreeMs": 60000,
     "pingMs": 1000,
     "pauseAfterMs": 2000,
@@ -32,49 +34,56 @@
       "ordersPerPlayer": 3, "actionsPerOrder": 1, "orderMs": null, "ordered": false,
       "trapPairs": 0, "split": { "own": 1, "first": 1, "second": 1 },
       "launch": null,
-      "composition": { "1": { "appui": 3, "bascule": 3, "nombre": 2, "choix": 1 }, "2v": {}, "2x2": {} }
+      "gestureMax": 1,
+      "composition": { "appuyer": 3, "basculer": 3, "cocher": 3, "tourner": 3, "compter": 3, "diriger": 3, "glisser": 2, "allumer": 1 }
     },
     {
       "id": "cahier", "name": "Cahier des charges", "cols": 5, "rows": 4,
-      "ordersPerPlayer": 3, "actionsPerOrder": 1, "orderMs": 15000, "ordered": false,
+      "ordersPerPlayer": 3, "actionsPerOrder": 1, "orderMs": null, "ordered": false,
       "trapPairs": 0, "split": { "own": 1, "first": 1, "second": 1 },
       "launch": { "announcer": "A", "holder": "B" },
-      "composition": { "1": { "appui": 2, "bascule": 2, "nombre": 1, "choix": 2, "maintien": 1, "rafale": 1 }, "2v": {}, "2x2": {} }
+      "gestureMax": 1,
+      "composition": { "appuyer": 3, "basculer": 3, "cocher": 3, "tourner": 3, "glisser": 3, "compter": 3, "maintenir": 3, "marteler": 3, "diriger": 3 }
     },
     {
       "id": "dev", "name": "Développement", "cols": 5, "rows": 4,
-      "ordersPerPlayer": 4, "actionsPerOrder": 1, "orderMs": 15000, "ordered": false,
+      "ordersPerPlayer": 4, "actionsPerOrder": 1, "orderMs": null, "ordered": false,
       "trapPairs": 0, "split": { "own": 0, "first": 2, "second": 2 },
       "launch": { "announcer": "B", "holder": "C" },
-      "composition": { "1": { "appui": 2, "bascule": 2, "nombre": 1, "choix": 1, "maintien": 1, "timing": 1, "viser": 1 }, "2v": { "choix": 1, "nombre": 1 }, "2x2": {} }
+      "gestureMax": 1,
+      "composition": { "appuyer": 3, "basculer": 3, "maintenir": 3, "tourner": 3, "glisser": 3, "taper": 3, "écrire": 3, "allumer": 3, "viser": 3, "arrêter": 3, "tracer": 3 }
     },
     {
       "id": "build", "name": "Build", "cols": 5, "rows": 4,
-      "ordersPerPlayer": 2, "actionsPerOrder": 2, "orderMs": 25000, "ordered": false,
+      "ordersPerPlayer": 2, "actionsPerOrder": 2, "orderMs": null, "ordered": false,
       "trapPairs": 2, "split": { "own": 2, "first": 1, "second": 1 },
       "launch": { "announcer": "C", "holder": "A" },
-      "composition": { "1": { "appui": 2, "bascule": 2, "nombre": 1, "choix": 1, "rafale": 1, "timing": 1, "séquence": 1 }, "2v": { "multi-réglage": 1, "séquence": 1 }, "2x2": { "séquence": 1 } }
+      "gestureMax": 1,
+      "composition": { "appuyer": 3, "basculer": 3, "cocher": 3, "tourner": 3, "glisser": 3, "compter": 3, "maintenir": 3, "marteler": 3, "diriger": 3, "relier": 3, "brancher": 2, "couper": 2, "insérer": 2 }
     },
     {
       "id": "tests", "name": "Tests", "cols": 5, "rows": 4,
-      "ordersPerPlayer": 3, "actionsPerOrder": 2, "orderMs": 25000, "ordered": false,
+      "ordersPerPlayer": 3, "actionsPerOrder": 2, "orderMs": null, "ordered": false,
       "trapPairs": 3, "split": { "own": 2, "first": 2, "second": 2 },
       "launch": { "announcer": "C", "holder": "B" },
-      "composition": { "1": { "appui": 2, "bascule": 2, "nombre": 1, "choix": 1, "maintien": 1, "rafale": 1, "viser": 1, "séquence": 1 }, "2v": { "choix": 1, "vitesse": 1, "relier": 1 }, "2x2": { "séquence": 1 } }
+      "gestureMax": 1,
+      "composition": { "appuyer": 3, "basculer": 3, "cocher": 3, "tourner": 3, "glisser": 3, "maintenir": 3, "taper": 3, "écrire": 3, "allumer": 3, "viser": 3, "arrêter": 3, "tracer": 3, "diriger": 2, "badger": 2, "enchaîner": 2 }
     },
     {
       "id": "preprod", "name": "Préprod", "cols": 5, "rows": 4,
-      "ordersPerPlayer": 2, "actionsPerOrder": 3, "orderMs": 40000, "ordered": false,
+      "ordersPerPlayer": 2, "actionsPerOrder": 3, "orderMs": null, "ordered": false,
       "trapPairs": 4, "split": { "own": 2, "first": 2, "second": 2 },
       "launch": { "announcer": "A", "holder": "C" },
-      "composition": { "1": { "appui": 3, "bascule": 3, "nombre": 1, "choix": 1, "maintien": 1, "timing": 1, "viser": 1, "séquence": 1 }, "2v": { "nombre": 1, "multi-réglage": 1 }, "2x2": { "séquence": 1 } }
+      "gestureMax": 1,
+      "composition": { "appuyer": 3, "basculer": 3, "cocher": 3, "tourner": 3, "glisser": 3, "compter": 3, "maintenir": 3, "taper": 3, "allumer": 3, "viser": 3, "arrêter": 3, "tracer": 3, "relier": 3, "brancher": 2, "couper": 2, "insérer": 2 }
     },
     {
       "id": "prod", "name": "Prod", "cols": 5, "rows": 4,
-      "ordersPerPlayer": 6, "actionsPerOrder": 3, "orderMs": 40000, "ordered": true,
+      "ordersPerPlayer": 6, "actionsPerOrder": 3, "orderMs": null, "ordered": true,
       "trapPairs": 5, "split": { "own": 6, "first": 6, "second": 6 },
       "launch": { "announcer": "B", "holder": "A" },
-      "composition": { "1": { "appui": 3, "bascule": 3, "nombre": 2, "choix": 1, "maintien": 1, "rafale": 1, "timing": 1, "viser": 1, "séquence": 1 }, "2v": { "choix": 1, "nombre": 1, "vitesse": 1 }, "2x2": { "séquence": 1 } }
+      "gestureMax": 2,
+      "composition": { "appuyer": 4, "tourner": 6, "glisser": 4, "basculer": 3, "cocher": 3, "compter": 3, "maintenir": 3, "marteler": 3, "taper": 3, "écrire": 3, "allumer": 3, "viser": 3, "arrêter": 3, "tracer": 3, "diriger": 3, "badger": 2, "enchaîner": 2 }
     }
   ]
 }
