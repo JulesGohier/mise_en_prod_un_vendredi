@@ -2,6 +2,27 @@
 
 ## 30 nov. 2026
 
+- **Grille de 5 × 4** (décision de l'équipe, `REGLES.md` § 2 à 4), au lieu
+  du 6 × 5 : cases de 256 × 129 en 1366 × 768, composants environ 25 % plus
+  grands, libellés à 12 px. Commandes par joueur : 9, 9, 11, 12, 14, 15, 18
+  (surtout des appuis et des bascules en moins) ; la prod passe à 6 ordres de
+  3 actions par joueur, 53 actions, 128 en tout avec les lancements (146
+  avant). `config/etapes.json`, tests Java (`CatalogueTest`, `DrawTest`,
+  `RobotsTest`) et des écrans alignés ; `contrat/panel.json` et
+  `contrat/result.json` : valeurs d'exemple seulement. Le test CL-04 du faux
+  serveur laisse passer 300 ms après l'arrêt des robots (il échouait par
+  moments : une bascule touchée juste avant l'arrêt). Détail dans
+  `SPEC_LOTS.md`, « Révision du 30 nov. 2026 ».
+
+- `TYPOLOGIES.md` (proposition, rien de décidé) : typologies d'actions par
+  logique, mécaniques de coordination entre panneaux (procédure, information
+  croisée, code en morceaux, simultané, prérequis, relais, accord à trois),
+  scénarios à trois rôles (vider le cache du stagiaire, tests logiques en
+  séquence de couleurs, double clé…),
+  cohérence des commandes par étape, classement des 185 commandes et ce
+  qu'il manque pour tirer chaque étape dans son thème (9 cases en 5 × 4,
+  une vingtaine à une trentaine de commandes à écrire).
+
 - 14 composants redessinés à plat, pour remplir une case de jeu (207 × 77 px
   libres en 1366 × 768) : disquette, cadran, molettes, micro-interrupteurs,
   fils, curseur, pads, terminal, pavé, matrice, collecteurs, badge, mixage,
@@ -44,12 +65,11 @@
   voit la séquence sur sa matrice et la dicte, l'autre refait les cases dans
   l'ordre ; une erreur rejoue le circuit). Décisions et questions ouvertes dans
   `SPEC_LOTS.md`.
-- `/bac-a-sable` : grilles d'essai 6 × 4, 5 × 5 et 5 × 4 (`?grille=5x4`), pour
-  voir des cases plus hautes ou plus larges. Bac à sable seulement : le jeu
-  reste en 6 × 5. Sur une grille d'essai, la prod garde le plus grand multiple
-  de 3 qui tient (18 en 5 × 4, 24 ailleurs) et les autres étapes suivent la
-  même proportion, en croissant du cahier à la prod (5 × 4 : 9, 9, 11, 12,
-  14, 15, 18). Passer le jeu sur une autre grille reste à décider en équipe.
+- `/bac-a-sable` : grilles d'essai (`?grille=6x5`, `6x4`, `5x5`), pour
+  comparer avec celle du jeu, 5 × 4 depuis la même journée (voir plus haut).
+  Bac à sable seulement. Sur une grille d'essai, la prod garde le plus grand
+  multiple de 3 qui tient, et les autres étapes suivent la même proportion,
+  en croissant du cahier à la prod.
 
 ## 29 nov. 2026
 

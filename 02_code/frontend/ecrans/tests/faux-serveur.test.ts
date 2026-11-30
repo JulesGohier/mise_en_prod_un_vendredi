@@ -18,7 +18,7 @@ test('logique de chaque composant : la même que dans le catalogue', () => {
   assert.deepEqual(new Map(Object.entries(LOGIQUES)), logiqueCatalogue())
 })
 
-test('panneaux factices : la composition de etapes.json, sur la grille fixe de 6 × 5, 1 case chacun, lancement sur 02', () => {
+test('panneaux factices : la composition de etapes.json, sur la grille fixe de 5 × 4, 1 case chacun, lancement sur 02', () => {
   const emprises = empriseCatalogue()
   const partie = new FaussePartie({ config: CONFIG, graine: 9, journal: () => {} })
   try {
@@ -38,8 +38,8 @@ test('panneaux factices : la composition de etapes.json, sur la grille fixe de 6
       assert.equal(lancement[0].tag, 'MpChampignon')
       assert.equal(lancement[0].props.color, 'var(--mp-launch)')
       const vus = modules.map((m) => ({ id: m.id, component: m.tag, col: m.col, row: m.row }))
-      assert.deepEqual(partie.grille, { cols: 6, rows: 5 })
-      assert.deepEqual(placer(vus, 6, 5, (c) => emprises.get(c), true).erreurs, [], e.id)
+      assert.deepEqual(partie.grille, { cols: 5, rows: 4 })
+      assert.deepEqual(placer(vus, 5, 4, (c) => emprises.get(c), true).erreurs, [], e.id)
     }
   } finally { partie.arreter() }
 })

@@ -122,10 +122,10 @@ d'un changement de durée, de quota ou de grille, jamais un essai seul (`REGLES.
 | --- | --- | --- | --- |
 | Durée de la démo | 3 min au maximum | | Réduire la partie libre |
 | Durée des six étapes | 6 à 10 min | | Réduire d'abord la prod, grille et quotas ensemble |
-| Durée de la prod seule | Pas de moment où l'équipe se lasse | | Passer en 5 × 5 en gardant « tout sert », avec des quotas recalculés |
+| Durée de la prod seule | Pas de moment où l'équipe se lasse | | Réduire encore la prod (15 commandes par joueur, 5 ordres) en gardant « tout sert », avec des quotas recalculés |
 | Ordres expirés en prod, équipe débutante | Moins de 1 sur 3 | | Allonger les 40 s ou réduire la grille |
 | Équipes débutantes qui livrent le site | La grande majorité | | Réduire la prod ou relever la limite de 12 min |
-| Lisibilité en 6 × 5 | Personne ne se plaint de la taille du texte | | Passer en 5 × 5 |
+| Lisibilité en 5 × 4 | Personne ne se plaint de la taille du texte | | Passer en 4 × 4 (prod à 15 commandes par joueur) |
 | Ressenti de chacun | Les trois disent avoir parlé et agi | | Chercher ce qui a mis un joueur de côté |
 | Créneau complet par équipe | Environ 20 min (`REGLES.md` § 2) | | Revoir le nombre d'équipes par heure |
 | Composants injouables sur 1 case | Aucun | | Retirer leurs entrées du catalogue (`REGLES.md` § 3) |

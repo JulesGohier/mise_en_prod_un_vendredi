@@ -18,6 +18,27 @@ de partie » (étapes, ordres, pénalités, score), et aucun lot « socle » ni
 
 ---
 
+## Révision du 30 nov. 2026 : grille de 5 × 4
+
+Décidé par l'équipe (`REGLES.md` § 2 à 4) : toutes les étapes passent de 6 × 5
+à 5 × 4, pour des cases plus grandes (256 × 129 au lieu de 211 × 100 en
+1366 × 768). Commandes par joueur : 9, 9, 11, 12, 14, 15, 18 ; la prod passe à
+6 ordres de 3 actions par joueur (53 actions, 128 en tout avec les
+lancements). Les journaux des lots ci-dessous parlent encore du 6 × 5 : ils
+datent d'avant. Ce qui a changé :
+
+- L1 : `config/etapes.json` (`cols`, `rows`, `composition`, et en prod
+  `ordersPerPlayer` et `split`) ; `CatalogueTest` attend le 5 × 4.
+- L2 : `DrawTest` lit la grille et le nombre d'ordres dans la config ; le
+  tirage lui-même n'a pas changé (1 000 graines, paires pièges comprises).
+- L6 : `RobotsTest` attend 128 actions ; le moteur n'a pas changé.
+- L5 : tests des écrans et du faux serveur ; le bac à sable propose 6 × 5,
+  6 × 4 et 5 × 5 en essai.
+- `contrat/panel.json` (5 × 4) et `contrat/result.json` (128 actions) :
+  valeurs d'exemple seulement, format inchangé.
+
+---
+
 ## ⚠ Point à vérifier avant le lot 2 (Tirage)
 
 Le tableau de composition des panneaux de `REGLES.md` § 3 (colonnes
@@ -1238,7 +1259,11 @@ circuits de suite ; le module est réussi après le troisième.
 - déjà construit : la matrice accepte une couleur par case (`cellColors`,
   `SPEC_COMPOSANTS.md`).
 
-**À décider** : nombre de cases par circuit (par exemple 2, 3 puis 4) ; durée
+**Proposé le 30 nov. 2026** (`TYPOLOGIES.md`, scénario « Tests logiques ») :
+un troisième rôle, le bouton « Lancer les tests logiques » chez un autre
+joueur, qui déclenche chaque circuit quand les deux autres sont prêts.
+
+**À décider** : le troisième rôle ci-dessus ; nombre de cases par circuit (par exemple 2, 3 puis 4) ; durée
 d'allumage de chaque case ; Start rejoue-t-il la séquence à volonté ; phrase de
 l'ordre ; quelles étapes et quelle composition (`REGLES.md` § 3) ; comment le
 serveur relie les deux matrices (moteur, L6) et ce qu'émet chaque côté.

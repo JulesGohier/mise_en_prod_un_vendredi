@@ -5,7 +5,7 @@
 //   CAPTURES=dossier npm run test:navigateur   garde des captures d'écran de chaque étape
 //   VISIBLE=1 npm run test:navigateur          ouvre une vraie fenêtre Chrome pour regarder
 //
-// Vérifie : la grille fixe de 6 × 5 tient en 1366 × 768 à chaque étape, cases de même taille,
+// Vérifie : la grille fixe de 5 × 4 tient en 1366 × 768 à chaque étape, cases de même taille,
 // plaques vides, libellés de 22 caractères, sans défilement ; trois onglets jouent la démo et une
 // étape complètes au clavier, par l'écran
 // (ordres lus dans la page, gestes sur les plaques) ; voyant vert qui reste allumé ; aucune taille
@@ -65,7 +65,7 @@ after(async () => {
   await serveur?.fermer()
 })
 
-test('bac à sable : grille fixe de 6 × 5, cases de même taille à chaque étape, plaques vides, sans défilement', async () => {
+test('bac à sable : grille fixe de 5 × 4, cases de même taille à chaque étape, plaques vides, sans défilement', async () => {
   const page = await ouvrir('/bac-a-sable')
   try {
     const bilan: string[] = []
@@ -81,7 +81,7 @@ test('bac à sable : grille fixe de 6 × 5, cases de même taille à chaque éta
         assert.equal(m.defilement, false, `${id} planche ${n} : défilement`)
         assert.equal(m.horsCadre, 0, `${id} planche ${n} : plaques hors de l'écran`)
         assert.equal(m.taillesDeCase, 1, `${id} planche ${n} : toutes les cases de la même taille`)
-        assert.equal(modules + m.vides, 30, `${id} planche ${n} : 30 cases`)
+        assert.equal(modules + m.vides, 20, `${id} planche ${n} : 20 cases`)
         cases.add(m.case)
         bilan.push(`${id} p${n} : ${modules} composants, ${m.vides} vides, case ${m.case}, gravure ≥ ${m.policeMin.toFixed(1)} px, tronqués ${m.tronques}`)
         if (n === 1) await capture(page, `bac-${id}`)
@@ -90,7 +90,7 @@ test('bac à sable : grille fixe de 6 × 5, cases de même taille à chaque éta
     }
     assert.equal(cases.size, 1, `même taille de case à toutes les étapes : ${[...cases].join(', ')}`)
     const [w, h] = [...cases][0].split(' × ').map(Number)
-    assert.ok(w >= 205 && w <= 215 && h >= 98 && h <= 104, `case d'environ 210 × 100 : ${w} × ${h}`)
+    assert.ok(w >= 250 && w <= 262 && h >= 124 && h <= 134, `case d'environ 256 × 129 : ${w} × ${h}`)
     console.log(bilan.join('\n'))
   } finally { await page.close() }
 })
@@ -219,8 +219,8 @@ test('trois onglets jouent une démo et une étape complètes contre le faux ser
   for (const p of pages) await p.waitForSelector('.ecran-joueur[data-phase="playing"]', { timeout: 8000 })
   for (const p of pages) assert.match(await p.$eval('.bandeau', (e) => e.textContent ?? ''), /Étape 2\/6.*Développement/)
   await capture(pages[0], 'etape-2')
-  assert.equal(await pages[0].$eval('.panneau', (e) => e.getAttribute('data-grille')), '6x5', 'grille fixe, même en développement')
-  assert.equal(await pages[0].$$eval('.plaque:not(.plaque--vide)', (x) => x.length), 14, '14 commandes, le reste en plaques vides')
+  assert.equal(await pages[0].$eval('.panneau', (e) => e.getAttribute('data-grille')), '5x4', 'grille fixe, même en développement')
+  assert.equal(await pages[0].$$eval('.plaque:not(.plaque--vide)', (x) => x.length), 11, '11 commandes, le reste en plaques vides')
 
   // voyant : une action validée allume le voyant vert, qui reste allumé (ici bien après ledMs = 1 s)
   const allumees = async () => (await Promise.all(pages.map((p) => p.$$eval('.plaque', (ps) => ps.filter((x) => x.querySelector('.mp-led--on')).map((x) => (x as HTMLElement).dataset.module ?? ''))))).map((l) => l.join())
@@ -273,7 +273,7 @@ test('trois onglets jouent une démo et une étape complètes contre le faux ser
   assert.deepEqual(erreurs, [], 'aucune erreur dans les pages')
 })
 
-test('prod : panneau 6 × 5 et ordre de trois actions numérotées, sans défilement', async () => {
+test('prod : panneau 5 × 4 et ordre de trois actions numérotées, sans défilement', async () => {
   const prod = await demarrerFauxServeur({
     port: 0, hote: '127.0.0.1', statique: PUBLIC, depart: 6, graine: 5, clavier: true, ouvertureAuto: true, journal: () => {},
     config: { ...CONFIG, timings: { ...CONFIG.timings, demoFreeMs: 60000, launchCountdownMs: 500 } },
@@ -307,7 +307,7 @@ test('prod : panneau 6 × 5 et ordre de trois actions numérotées, sans défile
           horsCadre: [...document.querySelectorAll('.plaque')].filter((x) => { const r = x.getBoundingClientRect(); return r.bottom > innerHeight + 0.5 || r.right > innerWidth + 0.5 }).length,
         }
       })
-      assert.deepEqual(m, { grille: '6x5', lignes: 3, debordeOrdre: false, defilement: false, horsCadre: 0 })
+      assert.deepEqual(m, { grille: '5x4', lignes: 3, debordeOrdre: false, defilement: false, horsCadre: 0 })
     }
     await capture(pages[0], 'prod')
   } finally {

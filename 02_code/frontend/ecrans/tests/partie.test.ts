@@ -84,8 +84,8 @@ test('trois joueurs : accueil, démo complète, étape 1 complète, transition, 
       assert.ok(r.recus.some((m) => m.type === 'status' && m.status === 'ok'), `${r.seat} : un voyant vert`)
       assert.ok(r.recus.some((m) => m.type === 'order' && m.lines.length === 0), `${r.seat} : « Reste à l'écoute »`)
       assert.equal(r.etat.panel?.stage, 2)
-      assert.deepEqual([r.etat.panel?.cols, r.etat.panel?.rows], [6, 5], 'grille fixe, même en développement')
-      assert.equal(r.etat.modules.length, 14, 'les 14 commandes du développement, le reste en plaques vides')
+      assert.deepEqual([r.etat.panel?.cols, r.etat.panel?.rows], [5, 4], 'grille fixe, même en développement')
+      assert.equal(r.etat.modules.length, 11, 'les 11 commandes du développement, le reste en plaques vides')
     }
     // la démo : 9 actions d'équipe, sans pénalité ; puis l'étape 1 : 9 actions aussi
     const progres = robots[0].recus.filter((m) => m.type === 'progress')
@@ -308,6 +308,9 @@ test('CL-04 : une répétition dans les 300 ms est ignorée sur tous les modules
     const stop = fairejouer(serveur.partie, robots)
     await jusqua(() => robots.every((r) => r.etat.stage.phase === 'playing'), 15000, 'l\'étape 1')
     stop()
+    // laisser passer la fenêtre de CL-04 : un robot a pu toucher la bascule choisie juste avant l'arrêt (ordre fini),
+    // et le premier geste du test serait alors ignoré comme une répétition
+    await attendre(serveur.partie.cfg.timings.repeatIgnoreMs + 50)
     // une bascule qu'aucun ordre en cours ne demande
     const r = robots[0]
     const vises = new Set(serveur.partie.solutions().filter((s) => s.seat === r.seat).map((s) => s.module))

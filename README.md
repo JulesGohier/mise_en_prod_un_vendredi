@@ -33,6 +33,9 @@ rien ici ne dépend de l'autre.
                        classement commun, correction, sauvegarde.
   RECETTE.md           la check-list de l'essai sur les vrais PC et de la
                        répétition générale, avec ce qui reste à vérifier.
+  TYPOLOGIES.md        proposition : typologies d'actions, coordination
+                       entre composants, cohérence des commandes par étape
+                       (rien de décidé).
   maquette/            pointeurs vers l'atelier des composants (démo
                        interactive hébergée sur claude.ai, hors dépôt).
 

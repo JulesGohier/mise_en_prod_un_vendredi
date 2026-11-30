@@ -25,7 +25,7 @@ export interface Reglages {
   rougeMs: number
   /**
    * grille de toutes les étapes (REGLES.md § 3, décision du 28 nov. 2026, soir) : celle de la
-   * prod, 6 × 5, dont toutes les cases ont la même taille à chaque étape
+   * prod, 5 × 4 (6 × 5 avant le 30 nov. 2026), dont toutes les cases ont la même taille à chaque étape
    */
   grille: { cols: number; rows: number }
   /** chaque étape, démo comprise : son nom et ses commandes par joueur (clé `composition`) */

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Composant panneau : la grille cols × rows (6 × 5 à toutes les étapes, REGLES.md § 3) qui place
+ * Composant panneau : la grille cols × rows (5 × 4 à toutes les étapes, REGLES.md § 3) qui place
  * les plaques envoyées par le serveur (message `panel`) à leur case (col, row). Chaque plaque prend
  * 1 case, quelle que soit son emprise au catalogue : tous les modules ont la même taille. Les
  * cases libres reçoivent une plaque vide.

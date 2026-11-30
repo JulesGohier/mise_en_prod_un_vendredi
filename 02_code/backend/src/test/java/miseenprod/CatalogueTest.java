@@ -30,7 +30,7 @@ import org.junit.jupiter.api.Test;
 /**
  * Contrôle de config/catalogue.json (lot L1), à relancer après chaque retouche des textes :
  * composants, libellés (22 caractères, pas de doublon), phrases, paires pièges, quotas par emprise,
- * grille de 6 × 5 à toutes les étapes.
+ * grille de 5 × 4 à toutes les étapes (6 × 5 avant le 30 nov. 2026).
  * Format : SPEC_LOTS.md, lot L1.
  */
 class CatalogueTest {
@@ -181,9 +181,9 @@ class CatalogueTest {
                     commandes += n;
                     besoin.put(f.getKey() + "/" + l.getKey(), 3 * n);
                 }
-            // grille fixe (REGLES.md § 3) : 6 × 5 partout, 1 case par commande, les cases libres en plaques vides
-            assertEquals(List.of(6, 5), List.of(s.getInt("cols"), s.getInt("rows")), "grille : " + id);
-            assertTrue(commandes <= 30, "plus de commandes que de cases : " + id);
+            // grille fixe (REGLES.md § 3) : 5 × 4 partout depuis le 30 nov. 2026, 1 case par commande, les cases libres en plaques vides
+            assertEquals(List.of(5, 4), List.of(s.getInt("cols"), s.getInt("rows")), "grille : " + id);
+            assertTrue(commandes <= s.getInt("cols") * s.getInt("rows"), "plus de commandes que de cases : " + id);
             assertTrue(besoin.getOrDefault("1/appui", 0) > 0, "pas de place pour le bouton de lancement : " + id);
             int lues = s.getInt("ordersPerPlayer") * s.getInt("actionsPerOrder");
             JsonObject split = s.getJsonObject("split");

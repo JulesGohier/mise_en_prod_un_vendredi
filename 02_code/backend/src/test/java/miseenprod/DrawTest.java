@@ -58,7 +58,7 @@ class DrawTest {
         assertEquals(d.roles().get(roles.get(1)), st.holder(), where + " : porteur");
     }
 
-    /** Quotas par emprise, 1 case par plaque dans le 6 × 5 sans chevauchement, bouton chez le porteur, paires pièges groupées. */
+    /** Quotas par emprise, 1 case par plaque dans la grille de l'étape (5 × 4) sans chevauchement, bouton chez le porteur, paires pièges groupées. */
     Set<String> panneaux(JsonObject s, Draw.Stage st, String where) {
         Map<String, Integer> quota = new HashMap<>();
         s.getJsonObject("composition").forEach((fp, logics) -> logics.asJsonObject().forEach((logic, n) -> {
@@ -69,7 +69,8 @@ class DrawTest {
         int launches = 0;
         for (String seat : SEATS) {
             Map<String, Integer> lu = new HashMap<>();
-            boolean[][] used = new boolean[5][6];
+            int rows = s.getInt("rows"), cols = s.getInt("cols");
+            boolean[][] used = new boolean[rows][cols];
             for (Draw.Plate p : st.panels().get(seat)) {
                 JsonObject comp = COMPS.getJsonObject(p.entry().getString("component"));
                 lu.merge(comp.getString("footprint") + "/" + comp.getString("logic"), 1, Integer::sum);
@@ -81,7 +82,7 @@ class DrawTest {
                     assertEquals(CAT.getJsonObject("launch").getJsonObject("buttons").getString(st.id()), p.entry().getString("label"), where);
                 }
                 // grille fixe (REGLES.md § 3) : 1 case par plaque, quelle que soit l'emprise ; les autres restent vides
-                assertTrue(p.row() >= 1 && p.row() <= 5 && p.col() >= 1 && p.col() <= 6, where + " : hors du 6 × 5, " + p);
+                assertTrue(p.row() >= 1 && p.row() <= rows && p.col() >= 1 && p.col() <= cols, where + " : hors du " + cols + " × " + rows + ", " + p);
                 assertTrue(!used[p.row() - 1][p.col() - 1], where + " : chevauchement, " + p);
                 used[p.row() - 1][p.col() - 1] = true;
             }
@@ -116,7 +117,7 @@ class DrawTest {
                     onPanel.merge(t, 1, Integer::sum);
                 }
             }
-            // en prod, « Livrer le site » compte dans les 24 actions de l'annonceur
+            // en prod, « Livrer le site » compte dans les 18 actions de l'annonceur
             int launch = prod && reader.equals(st.announcer()) ? 1 : 0;
             assertEquals(launch, shorter, where + ", lecteur " + reader);
             if (launch == 1) lu[(SEATS.indexOf(st.holder()) - r + 3) % 3]++;
@@ -141,7 +142,7 @@ class DrawTest {
         List<List<String>> annonce = prod.orders().get(prod.announcer());
         List<String> dernier = new ArrayList<>(List.of(prod.announcer(), next(prod.announcer(), 1), next(prod.announcer(), 2)));
         dernier.remove(prod.holder());
-        assertEquals(dernier, annonce.get(7), "dernier ordre de l'annonceur, sans le porteur");
+        assertEquals(dernier, annonce.get(annonce.size() - 1), "dernier ordre de l'annonceur, sans le porteur");
     }
 
     static String next(String seat, int k) {

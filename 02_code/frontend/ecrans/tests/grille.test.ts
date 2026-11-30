@@ -45,13 +45,13 @@ test('grille fixe : chaque plaque sur 1 case, quelle que soit son emprise ; case
   assert.match(placer(modules, 6, 5, empriseDe, false).erreurs.join(), /chevauche/, 'avec les emprises du catalogue, la vanne prendrait 2 cases')
 })
 
-test('chaque étape tient dans la grille de la prod (6 × 5), avec des plaques vides', () => {
+test('chaque étape tient dans la grille de la prod (5 × 4), avec des plaques vides', () => {
   const prod = CONFIG.stages[CONFIG.stages.length - 1]
-  assert.deepEqual([prod.cols, prod.rows], [6, 5])
+  assert.deepEqual([prod.cols, prod.rows], [5, 4])
   for (const s of CONFIG.stages) {
     const n = Object.values(s.composition).flatMap((x) => Object.values(x)).reduce((a, b) => a + b, 0)
-    assert.ok(n <= 30, `${s.id} : ${n} commandes`)
-    const places = ranger(Array<Emprise>(n).fill('1'), 6, 5, Math.random)
+    assert.ok(n <= prod.cols * prod.rows, `${s.id} : ${n} commandes`)
+    const places = ranger(Array<Emprise>(n).fill('1'), prod.cols, prod.rows, Math.random)
     assert.ok(places.every((p) => p !== null), s.id)
   }
 })

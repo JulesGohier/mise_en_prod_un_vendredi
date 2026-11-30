@@ -18,7 +18,7 @@ Principe directeur : tout ce qu'on affiche passe par des props ou des slots (cou
 Un panneau est une grille CSS de plaques ; chaque plaque contient un seul mécanisme ; chaque mécanisme est un composant Vue qui dessine en SVG à partir de pièces communes. Le serveur Java décide de tout ce qui est règle (ordre en cours, bonne réponse, pénalités) ; le navigateur ne fait qu'afficher et remonter les gestes.
 
 ```
-Panneau (grille CSS de 6×5, chaque plaque sur 1 case)
+Panneau (grille CSS de 5×4, chaque plaque sur 1 case)
 └─ MpPlate                 nom gravé + voyant + vis, 100 % de sa case
    ├─ MpEngraving          (slot label)
    ├─ MpLed                status venu du serveur
@@ -103,7 +103,7 @@ Aucune couleur n'est écrite en dur dans les pièces communes : elles lisent des
 
 Le panneau est une grille CSS ; chaque plaque remplit sa case et tout ce qu'elle contient se déduit de sa taille. Aucune position n'est fixée en pixels.
 
-**Grille fixe** (décision du 28 nov. 2026, soir ; `REGLES.md` § 3) : en jeu, toutes les étapes se jouent sur une grille de 6 × 5 et chaque composant prend **1 case** (210 × 100 sur 1366 × 768), quelle que soit l'emprise du tableau ci-dessous ; les cases sans commande sont des plaques vides. Les emprises « 2 en hauteur » et « bloc 2 × 2 » ne disent plus la place prise : elles ne servent qu'à composer les panneaux, c'est-à-dire à choisir quels composants tirer (`etapes.json`, clé `composition`, lot L1). Sur 1 case, certains composants deviennent petits (disquette, terminal, pavé, cadran, molettes, curseur) : à essayer dans `/bac-a-sable` et à la souris.
+**Grille fixe** (décision du 28 nov. 2026, soir ; `REGLES.md` § 3) : en jeu, toutes les étapes se jouent sur une grille de 5 × 4 (décision du 30 nov. 2026, qui remplace le 6 × 5) et chaque composant prend **1 case** (256 × 129 sur 1366 × 768, zone libre du mécanisme 252 × 100 ; 210 × 100 en 6 × 5), quelle que soit l'emprise du tableau ci-dessous ; les cases sans commande sont des plaques vides. Les emprises « 2 en hauteur » et « bloc 2 × 2 » ne disent plus la place prise : elles ne servent qu'à composer les panneaux, c'est-à-dire à choisir quels composants tirer (`etapes.json`, clé `composition`, lot L1). Sur 1 case, certains composants deviennent petits (disquette, terminal, pavé, cadran, molettes, curseur) : à essayer dans `/bac-a-sable` et à la souris.
 
 **Composants redessinés à plat** (décision du 30 nov. 2026) : la zone libre d'une case fait 207 × 77 px en 1366 × 768, presque trois fois plus large que haute, et chaque dessin s'y agrandit jusqu'à toucher le haut et le bas. Les composants dessinés pour 2 cases en hauteur ou un bloc de 2 × 2 y restaient petits : 14 d'entre eux avaient des zones cliquables de 9 à 29 px, sous les 32 px du contrat (disquette, cadran, molettes, micro-interrupteurs, fils, curseur, pads, terminal, pavé, matrice, collecteurs, badge, mixage, diodes). Leurs pièces sont réarrangées en largeur pour remplir la case. Leurs props, leur v-model, leurs événements, leurs `action`, leurs gestes et leurs noms pour les lecteurs d'écran ne changent pas. Seule exception : `MpDiodes` met 4 diodes par rangée par défaut (prop `columns`, 2 avant). Aucun composant n'est réduit, les 24 autres ne bougent pas.
 
@@ -136,19 +136,19 @@ Retouches du même jour, après essai dans `/bac-a-sable` :
 - 27 matrice : nouvelle prop `cellColors`, une couleur d'éclairage par case (sinon `color`).
 - `MpPlate` : les vis du bas ont la taille et le retrait de celles du haut, au-dessus du rebord sombre (avant : plus petites selon la taille de la case, et posées sur le rebord du coin arrondi). Les marges gauche et droite de la zone du mécanisme laissent 3 px de jour avec elles (au moins 4cqw) : aucun dessin ne touche une vis, en 6 × 5 comme en 6 × 4, 5 × 5 ou 5 × 4. Les dessins qui occupent toute la largeur y perdent environ 4 %.
 
-Mesures dans une case de 211 × 100 px (1366 × 768), avec les props de `config/catalogue.json`, la variante la plus défavorable de chaque composant. Six composants restent sous 32 px, faute de place : leurs touches s'empilent sur 3 ou 4 rangées (pavé, matrice 3 × 3, molettes ▲ chiffre ▼), ou 8 interrupteurs doivent tenir côte à côte (micro-interrupteurs). Le terminal, les collecteurs et le badge sont entre 22 et 25 px. Les molettes se font aussi rouler en glissant sur le chiffre (zone de 30 px). À juger à la souris sur les vrais PC (`RECETTE.md`).
+Mesures dans une case de 211 × 100 px (1366 × 768, l'ancienne grille de 6 × 5), avec les props de `config/catalogue.json`, la variante la plus défavorable de chaque composant. **En 5 × 4** (case de 256 × 129, 30 nov. 2026), avec les retouches ci-dessus : la zone cliquable médiane passe de 56 à 68 px, aucun dessin ne touche une vis, et sept composants restent sous 32 px : molettes 19, pavé 24, micro-interrupteurs 24, matrice 3 × 3 25, terminal 26, collecteurs 26, badge 29 px. Six composants restent sous 32 px, faute de place : leurs touches s'empilent sur 3 ou 4 rangées (pavé, matrice 3 × 3, molettes ▲ chiffre ▼), ou 8 interrupteurs doivent tenir côte à côte (micro-interrupteurs). Le terminal, les collecteurs et le badge sont entre 22 et 25 px. Les molettes se font aussi rouler en glissant sur le chiffre (zone de 30 px). À juger à la souris sur les vrais PC (`RECETTE.md`).
 
 | Emprise au catalogue | Composants | Place en jeu (écran 1366 × 768) |
 | --- | --- | --- |
-| 1 case | 01 à 12, 19, 23, 25, 31, 32, 38 | 1 case de 210 × 100 |
-| 2 en hauteur | 13 à 16, 18, 20, 24, 26 à 30, 33 à 36 | 1 case de 210 × 100 |
-| bloc 2 × 2 | 17, 21, 22, 37 | 1 case de 210 × 100 |
+| 1 case | 01 à 12, 19, 23, 25, 31, 32, 38 | 1 case de 256 × 129 |
+| 2 en hauteur | 13 à 16, 18, 20, 24, 26 à 30, 33 à 36 | 1 case de 256 × 129 |
+| bloc 2 × 2 | 17, 21, 22, 37 | 1 case de 256 × 129 |
 
 - **Plaque** : `MpPlate` est un conteneur (`container-type: size`). Bandeau du nom : `clamp(16px, 20cqh, 64px)` ; voyant : 55 % du bandeau ; mécanisme : tout le reste, avec une petite marge.
 - **Nom gravé** : une ligne ; taille = la plus grande qui tient (hauteur du bandeau ou largeur libre divisée par le nombre de lettres).
 - **Mécanisme** : SVG avec un `viewBox` cadré sur sa vraie emprise, `preserveAspectRatio="xMidYMid meet"` : il grandit et se centre seul dans la zone libre.
 - **D'où viennent les emprises** : elles ont été choisies quand un composant pouvait occuper plusieurs cases (une case de 6×5 est plate, 210 × 100 : deux cases empilées grossissaient le mécanisme d'environ 2 fois). Depuis la grille fixe, elles ne servent qu'à composer les panneaux.
-- **Écrans plus grands** : rien à changer, la grille grandit et les plaques suivent. En dessous de 1366 × 768, les cases de 6×5 deviennent trop petites pour certains gestes (cadran, molettes) : à éviter.
+- **Écrans plus grands** : rien à changer, la grille grandit et les plaques suivent. En dessous de 1366 × 768, les cases deviennent trop petites pour certains gestes (molettes, pavé) : à éviter.
 
 ## Validation et échanges avec le serveur
 
@@ -182,7 +182,7 @@ Le navigateur envoie chaque `action` au serveur par WebSocket ; le serveur la co
 
 ## Catalogue des 38 composants
 
-Chaque ligne donne le composant Vue, son emprise en grille 6×5, ce que porte son v-model, ce qu'il émet quand le geste est fini, et les props de contenu qu'on peut régler. Le détail (types, valeurs par défaut) est en tête de chaque fichier.
+Chaque ligne donne le composant Vue, son emprise au catalogue (pensée pour l'ancienne grille de 6 × 5), ce que porte son v-model, ce qu'il émet quand le geste est fini, et les props de contenu qu'on peut régler. Le détail (types, valeurs par défaut) est en tête de chaque fichier.
 
 | N° | Composant | Emprise | v-model | `action` émis | Props de contenu |
 | --- | --- | --- | --- | --- | --- |
@@ -239,7 +239,7 @@ Les écrans ne se manipulent pas : le serveur y écrit l'erreur courante et, ent
 | `tone` | `alert` rouge clair, `warning` orange, `ok` vert, `info` bleu : couleur du titre | couleur du message |
 | `accent` | couleur libre qui remplace la tonalité | idem |
 | slot par défaut | n'importe quel HTML posé à plat sur la vitre (icône, liste, compte à rebours…) | idem |
-| Emprise 6×5 | bloc 2 × 2 | 1 case |
+| Emprise au catalogue | bloc 2 × 2 | 1 case |
 
 - Le texte est en HTML dans un `foreignObject` : il passe à la ligne seul et reste lisible à toutes les tailles.
 - L'écran annonce ses changements aux lecteurs d'écran (`role="status"`, `aria-live="polite"`).
@@ -257,7 +257,7 @@ Trois vérifications tournent déjà sur le code livré ; les critères ci-desso
 
 Critères d'acceptation d'un composant :
 
-- [ ] Il remplit sa plaque sur 1 case de la grille de 6×5 (210 × 100 en 1366 × 768, plus grande au-delà) sans déborder ni être coupé.
+- [ ] Il remplit sa plaque sur 1 case de la grille de 5 × 4 (256 × 129 en 1366 × 768, plus grande au-delà) sans déborder ni être coupé.
 - [ ] Toutes ses couleurs, libellés et nombres d'éléments sont des props ; changer une prop met à jour le dessin sans recharger.
 - [ ] Il émet `action` une seule fois par geste fini, avec les données listées au catalogue.
 - [ ] Il marche avec et sans v-model.
@@ -270,7 +270,7 @@ Pas encore testé : les 29 autres composants dans un navigateur, Safari et Firef
 
 ## Reste à faire
 
-Déjà construit : le panneau en grille fixe de 6 × 5 et la liaison WebSocket de l'écran joueur (L5), le jugement des actions par les 12 logiques (L3, L4), les pénalités et le moteur de partie (L6), le serveur du jeu (L7), les polices embarquées (L9), l'arbitre et le classement (L10). Ce qui suit reste à construire ou à décider par l'équipe.
+Déjà construit : le panneau en grille fixe de 5 × 4 et la liaison WebSocket de l'écran joueur (L5), le jugement des actions par les 12 logiques (L3, L4), les pénalités et le moteur de partie (L6), le serveur du jeu (L7), les polices embarquées (L9), l'arbitre et le classement (L10). Ce qui suit reste à construire ou à décider par l'équipe.
 
 | Tâche | Où | Détail |
 | --- | --- | --- |

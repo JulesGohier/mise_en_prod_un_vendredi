@@ -3,9 +3,9 @@
  * /bac-a-sable : chaque composant à sa vraie taille, sans serveur (lot L5).
  *
  * Même mise en page que l'écran joueur (bandeau 56 px, zone de l'ordre 128 px, panneau), avec
- * le vrai composant panneau et la grille fixe du jeu (6 × 5, REGLES.md § 3) : chaque module sur
+ * le vrai composant panneau et la grille fixe du jeu (5 × 4, REGLES.md § 3) : chaque module sur
  * 1 case, les cases libres en plaques vides. Pour chaque étape, autant de composants que de
- * commandes par joueur (12 en démo… 24 en prod), placés au hasard ; « 30 » remplit la grille.
+ * commandes par joueur (9 en démo… 18 en prod), placés au hasard ; « 20 » remplit la grille.
  * Les planches font défiler les 38 composants, avec des libellés de 22 caractères. La valeur
  * devient simplement celle que le composant envoie ; chaque action allume le voyant (jusqu'au
  * changement de planche, comme en jeu jusqu'au panneau suivant) et le halo de 2 s, après
@@ -14,13 +14,13 @@
  * La zone de l'ordre affiche une mesure : taille de la fenêtre et d'une case, défilement,
  * libellés tronqués. La même mesure est posée en JSON sur `data-mesure` (tests navigateur).
  *
- * Grilles d'essai (30 nov. 2026, bac à sable seulement) : `grille=6x4`, `5x5` ou `5x4` montre les
+ * Grilles d'essai (30 nov. 2026, bac à sable seulement) : `grille=6x5` (l'ancienne), `6x4` ou `5x5` montre les
  * mêmes étapes sur une grille plus petite, aux cases plus hautes ou plus larges. Le jeu, lui, reste
  * sur la grille de config/etapes.json. Sur une grille d'essai, la prod garde le plus grand multiple
  * de 3 qui tient (REGLES.md § 3 : ordres de 3 actions en nombre égal, toutes les commandes servent),
  * et les autres étapes suivent la même proportion, en croissant du cahier des charges à la prod.
  *
- * Adresse : /bac-a-sable?etape=prod&planche=2&libelles=courts&grille=5x4 (etape=tout : grille pleine)
+ * Adresse : /bac-a-sable?etape=prod&planche=2&libelles=courts&grille=6x5 (etape=tout : grille pleine)
  */
 import { catalogue } from 'mise-en-prod-ui'
 import type { ModuleEnJeu } from '~/lib/etat'
@@ -35,7 +35,7 @@ const route = useRoute()
 const router = useRouter()
 
 /** grilles à essayer, la première étant celle du jeu */
-const GRILLES = [reglages.grille, { cols: 6, rows: 4 }, { cols: 5, rows: 5 }, { cols: 5, rows: 4 }]
+const GRILLES = [reglages.grille, { cols: 6, rows: 5 }, { cols: 6, rows: 4 }, { cols: 5, rows: 5 }, { cols: 5, rows: 4 }]
   .filter((g, i, t) => t.findIndex((h) => h.cols === g.cols && h.rows === g.rows) === i)
 const nomGrille = (g: { cols: number; rows: number }) => `${g.cols}x${g.rows}`
 const grille = computed(() => GRILLES.find((g) => nomGrille(g) === route.query.grille) ?? reglages.grille)

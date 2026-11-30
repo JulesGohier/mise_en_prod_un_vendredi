@@ -4,7 +4,7 @@
  * Le serveur donne la case en haut à gauche de chaque plaque (`col`, `row`, à partir de 1) ;
  * l'emprise vient du catalogue de mise-en-prod-ui : 1 case, 2 cases l'une au-dessus de
  * l'autre ('2v'), ou un bloc 2 × 2. Le panneau en déduit la zone de grille CSS.
- * En jeu (REGLES.md § 3, grille fixe de 6 × 5) : toutes les plaques tiennent sur 1 case
+ * En jeu (REGLES.md § 3, grille fixe de 5 × 4) : toutes les plaques tiennent sur 1 case
  * (`uneCase`), et les cases libres reçoivent des plaques vides (`casesLibres`).
  */
 

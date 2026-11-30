@@ -21,7 +21,7 @@ export interface ConfigEtape {
   ordersPerPlayer: number; actionsPerOrder: number; orderMs: number | null; ordered: boolean
   split: { own: number; first: number; second: number }
   launch: { announcer: string; holder: string } | null
-  /** ancienne règle (grilles 4 × 3) : sans effet depuis la grille fixe de 6 × 5 */
+  /** ancienne règle (grilles 4 × 3) : sans effet depuis la grille fixe (5 × 4) */
   singleCell?: boolean
   /** par panneau de joueur : { emprise: { logique: nombre } } (lot L1) */
   composition: Record<string, Record<string, number>>
@@ -785,7 +785,7 @@ export class FaussePartie {
   private progres(): Progress { return { done: this.fait, total: this.total, elapsedMs: Math.round(this.chrono), penaltyMs: this.penalites } }
   private envoyerProgres() { for (const p of this.liste()) this.envoyer(p, { type: 'progress', ...this.progres() }) }
 
-  /** grille de toutes les étapes : celle de la prod (6 × 5) */
+  /** grille de toutes les étapes : celle de la prod (5 × 4) */
   get grille() { const prod = this.cfg.stages[this.cfg.stages.length - 1]; return { cols: prod.cols, rows: prod.rows } }
 
   private panneauVu(p: Poste) {

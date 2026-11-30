@@ -13,9 +13,9 @@ Trois joueurs mènent ensemble le projet du site de la Nuit de l'info, du cahier
 | Sujet | Décision de ces specs |
 | --- | --- |
 | Équipe | 3 joueurs pour le classement, avec le même rôle |
-| Parcours | Une démo hors chrono, puis 6 étapes : cahier des charges, développement, build, tests, préprod, prod. Toutes sur une grille de 6 × 5 |
+| Parcours | Une démo hors chrono, puis 6 étapes : cahier des charges, développement, build, tests, préprod, prod. Toutes sur une grille de 5 × 4 |
 | Fin d'une étape | Un bouton rouge dans la grille d'un joueur, qui change à chaque étape. Une erreur de lancement coûte 10 s |
-| Panneaux | Ils grandissent de 12 à 24 commandes par joueur, toujours sur les 30 cases d'une grille de 6 × 5. En prod, les 72 commandes de l'équipe servent toutes |
+| Panneaux | Ils grandissent de 9 à 18 commandes par joueur, toujours sur les 20 cases d'une grille de 5 × 4. En prod, les 54 commandes de l'équipe servent toutes |
 | Durée | 12 min maximum au chrono. Durée visée : 6 à 10 min, à vérifier en test |
 | Matériel | 1 PC portable et 1 souris par joueur. Pas de téléphone |
 | Technique | Nuxt côté écrans, Java et Jakarta EE 11 côté serveur, WebSocket, réseau local sans internet |
@@ -32,15 +32,15 @@ Après une démo, six étapes suivent la vie d'un projet. Chaque étape se termi
 
 | Étape | Grille | Ordres lus par joueur | Actions par ordre | Actions de l'équipe | Ordre des actions | Temps par ordre | Bouton qui la termine |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Démo | 6 × 5 | 3 | 1 | 9 | Sans objet | Sans limite | Initialiser le projet |
-| 1. Cahier des charges | 6 × 5 | 3 | 1 | 9 | Sans objet | 15 s | Valider les specs |
-| 2. Développement | 6 × 5 | 4 | 1 | 12 | Sans objet | 15 s | Lancer le build |
-| 3. Build | 6 × 5 | 2 | 2 | 12 | Libre | 25 s | Lancer les tests |
-| 4. Tests | 6 × 5 | 3 | 2 | 18 | Libre | 25 s | Envoyer en préprod |
-| 5. Préprod | 6 × 5 | 2 | 3 | 18 | Libre | 40 s | Déployer en prod |
-| 6. Prod | 6 × 5 | 8 | 3 | 71 | Imposé | 40 s | Livrer le site |
+| Démo | 5 × 4 | 3 | 1 | 9 | Sans objet | Sans limite | Initialiser le projet |
+| 1. Cahier des charges | 5 × 4 | 3 | 1 | 9 | Sans objet | 15 s | Valider les specs |
+| 2. Développement | 5 × 4 | 4 | 1 | 12 | Sans objet | 15 s | Lancer le build |
+| 3. Build | 5 × 4 | 2 | 2 | 12 | Libre | 25 s | Lancer les tests |
+| 4. Tests | 5 × 4 | 3 | 2 | 18 | Libre | 25 s | Envoyer en préprod |
+| 5. Préprod | 5 × 4 | 2 | 3 | 18 | Libre | 40 s | Déployer en prod |
+| 6. Prod | 5 × 4 | 6 | 3 | 53 | Imposé | 40 s | Livrer le site |
 
-Hors démo, chaque joueur lit 22 ordres et l'équipe réalise 140 actions, plus 6 lancements. En prod, un des 24 ordres n'a que 2 actions : la place restante est le bouton « Livrer le site ».
+Hors démo, chaque joueur lit 20 ordres et l'équipe réalise 122 actions, plus 6 lancements. En prod, un des 18 ordres n'a que 2 actions : la place restante est le bouton « Livrer le site ». (Grille de 5 × 4 depuis le 30 nov. 2026 ; en 6 × 5, la prod comptait 8 ordres par joueur et 71 actions.)
 
 ### La démo
 
@@ -84,32 +84,32 @@ Il faut prévoir des créneaux d'environ **20 min**, soit 3 équipes par heure e
 
 ## 3. Les panneaux
 
-Le panneau change à chaque étape et grandit de 12 à 24 commandes par joueur, toujours sur les 30 cases d'une grille de 6 × 5. Les premières étapes ont beaucoup de commandes jamais demandées. En prod, il n'y en a plus aucune : les 72 commandes de l'équipe servent toutes.
+Le panneau change à chaque étape et grandit de 9 à 18 commandes par joueur, toujours sur les 20 cases d'une grille de 5 × 4. Les premières étapes ont beaucoup de commandes jamais demandées. En prod, il n'y en a plus aucune : les 54 commandes de l'équipe servent toutes.
 
 *(schéma dans la version en ligne de ce document)*
 
-**Grille fixe** (décision du 28 nov. 2026, soir ; remplace les grilles de 4 × 3 à 6 × 5). Toutes les étapes, démo comprise, se jouent sur une grille de 6 × 5. Chaque commande prend 1 case, quelle que soit l'emprise de son composant au catalogue : tous les modules ont la même taille à toutes les étapes. Les cases sans commande sont des plaques vides. Chaque étape tire un nouveau panneau, avec le nombre de commandes du tableau ci-dessous (12 en démo, puis 12, 14, 15, 18, 19 et 24 par joueur). Les colonnes « Composants d'1 case », « Composants hauts » et « Composants 2 × 2 » ne disent donc plus la place occupée : elles disent quels composants tirer, d'après leur emprise au catalogue, pour que toutes les équipes aient le même mélange (décision du 28 nov. 2026, soir, lot L1). Un composant haut ou 2 × 2 est dessiné plus petit sur sa case : s'il se révèle injouable à l'essai, on retire ses entrées du catalogue.
+**Grille fixe** (décision du 28 nov. 2026, soir ; remplace les grilles de 4 × 3 à 6 × 5). Toutes les étapes, démo comprise, se jouent sur une grille de 5 × 4 (**décision du 30 nov. 2026**, qui remplace le 6 × 5 : des cases de 256 × 129 px au lieu de 211 × 100 en 1366 × 768, des composants environ 25 % plus grands et des libellés plus lisibles ; la prod passe de 24 à 18 commandes par joueur et la partie de 146 à 128 actions, lancements compris). Chaque commande prend 1 case, quelle que soit l'emprise de son composant au catalogue : tous les modules ont la même taille à toutes les étapes. Les cases sans commande sont des plaques vides. Chaque étape tire un nouveau panneau, avec le nombre de commandes du tableau ci-dessous (9 en démo, puis 9, 11, 12, 14, 15 et 18 par joueur). Les colonnes « Composants d'1 case », « Composants hauts » et « Composants 2 × 2 » ne disent donc plus la place occupée : elles disent quels composants tirer, d'après leur emprise au catalogue, pour que toutes les équipes aient le même mélange (décision du 28 nov. 2026, soir, lot L1). Un composant haut ou 2 × 2 est dessiné plus petit sur sa case : s'il se révèle injouable à l'essai, on retire ses entrées du catalogue.
 
 **Composition par emprise** (décidée le 28 nov. 2026 ; remplace l'ancienne composition par Appuyer, Basculer et Choisir, écrite quand chaque commande prenait 1 case). Elle se compte par emprise du composant au catalogue (1 case, 2 en hauteur ou bloc 2 × 2, `SPEC_COMPOSANTS.md` § Tailles) et par logique. ~~Une commande prend 1 case, 2 cases l'une au-dessus de l'autre ou un bloc 2 × 2, selon son composant. En 4 × 3, toutes les plaques tiennent sur 1 case. Dans les autres grilles, chacune prend son emprise du 6 × 5.~~ Remplacé par la grille fixe ci-dessus : toutes sur 1 case.
 
 | Étape | Grille | Composants d'1 case | Composants hauts | Composants 2 × 2 | Commandes par joueur | Plaques vides | Pour l'équipe | Commandes demandées au plus, lancement compris | Paires pièges |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Démo | 6 × 5 | 12 | — | — | 12 | 18 | 36 | 10 sur 36 | 0 |
-| 1. Cahier des charges | 6 × 5 | 12 | — | — | 12 | 18 | 36 | 10 sur 36 | 0 |
-| 2. Développement | 6 × 5 | 12 | 2 | — | 14 | 16 | 42 | 13 sur 42 | 0 |
-| 3. Build | 6 × 5 | 12 | 2 | 1 | 15 | 15 | 45 | 13 sur 45 | 2 |
-| 4. Tests | 6 × 5 | 14 | 3 | 1 | 18 | 12 | 54 | 19 sur 54 | 3 |
-| 5. Préprod | 6 × 5 | 15 | 3 | 1 | 19 | 11 | 57 | 19 sur 57 | 4 |
-| 6. Prod | 6 × 5 | 20 | 3 | 1 | 24 | 6 | 72 | **72 sur 72** | 5 |
+| Démo | 5 × 4 | 9 | — | — | 9 | 11 | 27 | 10 sur 27 | 0 |
+| 1. Cahier des charges | 5 × 4 | 9 | — | — | 9 | 11 | 27 | 10 sur 27 | 0 |
+| 2. Développement | 5 × 4 | 9 | 2 | — | 11 | 9 | 33 | 13 sur 33 | 0 |
+| 3. Build | 5 × 4 | 9 | 2 | 1 | 12 | 8 | 36 | 13 sur 36 | 2 |
+| 4. Tests | 5 × 4 | 10 | 3 | 1 | 14 | 6 | 42 | 19 sur 42 | 3 |
+| 5. Préprod | 5 × 4 | 12 | 2 | 1 | 15 | 5 | 45 | 19 sur 45 | 4 |
+| 6. Prod | 5 × 4 | 14 | 3 | 1 | 18 | 2 | 54 | **54 sur 54** | 5 |
 
 Chaque emprise au catalogue est fixée aussi par logique, pour que toutes les équipes aient la même composition (voir « Équité » plus bas). Nombre de commandes par joueur, chacune sur 1 case :
 
 | Emprise au catalogue | Logique | Démo | Cahier | Dév. | Build | Tests | Préprod | Prod |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 case | appui | 4 | 3 | 3 | 3 | 3 | 4 | 5 |
-| 1 case | bascule | 4 | 3 | 3 | 3 | 3 | 4 | 5 |
-| 1 case | nombre | 2 | 2 | 2 | 2 | 2 | 2 | 3 |
-| 1 case | choix | 2 | 2 | 1 | 1 | 2 | 1 | 2 |
+| 1 case | appui | 3 | 2 | 2 | 2 | 2 | 3 | 3 |
+| 1 case | bascule | 3 | 2 | 2 | 2 | 2 | 3 | 3 |
+| 1 case | nombre | 2 | 1 | 1 | 1 | 1 | 1 | 2 |
+| 1 case | choix | 1 | 2 | 1 | 1 | 1 | 1 | 1 |
 | 1 case | maintien | — | 1 | 1 | — | 1 | 1 | 1 |
 | 1 case | rafale | — | 1 | — | 1 | 1 | — | 1 |
 | 1 case | timing | — | — | 1 | 1 | — | 1 | 1 |
@@ -117,7 +117,7 @@ Chaque emprise au catalogue est fixée aussi par logique, pour que toutes les é
 | 1 case | séquence (schéma) | — | — | — | 1 | 1 | 1 | 1 |
 | 2 en hauteur | choix | — | — | 1 | — | 1 | — | 1 |
 | 2 en hauteur | nombre | — | — | 1 | — | — | 1 | 1 |
-| 2 en hauteur | séquence | — | — | — | 1 | — | 1 | — |
+| 2 en hauteur | séquence | — | — | — | 1 | — | — | — |
 | 2 en hauteur | multi-réglage | — | — | — | 1 | — | 1 | — |
 | 2 en hauteur | vitesse | — | — | — | — | 1 | — | 1 |
 | 2 en hauteur | relier | — | — | — | — | 1 | — | — |
@@ -125,7 +125,7 @@ Chaque emprise au catalogue est fixée aussi par logique, pour que toutes les é
 
 La démo n'utilise que des logiques simples, tirées de sa propre liste. Le bouton de lancement (composant 02, `MpChampignon`) prend une des places « appui, 1 case » de son porteur. Les écrans 37 et 38 ne sont pas dans la composition de la première version : le lot des incidents les placera.
 
-La prod s'arrête à 24 commandes par joueur pour que tout puisse servir sans rendre la partie interminable : ses 30 cases reçoivent 24 commandes (20 composants d'une case, 3 hauts et un 2 × 2 au catalogue, tous sur 1 case) et 6 plaques vides, soit 71 actions et un lancement pour l'équipe. Le nombre de commandes par joueur doit rester un multiple de 3, pour que chacun lise des ordres de 3 actions en nombre égal.
+La prod s'arrête à 18 commandes par joueur pour que tout puisse servir sans rendre la partie interminable : ses 20 cases reçoivent 18 commandes (14 composants d'une case, 3 hauts et un 2 × 2 au catalogue, tous sur 1 case) et 2 plaques vides, soit 53 actions et un lancement pour l'équipe. Pour passer de 6 × 5 à 5 × 4 (30 nov. 2026), chaque étape a perdu surtout des appuis et des bascules, pour garder la variété des composants. Le nombre de commandes par joueur doit rester un multiple de 3, pour que chacun lise des ordres de 3 actions en nombre égal.
 
 **Aucun libellé n'apparaît deux fois dans une étape, ni dans deux étapes qui se suivent.** Il peut revenir plus tard. Une paire piège réunit deux libellés proches, comme `git push` et `git pull`. Les deux sont toujours présents ensemble, sur un même panneau ou sur deux.
 
@@ -137,8 +137,8 @@ La prod s'arrête à 24 commandes par joueur pour que tout puisse servir sans re
 | Ordre | L'ordre à annoncer et son compte à rebours | 128 px |
 | Panneau | La grille de modules, sans défilement | Le reste, soit 584 px |
 
-- **Écran de référence : 1366 × 768**, navigateur en plein écran, zoom à 100 %. Sur cette taille, une case de la grille 6 × 5 fait environ 210 × 100 px. Aucune taille n'est imposée : la grille s'adapte à la fenêtre, et l'écran ne vérifie rien (décision du 28 nov. 2026, qui retire la vérification au lancement et CL-25). Sous 1366 × 768, certains gestes deviennent petits.
-- **Libellés :** 22 caractères au maximum. Ils sont gravés sur la plaque par la bibliothèque de composants (`MpEngraving`) : une ligne, en capitales, à la plus grande taille qui tient. En 6 × 5 sur 1366 × 768, un libellé de 22 caractères sort à environ 10 px (décision du 28 nov. 2026, qui remplace « 2 lignes, texte d'au moins 14 px »).
+- **Écran de référence : 1366 × 768**, navigateur en plein écran, zoom à 100 %. Sur cette taille, une case de la grille 5 × 4 fait environ 256 × 129 px. Aucune taille n'est imposée : la grille s'adapte à la fenêtre, et l'écran ne vérifie rien (décision du 28 nov. 2026, qui retire la vérification au lancement et CL-25). Sous 1366 × 768, certains gestes deviennent petits.
+- **Libellés :** 22 caractères au maximum. Ils sont gravés sur la plaque par la bibliothèque de composants (`MpEngraving`) : une ligne, en capitales, à la plus grande taille qui tient. En 5 × 4 sur 1366 × 768, un libellé de 22 caractères sort à environ 12 px (10 px en 6 × 5) (décision du 28 nov. 2026, qui remplace « 2 lignes, texte d'au moins 14 px »).
 - **Police :** une police à chasse fixe pour les ordres et les valeurs, qui distingue bien `0`, `O`, `1`, `l` et `I`. Les noms gravés des plaques suivent la gravure de la bibliothèque (Barlow Condensed).
 - **Place du poste :** elle vient de l'adresse, `/jouer?place=A` ; chaque PC garde la sienne en marque-page, et le PC de secours ouvre la même (décision du 28 nov. 2026).
 - **Couleurs :** elles sont décoratives et ne portent jamais seules une information. Aucun ordre ne désigne un module par sa couleur ou sa position. Les fils à couper (29) sont désignés par leur numéro imprimé, avec la couleur en plus. Les diodes (25) n'ont que deux états, allumée et éteinte. Seul le geste des câbles à relier (34) se joue aux couleurs, et l'ordre n'en nomme aucune (CL-33).
@@ -147,7 +147,7 @@ La prod s'arrête à 24 commandes par joueur pour que tout puisse servir sans re
 
 **Maquette de la démo :** [les écrans, l'arbitre et les 8 apparences](https://claude.ai/artifact/81FN8kQxjXNAhp5qk7nx3Z). Le premier écran se joue en mode Play. Les coéquipiers y sont simulés, et la partie libre y passe à la suite après 8 manipulations, sans attendre les 60 s.
 
-Elle a été dessinée pour l'ancienne grille de démo en 4 × 3 (cases d'environ 317 × 171 px) et les 8 anciennes apparences : elle ne sert plus que de référence pour l'ambiance. Le jeu se joue sur la grille fixe de 6 × 5, avec les composants de `SPEC_COMPOSANTS.md`, à essayer dans `/bac-a-sable`.
+Elle a été dessinée pour l'ancienne grille de démo en 4 × 3 (cases d'environ 317 × 171 px) et les 8 anciennes apparences : elle ne sert plus que de référence pour l'ambiance. Le jeu se joue sur la grille fixe de 5 × 4, avec les composants de `SPEC_COMPOSANTS.md`, à essayer dans `/bac-a-sable`.
 
 ### Équité entre les équipes
 
@@ -182,10 +182,10 @@ Chaque joueur reçoit exactement la même répartition. Voici les actions lues p
 | 3. Build | 2 | 1 | 1 | 4 |
 | 4. Tests | 2 | 2 | 2 | 6 |
 | 5. Préprod | 2 | 2 | 2 | 6 |
-| 6. Prod | 8 | 8 | 8 | 24 |
-| **Total** | **15** | **16** | **16** | **47** |
+| 6. Prod | 6 | 6 | 6 | 18 |
+| **Total** | **13** | **14** | **14** | **41** |
 
-Les 24 de la prod comprennent le bouton « Livrer le site » pour le joueur qui l'annonce. Les cinq autres lancements s'ajoutent à ce tableau.
+Les 18 de la prod comprennent le bouton « Livrer le site » pour le joueur qui l'annonce. Les cinq autres lancements s'ajoutent à ce tableau.
 
 **Scénario des ordres** (décidé le 28 nov. 2026), le même pour toutes les équipes. Les actions d'un lecteur sont distribuées en tourniquet (soi, 1er coéquipier, 2e coéquipier, soi…, en sautant celui qui n'en a plus), puis coupées en ordres dans cet ordre. Le 1er coéquipier est la place suivante : A → B → C → A. En prod, le dernier ordre de l'annonceur perd son action chez le porteur du bouton : cette action est « Livrer le site », lue après tous les ordres.
 
@@ -196,7 +196,7 @@ Les 24 de la prod comprennent le bouton « Livrer le site » pour le joueur qui 
 | Build | [soi, 1er] [2e, soi] |
 | Tests | [soi, 1er] [2e, soi] [1er, 2e] |
 | Préprod | [soi, 1er, 2e] × 2 |
-| Prod | [soi, 1er, 2e] × 8 |
+| Prod | [soi, 1er, 2e] × 6 |
 
 En développement, tout passe par la parole. Dans les autres étapes arrive le « ah non, c'est moi qui l'ai ! ». En prod, un même ordre vise toujours au moins deux joueurs différents.
 
@@ -247,7 +247,7 @@ On a le droit de tout dire. Il est interdit de regarder ou de photographier l'é
 - **Temps final** = chrono des six étapes + pénalités. La démo ne compte pas.
 - **Limite :** à 12:00 au chrono, hors pénalités, la partie s'arrête sur « Déploiement annulé ».
 - **Site livré :** ces équipes sont classées par temps final. À égalité, on compte le moins d'erreurs, puis le moins d'ordres expirés.
-- **Site non livré :** ces équipes passent après. On compte d'abord les actions des ordres réussis et les lancements (sur 146), puis le moins d'erreurs.
+- **Site non livré :** ces équipes passent après. On compte d'abord les actions des ordres réussis et les lancements (sur 128), puis le moins d'erreurs.
 
 ## 5. Cas limites
 
@@ -596,10 +596,10 @@ L'objectif est une première partie à trois dimanche soir, puis un gel du code 
 | --- | --- | --- |
 | Durée de la démo | 3 min au maximum | Réduire la partie libre |
 | Durée des six étapes | 6 à 10 min | Réduire d'abord la prod, grille et quotas ensemble |
-| Durée de la prod seule | Pas de moment où l'équipe se lasse | Passer en 5 × 5 en gardant la règle « tout sert », avec des quotas recalculés |
+| Durée de la prod seule | Pas de moment où l'équipe se lasse | Réduire encore la prod (15 commandes par joueur, 5 ordres) en gardant la règle « tout sert », avec des quotas recalculés |
 | Ordres expirés en prod pour une équipe débutante | Moins de 1 sur 3 | Allonger les 40 s ou réduire la grille |
 | Équipes débutantes qui livrent le site | La grande majorité | Réduire la prod ou relever la limite de 12 min |
-| Lisibilité en 6 × 5 | Personne ne se plaint de la taille du texte | Passer en 5 × 5 |
+| Lisibilité en 5 × 4 | Personne ne se plaint de la taille du texte | Passer en 4 × 4 (prod à 15 commandes par joueur) |
 | Ressenti de chacun | Les trois disent avoir parlé et agi | Chercher ce qui a mis un joueur de côté |
 
 ### Risques
@@ -613,7 +613,7 @@ L'objectif est une première partie à trois dimanche soir, puis un gel du code 
 | Manque de PC | Un seul poste suffit pour jouer. Annoncer des créneaux |
 | Une équipe mémorise les commandes d'une autre | Les panneaux changent à chaque partie |
 
-**Le risque principal est la durée.** La partie compte maintenant 140 actions, dont 71 en prod. Personne ne les a encore jouées, donc il faut chronométrer dès la première version jouable.
+**Le risque principal est la durée.** La partie compte maintenant 122 actions, dont 53 en prod (140, dont 71, en 6 × 5). Personne ne les a encore jouées, donc il faut chronométrer dès la première version jouable.
 
 ### À décider ensemble
 

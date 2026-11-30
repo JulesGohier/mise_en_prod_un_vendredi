@@ -51,7 +51,7 @@ class RobotsTest {
             assertTrue(result.getBoolean("delivered"), where);
             assertEquals(3, result.getInt("expired"), where);
             assertEquals(0, result.getInt("errors"), where);
-            assertEquals(140 + 6, result.getInt("actions"), where); // REGLES.md § 4 : sur 146
+            assertEquals(122 + 6, result.getInt("actions"), where); // REGLES.md § 4 : sur 128 (grille de 5 × 4)
             for (String seat : Draw.SEATS)
                 assertEquals(List.of("appui", "bascule", "régler"), families.get(seat).stream().sorted().toList(), where + ", démo de " + seat);
             contract(p.sent);
