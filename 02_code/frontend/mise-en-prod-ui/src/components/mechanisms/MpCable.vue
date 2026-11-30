@@ -3,6 +3,7 @@
  * 28 · Câble à brancher — une fiche jack au bout d'un câble ; on l'attrape et on la branche sur un port.
  * v-model : index du port branché (−1 = au repos). Émet action { port, label } quand on branche, { port: -1 } quand on débranche.
  * Les ports (nombre, libellés) et les couleurs du câble et de la fiche sont des props.
+ * Dessin du 30 nov. 2026 : le câble et sa fiche au repos à gauche, les ports en ligne à droite, plus gros.
  */
 import { defineComponent, reactive, watch, type PropType } from 'vue'
 import { K, S, P, E, EL, G, band, cyl, knurl, led, flatText, palDefs, f, INK } from '../../core/svg'
@@ -11,7 +12,8 @@ import { mechSvg, commonProps, type ViewBox } from '../../core/frame'
 import { lighten, type ColorInput } from '../../core/color'
 
 export interface Port { label: string; value?: string | number }
-const PY = 110, HOME: [number, number] = [64, 214], GLAND: [number, number] = [30, 268]
+/** ligne des ports, pas entre deux ports, premier port, rayon d'un port ; fiche au repos et sortie du câble, à gauche */
+const PY = 110, PAS = 100, PX0 = 170, PR = 38, HOME: [number, number] = [76, PY + 22], GLAND: [number, number] = [26, PY + 50]
 
 export default defineComponent({
   name: 'MpCable',
@@ -31,7 +33,7 @@ export default defineComponent({
   setup(props, { emit }) {
     const m = useMechanism()
     const port = useLocalModel<number>(props, emit, -1)
-    const xs = () => props.ports.map((_, i) => 222.5 + (i - (props.ports.length - 1) / 2) * 95)
+    const xs = () => props.ports.map((_, i) => PX0 + i * PAS)
     const at = (i: number): [number, number] => (i >= 0 ? [xs()[i], PY] : HOME)
     const st = reactive({ x: at(port.value)[0], y: at(port.value)[1], z: 6, held: false, anim: false, glow: -1 })
     watch(port, (i) => { if (!st.held) { const [x, y] = at(i); Object.assign(st, { x, y, anim: true }); m.later(() => { st.anim = false }, 340) } })
@@ -42,10 +44,10 @@ export default defineComponent({
         if (port.value >= 0) { port.value = -1; emit('action', { port: -1 }) }
         Object.assign(st, { held: true, anim: false }); m.tween(st, 'z', 40, 120)
       },
-      (p, d) => { if (d.grab) { st.x = Math.max(24, Math.min(xs()[xs().length - 1] + 40, p.x)); st.y = Math.max(70, Math.min(280, p.y + 62 * S)) } },
+      (p, d) => { if (d.grab) { st.x = Math.max(24, Math.min(xs()[xs().length - 1] + 40, p.x)); st.y = Math.max(PY - 40, Math.min(PY + 60, p.y + 62 * S)) } },
       (_p, d) => {
         if (!d.grab) return
-        const best = xs().findIndex((px) => Math.abs(st.x - px) < 44 && Math.abs(st.y - PY) < 52)
+        const best = xs().findIndex((px) => Math.abs(st.x - px) < PAS / 2 && Math.abs(st.y - PY) < 52)
         if (best >= 0) {
           Object.assign(st, { held: false, x: xs()[best], y: PY })
           m.tween(st, 'z', 6, 240, false, () => { port.value = best; st.glow = best; emit('action', { port: best, label: props.ports[best].label, value: props.ports[best].value ?? props.ports[best].label }); m.later(() => { st.glow = -1 }, 500) })
@@ -55,7 +57,7 @@ export default defineComponent({
     return () => {
       const u = m.u, sw = 3, X = xs(), cable = props.cableColor
       const top = st.y - (st.z + 60) * S, g0: [number, number] = [GLAND[0], GLAND[1] - 14 * S]
-      const path = `M${g0[0]},${f(g0[1])}C${g0[0]},${f(g0[1] - 120)} ${f(st.x)},${f(top - 90)} ${f(st.x)},${f(top)}`
+      const path = `M${g0[0]},${f(g0[1])}C${g0[0]},${f(g0[1] - 80)} ${f(st.x)},${f(top - 50)} ${f(st.x)},${f(top)}`
       const tip = [...cyl(0, 0, 6, -34, 0, `url(#${u}-cs)`, `url(#${u}-ct)`, sw * 0.7), ...[-12, -22].map((z) => P(band(0, -(z + 3) * S, -z * S, 6.3, 6.3 * K), `fill: ${INK}`)), EL(0, 34 * S, 5, 5 * K, `fill: url(#${u}-ct); stroke: ${INK}; stroke-width: ${sw * 0.6}`)]
       const plug = [
         G(`opacity: ${f(Math.max(0, Math.min(1, (st.z - 8) / 26)))}`, tip),
@@ -64,11 +66,11 @@ export default defineComponent({
         ...cyl(0, 0, 10, 44, 60, cable, lighten(cable, 75), sw),
       ]
       const portsV = X.flatMap((x, i) => [
-        ...led(u, x, 46, 7, props.ledColor, port.value === i ? 1 : 0, sw * 0.7),
-        P(E(x, PY, 30, 30 * K), `fill: ${props.ledColor}; opacity: ${st.glow === i ? 0.9 : 0}; filter: url(#${u}-b1); transition: opacity .3s`),
-        ...cyl(x, PY, 26, -4, 6, `url(#${u}-cs)`, `url(#${u}-ct)`, sw), ...knurl(x, PY, 26, -4, 6, sw),
-        P(E(x, PY - 6 * S, 12, 12 * K), `fill: #05070e; stroke: ${INK}; stroke-width: ${sw * 0.6}`),
-        flatText(x, 158, props.ports[i].label, props.ports[i].label.length > 4 ? 15 : 19, '#36405c'),
+        ...led(u, x, PY - 58, 10, props.ledColor, port.value === i ? 1 : 0, sw * 0.7),
+        P(E(x, PY, PR + 5, (PR + 5) * K), `fill: ${props.ledColor}; opacity: ${st.glow === i ? 0.9 : 0}; filter: url(#${u}-b1); transition: opacity .3s`),
+        ...cyl(x, PY, PR, -4, 6, `url(#${u}-cs)`, `url(#${u}-ct)`, sw), ...knurl(x, PY, PR, -4, 6, sw),
+        P(E(x, PY - 6 * S, 16, 16 * K), `fill: #05070e; stroke: ${INK}; stroke-width: ${sw * 0.6}`),
+        flatText(x, PY + 56, props.ports[i].label, props.ports[i].label.length > 5 ? 21 : props.ports[i].label.length > 4 ? 24 : 28, '#36405c'),
       ])
       const body = [
         ...portsV,
@@ -79,9 +81,9 @@ export default defineComponent({
         P(path, `fill: none; stroke: ${cable}; stroke-width: 10; stroke-linecap: round`),
         P(path, `fill: none; stroke: ${lighten(cable, 55)}; stroke-width: 2.5; stroke-linecap: round; transform: translate(-2px, -2px)`),
         G(`transform: translate(${f(st.x)}px, ${f(st.y - st.z * S)}px); transition: ${st.anim ? 'transform .32s cubic-bezier(.3,1.3,.5,1)' : 'none'}`, plug),
-        hitArea(10, 20, X[X.length - 1] + 45, 270, { label: props.ariaLabel || 'Attraper la fiche et la brancher sur un port', cursor: 'grab', disabled: props.disabled }, handlers),
+        hitArea(10, PY - 82, X[X.length - 1] + 50, 168, { label: props.ariaLabel || 'Attraper la fiche et la brancher sur un port', cursor: 'grab', disabled: props.disabled }, handlers),
       ]
-      const vb: ViewBox = [-4, 20, Math.max(412, X[X.length - 1] + 50), 272]
+      const vb: ViewBox = [-6, PY - 84, X[X.length - 1] + PAS / 2 + 24, 168]
       return mechSvg(u, vb, palDefs(u, 'pl', props.plugColor), body, props.ariaLabel || 'Câble à brancher', props.disabled)
     }
   },

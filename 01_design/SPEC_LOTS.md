@@ -76,13 +76,13 @@ dans un second temps, une fois la V1 validée par une partie complète à trois
 
 | Vague | Lot |                                                 | État                  | Ce qui manque                                                                        |
 | ----- | --- | ----------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------ |
-| —     | —   | Composants Vue (bibliothèque `mise-en-prod-ui`) | **livré (prototype)** | revue par l'équipe, tests sur les 29 composants restants — voir `SPEC_COMPOSANTS.md` |
+| —     | —   | Composants Vue (bibliothèque `mise-en-prod-ui`) | **livré (prototype)** | 14 composants redessinés à plat le 30 nov. ; revue par l'équipe, essai à la souris sur les vrais PC, tests sur les 29 composants restants — voir `SPEC_COMPOSANTS.md` |
 | 0     | L0  | Socle et contrats                               | **livré**             | —                                                                                    |
 | 1     | L1  | Catalogue des commandes                         | **livré**             | relecture des textes par l'équipe                                                    |
 | 1     | L2  | Tirage équitable (Java)                         | **livré**             | — (pour L6 : voir « Livré » dans L2)                                                 |
 | 1     | L3  | Logiques des composants — simples               | **livré**             | — (pour L6 : voir « Livré » dans L3)                                                 |
 | 1     | L4  | Logiques des composants — composées             | **livré**             | — (pour L6 : voir « Livré » dans L3 et L4)                                           |
-| 1     | L5  | Écran joueur (Nuxt)                             | **livré**             | — (pour L11 : voir « Branché au vrai serveur » dans L5)                              |
+| 1     | L5  | Écran joueur (Nuxt)                             | **livré**             | — (pour L11 : voir « Branché au vrai serveur » dans L5) ; 30 nov. : attente du verdict, aspect terminal, grilles d'essai du bac à sable |
 | 2     | L6  | Moteur de partie (Java)                         | **livré**             | — (pour L7 : voir « Livré » dans L6)                                                 |
 | 2     | L7  | Serveur (Jakarta EE 11 / WebSocket)             | **livré**             | — (pour L10 : voir « Livré » dans L7)                                                |
 | 3     | L8  | Incidents : mécanique et écrans 37/38           | plus tard             | après une V1 validée ; mapper les 3 incidents sur des composants précis              |
@@ -90,6 +90,7 @@ dans un second temps, une fois la V1 validée par une partie complète à trois
 | 3     | L10 | Arbitre et classement                           | **livré**             | — (pour L11 : voir « Livré » dans L10)                                               |
 | 3     | L11 | Intégration, recette, répétition générale       | **livré** (une machine) | essai sur les vrais PC et répétition générale (`RECETTE.md`) ; tests des 29 composants, 30 plaques animées |
 | 3     | L12 | Défis vocaux (priorité 2)                       | plus tard             | après une V1 validée ; test micros non fait (`REGLES.md` § 8)                        |
+| —     | L13 | Matrice en séquence (à deux joueurs)            | après la soirée       | décisions du 30 nov. prises ; reste « À décider » (voir L13)                          |
 
 ---
 
@@ -1215,6 +1216,35 @@ distinguent ou non) n'a pas été fait — voir `REGLES.md` § 8.
 28 nov.).
 
 **Dépend de** : L11 (intégration), et le test micros ci-dessus.
+
+## L13 — Matrice en séquence, à deux joueurs (après la soirée)
+
+**Quand** : après la soirée (décision du 30 nov. 2026), comme les incidents.
+
+**L'idée** : une variante de la matrice lumineuse (27). Un joueur appuie sur
+Start : des cases de **sa** matrice s'allument l'une après l'autre, chacune dans
+une couleur (A1 en rouge, puis B3 en vert…). Il dicte la suite à un
+coéquipier, qui la refait sur **sa** propre matrice, de mêmes repères. Trois
+circuits de suite ; le module est réussi après le troisième.
+
+**Décidé le 30 nov. 2026** :
+
+- deux joueurs : celui qui voit la séquence n'est pas celui qui la refait (on
+  se parle, personne ne voit le panneau d'un autre) ;
+- on refait **les cases, dans l'ordre** ; les couleurs aident à mémoriser mais
+  ne portent jamais seules l'information (`REGLES.md` § 3) ;
+- une erreur rejoue le circuit en cours et compte comme une erreur normale
+  (`REGLES.md` § 4) ;
+- déjà construit : la matrice accepte une couleur par case (`cellColors`,
+  `SPEC_COMPOSANTS.md`).
+
+**À décider** : nombre de cases par circuit (par exemple 2, 3 puis 4) ; durée
+d'allumage de chaque case ; Start rejoue-t-il la séquence à volonté ; phrase de
+l'ordre ; quelles étapes et quelle composition (`REGLES.md` § 3) ; comment le
+serveur relie les deux matrices (moteur, L6) et ce qu'émet chaque côté.
+
+**Dépend de** : une V1 validée par une vraie partie, L6 (le moteur relie deux
+modules), L3 ou L4 (nouvelle logique), L1 (catalogue).
 
 ---
 

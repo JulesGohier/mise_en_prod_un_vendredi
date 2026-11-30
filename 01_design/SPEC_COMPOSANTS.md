@@ -88,7 +88,8 @@ Aucune couleur n'est écrite en dur dans les pièces communes : elles lisent des
 | `--mp-plate-hi` / `--mp-plate` / `--mp-plate-lo` | #eef1f6 / #dfe4ee / #c3cad8 | dégradé de la plaque |
 | `--mp-engrave` | #2a3150 | gravure du nom |
 | `--mp-ok` | #6ee7b0 | validé : réservé au voyant de la plaque et au halo de réussite que l'écran joueur pose autour d'elle (décision du 28 nov. 2026) |
-| `--mp-ko` | #ffab5e | raté : réservé au voyant de la plaque |
+| `--mp-ko` | #ff5c5c | raté : réservé au voyant de la plaque (rouge depuis le 30 nov. 2026, orange avant) |
+| `--mp-busy` | #ffab5e | en cours : geste puis attente du verdict, réservé au voyant de la plaque (30 nov. 2026) |
 | `--mp-launch` | #d7202f | boutons de lancement, rien d'autre |
 | `--mp-info` | #ffe066 | diodes d'information des mécanismes (crans, bits, ports…) |
 | `--mp-screen` / `--mp-screen-text` | #05070e / #7ef0bd | fond et texte des écrans |
@@ -103,6 +104,39 @@ Aucune couleur n'est écrite en dur dans les pièces communes : elles lisent des
 Le panneau est une grille CSS ; chaque plaque remplit sa case et tout ce qu'elle contient se déduit de sa taille. Aucune position n'est fixée en pixels.
 
 **Grille fixe** (décision du 28 nov. 2026, soir ; `REGLES.md` § 3) : en jeu, toutes les étapes se jouent sur une grille de 6 × 5 et chaque composant prend **1 case** (210 × 100 sur 1366 × 768), quelle que soit l'emprise du tableau ci-dessous ; les cases sans commande sont des plaques vides. Les emprises « 2 en hauteur » et « bloc 2 × 2 » ne disent plus la place prise : elles ne servent qu'à composer les panneaux, c'est-à-dire à choisir quels composants tirer (`etapes.json`, clé `composition`, lot L1). Sur 1 case, certains composants deviennent petits (disquette, terminal, pavé, cadran, molettes, curseur) : à essayer dans `/bac-a-sable` et à la souris.
+
+**Composants redessinés à plat** (décision du 30 nov. 2026) : la zone libre d'une case fait 207 × 77 px en 1366 × 768, presque trois fois plus large que haute, et chaque dessin s'y agrandit jusqu'à toucher le haut et le bas. Les composants dessinés pour 2 cases en hauteur ou un bloc de 2 × 2 y restaient petits : 14 d'entre eux avaient des zones cliquables de 9 à 29 px, sous les 32 px du contrat (disquette, cadran, molettes, micro-interrupteurs, fils, curseur, pads, terminal, pavé, matrice, collecteurs, badge, mixage, diodes). Leurs pièces sont réarrangées en largeur pour remplir la case. Leurs props, leur v-model, leurs événements, leurs `action`, leurs gestes et leurs noms pour les lecteurs d'écran ne changent pas. Seule exception : `MpDiodes` met 4 diodes par rangée par défaut (prop `columns`, 2 avant). Aucun composant n'est réduit, les 24 autres ne bougent pas.
+
+| Composant | Largeur occupée | Plus petite zone cliquable | Ce qui change |
+| --- | --- | --- | --- |
+| 30 disquette | 47 → 91 % | 9 → 28 px | lecteur à gauche, disquettes en ligne à sa droite, zone ⏏ agrandie |
+| 17 cadran | 38 → 84 % | 11 → 33 px | ⌫ à gauche du disque, ✓ à droite, couronne resserrée |
+| 16 molettes | 48 → 85 % | 12 → 17 px | boîtier resserré, ▲ ▼ plus grandes, ✓ à droite |
+| 24 micro-interrupteurs | 23 → 86 % | 12 → 20 px | écran en bandeau au-dessus, diodes et interrupteurs sur toute la largeur, valeurs plus grosses |
+| 29 fils | 72 → 67 % | 12 → 37 px | fils verticaux, du bornier du fond au bornier de devant, côte à côte |
+| 18 curseur | 50 → 90 % | 15 → 35 px | − à gauche de la fente, + à droite, écran au-dessus |
+| 26 pads | 48 → 78 % | 15 → 34 px | ⌫ et ✓ en grandes touches à droite des diodes |
+| 22 terminal | 44 → 86 % | 15 → 22 px | écran moins haut, deux rangées de touches équilibrées et étirées |
+| 21 pavé | 58 → 78 % | 18 → 18 px | touches élargies |
+| 27 matrice | 44 → 68 % | 19 → 20 px | colonnes élargies (jusqu'à 1,6 fois le pas) |
+| 35 collecteurs | 40 → 87 % | 20 → 22 px | écran en bandeau au-dessus, rangées de touches étirées sur toute la largeur |
+| 33 badge | 68 → 88 % | 22 → 25 px | lecteur moins haut, badges plus larges, nom du badge lisible |
+| 20 mixage | 43 → 85 % | 27 → 37 px | chaque écran et son nom à gauche de son curseur |
+| 25 diodes | 40 → 96 % | 29 → 40 px | une seule rangée de 4 |
+
+Retouches du même jour, après essai dans `/bac-a-sable` :
+
+- 08 levier à crans **couché** : la poignée glisse de gauche (cran 0) à droite, diodes et numéros en ligne sous la fente (26 → 86 % de la largeur). C'est le seul geste qui change : glisser à l'horizontale au lieu de la verticale ; les flèches du clavier marchent dans les deux sens.
+- 14 manivelle et 15 vanne : ventilateur et manomètre à la taille de la manivelle et du volant, l'écran en bandeau au-dessus des deux (la poignée peut passer devant).
+- 36 dynamo : même disposition que la manivelle, cadran de la taille de la manivelle à sa droite, la lampe en haut entre les deux.
+- 17 cadran : ⌫ et ✓ l'une sous l'autre à droite, chiffres agrandis.
+- 03 bouton sous capot : remonté, une marge sous les hachures.
+- 28 câble : la fiche au repos à gauche, les ports à droite, plus gros, libellés lisibles (50 → 85 %).
+- 31 joystick : manche plus court, flèches plus grandes et plus proches (environ +25 %).
+- 27 matrice : nouvelle prop `cellColors`, une couleur d'éclairage par case (sinon `color`).
+- `MpPlate` : les vis du bas ont la taille et le retrait de celles du haut, au-dessus du rebord sombre (avant : plus petites selon la taille de la case, et posées sur le rebord du coin arrondi). Les marges gauche et droite de la zone du mécanisme laissent 3 px de jour avec elles (au moins 4cqw) : aucun dessin ne touche une vis, en 6 × 5 comme en 6 × 4, 5 × 5 ou 5 × 4. Les dessins qui occupent toute la largeur y perdent environ 4 %.
+
+Mesures dans une case de 211 × 100 px (1366 × 768), avec les props de `config/catalogue.json`, la variante la plus défavorable de chaque composant. Six composants restent sous 32 px, faute de place : leurs touches s'empilent sur 3 ou 4 rangées (pavé, matrice 3 × 3, molettes ▲ chiffre ▼), ou 8 interrupteurs doivent tenir côte à côte (micro-interrupteurs). Le terminal, les collecteurs et le badge sont entre 22 et 25 px. Les molettes se font aussi rouler en glissant sur le chiffre (zone de 30 px). À juger à la souris sur les vrais PC (`RECETTE.md`).
 
 | Emprise au catalogue | Composants | Place en jeu (écran 1366 × 768) |
 | --- | --- | --- |
@@ -142,7 +176,7 @@ Le navigateur envoie chaque `action` au serveur par WebSocket ; le serveur la co
 | viser | 11 | point recentré (`locked`) |
 | affichage | 37, 38 | rien à vérifier : le serveur envoie le message et la consigne |
 
-- **Voyant** : `status: 'ok'` dès qu'une action est validée, gardé jusqu'au panneau suivant ; `'ko'` pendant 3 s après une erreur, puis `'ok'` si le module était déjà validé, `null` sinon (décision du 28 nov. 2026, qui remplace « 3 s puis `null` »). Les règles d'exemple de la page de démonstration (`playground/rules.ts`) montrent un jugement possible pour chaque composant.
+- **Voyant** : `status: 'ok'` dès qu'une action est validée, gardé jusqu'au panneau suivant ; `'ko'` pendant 3 s après une erreur, puis `'ok'` si le module était déjà validé, `null` sinon (décision du 28 nov. 2026, qui remplace « 3 s puis `null` »). Les règles d'exemple de la page de démonstration (`playground/rules.ts`) montrent un jugement possible pour chaque composant. `MpLed` a aussi un état `'busy'` (orange), qui ne vient pas du serveur : l'écran joueur l'affiche pendant un geste et l'attente du verdict (`REGLES.md` § 4, décision du 30 nov. 2026), et ne montre `'ok'` ou `'ko'` qu'après. Seuls `'ok'` et `'ko'` portent la classe `mp-led--on` ; `'busy'` porte `mp-led--busy`.
 - **Ni coche ni erreur** (décisions du 28 nov. 2026, lots L3 et L4) : maintien lâché avant la fin, aiguille arrêtée hors de la zone, badge passé trop vite ou trop lent, valeur intermédiaire d'un nombre ou d'un multi-réglage, autre position du sélecteur, câble débranché, lecteur vidé, bon appui d'un collecteur ou bon fil relié avant le dernier, quand un ordre vise ce module. Le temps perdu suffit comme pénalité ; sans ordre sur le module, c'est le moteur qui décide (« Action demandée par aucun ordre », `REGLES.md` § 4).
 - **Pénalités** : une `action` qui ne correspond à aucun ordre (mauvais badge, mauvais fil, mauvais port…) est une erreur ; c'est le serveur qui ajoute le temps.
 
@@ -178,7 +212,7 @@ Chaque ligne donne le composant Vue, son emprise en grille 6×5, ce que porte so
 | 24 | `MpDip` | 2 en hauteur | bits \[ \] | `{ bits, value }` | `count`, `labels`, `color`, `ledColor`, `showValue` |
 | 25 | `MpDiodes` | 1 case | états \[ \] | `{ index, state, states }` | `count`, `columns`, `states` (nom + couleur), `labels` |
 | 26 | `MpPads` | 2 en hauteur | suite \[ \] | `{ sequence, symbols }` sur ✓ (+ `full`) | `pads` (forme + couleur), `maxLength`, couleurs |
-| 27 | `MpMatrice` | 2 en hauteur | cases \[ \] | `{ cells, lit }` | `rows`, `cols`, `colLabels`, `rowLabels`, `color` |
+| 27 | `MpMatrice` | 2 en hauteur | cases \[ \] | `{ cells, lit }` | `rows`, `cols`, `colLabels`, `rowLabels`, `color`, `cellColors` |
 | 28 | `MpCable` | 2 en hauteur | port | `{ port, label, value }` | `ports`, `cableColor`, `plugColor`, `ledColor` |
 | 29 | `MpFils` | 2 en hauteur | coupés \[ \] | `{ index, name, cut }` | `wires` (couleur + nom), `restoreAfter`, `sparkColor` |
 | 30 | `MpDisquette` | 2 en hauteur | disquette | `{ index, label }` | `disks` (étiquette + couleur), `emptyLabel` |

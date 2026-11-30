@@ -17,7 +17,7 @@ import type { LedStatus } from './MpLed.vue'
 withDefaults(defineProps<{
   /** nom gravé (donné par le serveur, jamais écrit sur la pièce) */
   label?: string
-  /** voyant de validation : 'ok' vert, 'ko' orange, null éteint */
+  /** voyant de validation : 'ok' vert, 'ko' rouge, 'busy' orange (en cours), null éteint */
   status?: LedStatus
   /** false pour les composants sans voyant (écrans) : la vis du coin revient */
   showLed?: boolean
@@ -66,7 +66,9 @@ withDefaults(defineProps<{
   align-items: center;
   justify-content: center;
 }
-.mp-plate__area { position: relative; min-height: 0; padding: 0 4cqw 3cqh; }
+/* marges gauche et droite : au moins 4cqw, et de quoi laisser 3 px de jour avec les vis du bas
+   (retrait de 28 % du bandeau + vis de 30 % du bandeau, 30 nov. 2026) */
+.mp-plate__area { position: relative; min-height: 0; padding: 0 max(4cqw, calc(.58 * clamp(16px, 20cqh, 64px) + 1px)) 3cqh; }
 .mp-plate__area > * { width: 100%; height: 100%; }
 .mp-plate__led { position: absolute; right: 30cqh; top: 50%; width: 55cqh; height: 55cqh; transform: translateY(-50%); }
 .mp-plate__screw {
@@ -90,6 +92,12 @@ withDefaults(defineProps<{
 .mp-plate__band .mp-plate__screw { width: clamp(6px, 30cqh, 16px); top: 50%; transform: translateY(-50%); }
 .mp-plate__screw--tl { left: 28cqh; }
 .mp-plate__screw--tr { right: 28cqh; }
-.mp-plate__screw--bl { left: 3cqmin; bottom: 2.5cqmin; }
-.mp-plate__screw--br { right: 3cqmin; bottom: 2.5cqmin; }
+/* vis du bas : même taille et même retrait que celles du bandeau (30 % et 28 % de sa hauteur,
+   clamp(16px, 20cqh, 64px)), au-dessus du rebord sombre de 4 px du bas de la plaque */
+.mp-plate__screw--bl, .mp-plate__screw--br {
+  width: clamp(6px, calc(.3 * clamp(16px, 20cqh, 64px)), 16px);
+  bottom: calc(clamp(16px, 20cqh, 64px) / 2 + 4px - .35 * clamp(6px, calc(.3 * clamp(16px, 20cqh, 64px)), 16px));
+}
+.mp-plate__screw--bl { left: calc(.28 * clamp(16px, 20cqh, 64px)); }
+.mp-plate__screw--br { right: calc(.28 * clamp(16px, 20cqh, 64px)); }
 </style>

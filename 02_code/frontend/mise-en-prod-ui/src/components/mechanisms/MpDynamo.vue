@@ -3,6 +3,8 @@
  * 36 · Dynamo — une manivelle qui charge une dynamo : chaque tour fait monter l'aiguille d'un cran,
  * elle redescend d'un cran par seconde (decay). Il faut la tenir dans la zone verte pendant holdMs.
  * v-model : niveau (crans, nombre décimal). Émet action { held: true } quand la zone est tenue assez longtemps.
+ * Dessin du 30 nov. 2026, comme la manivelle (14) : cadran de la taille de la manivelle, à sa droite,
+ * et la lampe en haut, entre les deux (la poignée peut passer devant).
  */
 import { defineComponent, reactive, watch, type PropType } from 'vue'
 import { S, K, P, EL, G, C, arc, cyl, knurl, well, prism, spinning, plane, flatText, radial, lin, f, INK, type Pt } from '../../core/svg'
@@ -10,9 +12,10 @@ import { useMechanism, hitArea, useLocalModel } from '../../core/useMechanism'
 import { mechSvg, commonProps, type ViewBox } from '../../core/frame'
 import { palette, type ColorInput } from '../../core/color'
 
-const HX = 132, HY = 190, GX = 302, GY = 120, LX = 302, LY = 246
+/** manivelle (HX, HY) ; cadran (GX, GY) de rayon GR, face de rayon GF ; lampe en haut (LX, LY) */
+const HX = 110, HY = 200, GR = 82, GF = 72, GX = HX + 204, GY = HY - 20, LX = (HX + GX) / 2, LY = HY - 116
 const ARM: Pt[] = [[-14, 14], [14, 14], [14, -94], [0, -104], [-14, -94]]
-const VB: ViewBox = [10, 33, 386, 276]
+const VB: ViewBox = [HX - 96, LY - 52, GX + GR + 12 - (HX - 96), HY + 66 - (LY - 52)]
 
 export default defineComponent({
   name: 'MpDynamo',
@@ -52,23 +55,23 @@ export default defineComponent({
     return () => {
       const u = m.u, sw = 3, max = props.maxCrans, c = level.value, hp = palette(props.handleColor)
       const ang = (v: number) => -210 + (v / max) * 240
-      const ticks = Array.from({ length: max + 1 }, (_, i) => { const a = (ang(i) * Math.PI) / 180, r1 = i % 5 ? 40 : 34; return P(`M${f(r1 * Math.cos(a))},${f(r1 * Math.sin(a))}L${f(47 * Math.cos(a))},${f(47 * Math.sin(a))}`, `stroke: ${INK}; stroke-width: ${i % 5 === 0 ? 3 : 2}`) })
+      const ticks = Array.from({ length: max + 1 }, (_, i) => { const a = (ang(i) * Math.PI) / 180, r1 = (i % 5 ? 0.74 : 0.62) * GF, r2 = 0.87 * GF; return P(`M${f(r1 * Math.cos(a))},${f(r1 * Math.sin(a))}L${f(r2 * Math.cos(a))},${f(r2 * Math.sin(a))}`, `stroke: ${INK}; stroke-width: ${i % 5 === 0 ? 4 : 2.5}`) })
       const [z0, z1] = props.greenZone
-      const face = [C(0, 0, 54, `fill: #fbfcff; stroke: ${INK}; stroke-width: 2.5`), ...ticks, P(arc(0, 0, 43, 43, ang(z0), ang(z1)), `fill: none; stroke: ${props.zoneColor}; stroke-width: 8; opacity: .85`)]
-      const nums = [0, Math.round(max / 2), max].map((v) => { const a = (ang(v) * Math.PI) / 180; return flatText(GX + 27 * Math.cos(a), GY + 27 * Math.sin(a) * K, v, 13, '#36405c', { z: 12 }) })
+      const face = [C(0, 0, GF, `fill: #fbfcff; stroke: ${INK}; stroke-width: 2.5`), ...ticks, P(arc(0, 0, 0.8 * GF, 0.8 * GF, ang(z0), ang(z1)), `fill: none; stroke: ${props.zoneColor}; stroke-width: 11; opacity: .85`)]
+      const nums = [0, Math.round(max / 2), max].map((v) => { const a = (ang(v) * Math.PI) / 180; return flatText(GX + 0.48 * GF * Math.cos(a), GY + 0.48 * GF * Math.sin(a) * K, v, 19, '#36405c', { z: 12 }) })
       const r = (st.a * Math.PI) / 180, pr = prism(HX, HY, ARM, st.a, 22, 32)
-      const w = well(u, HX, HY, 84, 10, sw, 60), gl = LY - 8 * S
+      const w = well(u, HX, HY, 78, 10, sw, 60), gl = LY - 8 * S
       const lamp = Math.min(1, c / ((z0 + z1) / 2))
       const body = [
         ...w.b,
         ...cyl(HX, HY, 60, -10, 8, `url(#${u}-cs)`, `url(#${u}-ct)`, sw), ...knurl(HX, HY, 60, -10, 8, sw),
         ...cyl(HX, HY, 28, 8, 24, `url(#${u}-gs)`, `url(#${u}-gt)`, sw),
-        ...cyl(GX, GY, 62, 0, 12, `url(#${u}-cs)`, `url(#${u}-ct)`, sw),
+        ...cyl(GX, GY, GR, 0, 12, `url(#${u}-cs)`, `url(#${u}-ct)`, sw),
         plane(GX, GY, face, 12),
-        plane(GX, GY, [P(arc(0, 0, 43, 43, ang(z0) - 2, ang(z1) + 2), `fill: none; stroke: ${props.zoneColor}; stroke-width: 16; filter: url(#${u}-b2)`)], 12, { style: `opacity: ${st.ok ? 1 : 0}; transition: opacity .2s` }),
+        plane(GX, GY, [P(arc(0, 0, 0.8 * GF, 0.8 * GF, ang(z0) - 2, ang(z1) + 2), `fill: none; stroke: ${props.zoneColor}; stroke-width: 20; filter: url(#${u}-b2)`)], 12, { style: `opacity: ${st.ok ? 1 : 0}; transition: opacity .2s` }),
         ...nums,
-        spinning(GX, GY, 14, -120 + 240 * Math.min(1, c / max), [P('M-4,8 L0,-46 L4,8Z', `fill: ${INK}`), C(0, 0, 7, `fill: #5c667f; stroke: ${INK}; stroke-width: 2`)], 'transform .12s'),
-        P(arc(GX, GY - 12 * S, 46, 46 * K, 200, 250), 'fill: none; stroke: #ffffff; stroke-width: 5; opacity: .75; stroke-linecap: round'),
+        spinning(GX, GY, 14, -120 + 240 * Math.min(1, c / max), [P(`M-6,11 L0,${f(-0.84 * GF)} L6,11Z`, `fill: ${INK}`), C(0, 0, 9, `fill: #5c667f; stroke: ${INK}; stroke-width: 2`)], 'transform .12s'),
+        P(arc(GX, GY - 12 * S, 0.86 * GF, 0.86 * GF * K, 200, 250), 'fill: none; stroke: #ffffff; stroke-width: 6; opacity: .75; stroke-linecap: round'),
         ...cyl(LX, LY, 40, 0, 8, `url(#${u}-cs)`, `url(#${u}-ct)`, sw),
         EL(LX, gl - 14, 32, 28, `fill: url(#${u}-loff); stroke: ${INK}; stroke-width: ${sw}`),
         G(`opacity: ${f(lamp)}`, [EL(LX, gl - 14, 80, 70, `fill: ${props.lampColor}; opacity: .55; filter: url(#${u}-bg)`), EL(LX, gl - 14, 32, 28, `fill: url(#${u}-lon); stroke: ${INK}; stroke-width: ${sw}`)]),
@@ -77,7 +80,7 @@ export default defineComponent({
         P(pr.top, `fill: url(#${u}-ct); stroke: ${INK}; stroke-width: ${sw}; stroke-linejoin: round`),
         ...cyl(HX, HY, 16, 30, 36, `url(#${u}-cs)`, `url(#${u}-ct)`, sw),
         G(`transform: translate(${f(HX + 92 * Math.sin(r))}px, ${f(HY - 92 * Math.cos(r) * K)}px)`, [...cyl(0, 0, 15, 30, 98, `url(#${u}-wds)`, `url(#${u}-wood)`, sw), EL(-5, -98 * S - 3, 5, 3, 'fill: #ffffff; opacity: .6')]),
-        hitArea(HX - 120, 40, 240, 240, { label: props.ariaLabel || 'Tourner la manivelle de la dynamo', cursor: 'grab', round: true, disabled: props.disabled }, handlers),
+        hitArea(HX - 110, HY - 150, 220, 220, { label: props.ariaLabel || 'Tourner la manivelle de la dynamo', cursor: 'grab', round: true, disabled: props.disabled }, handlers),
       ]
       const defs = [...w.d,
         radial(`${u}-wood`, [[0, hp.light], [0.55, hp.mid], [1, hp.deep]], 0.36, 0.3, 0.75), lin(`${u}-wds`, [[0, hp.deep], [0.3, hp.base], [0.55, hp.dark], [1, hp.deep]]),

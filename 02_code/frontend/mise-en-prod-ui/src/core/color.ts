@@ -34,11 +34,12 @@ export const PALETTES: Record<string, Palette> = {
   rouge: { light: '#ffc2c7', base: '#f0414f', mid: '#d7202f', dark: '#a8121f', deep: '#540710' },
 }
 
-/** couleurs réservées : le vert et l'orange au voyant de validation, le rouge au lancement */
+/** couleurs réservées : le vert, le rouge et l'orange au voyant de validation, le rouge foncé au lancement */
 export const TOKENS = {
   ink: 'var(--mp-ink, #121829)',
   ok: 'var(--mp-ok, #6ee7b0)',
-  ko: 'var(--mp-ko, #ffab5e)',
+  ko: 'var(--mp-ko, #ff5c5c)',
+  busy: 'var(--mp-busy, #ffab5e)',
   info: 'var(--mp-info, #ffe066)',
   launch: 'var(--mp-launch, #d7202f)',
   screen: 'var(--mp-screen, #05070e)',

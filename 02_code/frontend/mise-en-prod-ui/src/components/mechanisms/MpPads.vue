@@ -3,6 +3,7 @@
  * 26 · Pads à symboles — des pads lumineux à symbole ; on tape une suite, ⌫ l'efface, ✓ la valide.
  * Une colonne de diodes montre la suite tapée (maxLength au plus ; au-delà, les appuis sont refusés et les diodes clignotent).
  * v-model : la suite (indices des pads). Émet action { sequence, symbols } sur ✓ (la suite est vidée), full quand elle est pleine.
+ * Dessin à plat (30 nov. 2026) : ⌫ et ✓ en grandes touches, l'une sous l'autre, à droite des diodes.
  */
 import { defineComponent, reactive, type PropType, type VNode } from 'vue'
 import { K, S, P, G, RR, C, box, slot, led, keycap, plane, flatText, f } from '../../core/svg'
@@ -59,15 +60,15 @@ export default defineComponent({
       })
       const L = props.maxLength, gap = Math.min(27, (rows * 110 * K + 40) / L)
       const dots = Array.from({ length: L }, (_, j) => led(u, 302, 34 + j * gap, 9, j < seq.value.length ? props.pads[seq.value[j]]?.color ?? '#ffffff' : '#121829', j < seq.value.length ? (st.full ? 0.15 : 1) : 0, sw * 0.7)).flat()
-      const ky = Math.max(206, 34 + L * gap + 6)
-      const kc = keycap(u, 'clr', 262, ky, 44, 40, '⌫', sw, { size: 20, z: 12, top: props.clearColor, dy: m.keys.clr ?? 0 })
-      const ko = keycap(u, 'ok', 312, ky, 44, 40, '✓', sw, { size: 20, z: 12, top: props.okColor, dy: m.keys.ok ?? 0 })
+      const bas = 22 + (rows * 110 + 16) * K, mi = (22 + bas) / 2, KX = 330, KW = 96, KD = 60
+      const kc = keycap(u, 'clr', KX, mi - 8 - KD * K, KW, KD, '⌫', sw, { size: 28, z: 12, top: props.clearColor, dy: m.keys.clr ?? 0 })
+      const ko = keycap(u, 'ok', KX, mi + 14, KW, KD, '✓', sw, { size: 28, z: 12, top: props.okColor, dy: m.keys.ok ?? 0 })
       const hits = [
         ...props.pads.map((pd, i) => { const r = Math.floor(i / 2), c = i % 2; return hitArea(26 + c * 110, 22 + (14 + r * 110) * K - 8, 108, 100 * K + 16, { label: `Pad ${pd.name ?? pd.shape}`, disabled: props.disabled, onActivate: () => tap(i) }, { onClick: () => tap(i) }) }),
-        hitArea(258, ky - 14, 52, 40 * K + 22, { label: 'Effacer la suite', disabled: props.disabled, onActivate: clear }, { onClick: clear }),
-        hitArea(308, ky - 14, 52, 40 * K + 22, { label: 'Valider la suite', disabled: props.disabled, onActivate: validate }, { onClick: validate }),
+        hitArea(KX - 8, 14, KW + 16, mi - 14, { label: 'Effacer la suite', disabled: props.disabled, onActivate: clear }, { onClick: clear }),
+        hitArea(KX - 8, mi, KW + 16, bas - mi + 8, { label: 'Valider la suite', disabled: props.disabled, onActivate: validate }, { onClick: validate }),
       ]
-      const vb: ViewBox = [6, 7, 366, Math.max(rows * 110 * K + 60, ky + 40 * K + 20)]
+      const vb: ViewBox = [6, 7, KX + KW + 6, Math.max(bas + 8, 34 + L * gap) - 7]
       return mechSvg(u, vb, [...s.d, ...kc.d, ...ko.d], [...s.b, ...pads, ...dots, ...kc.b, ...ko.b, ...hits], props.ariaLabel || 'Pads à symboles', props.disabled)
     }
   },

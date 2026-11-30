@@ -13,8 +13,9 @@ import type { ColorInput } from '../../core/color'
 const CX = 200, CY = 262, R = 70
 const YB = CY - 98 * K, YF = CY + 98 * K, X0 = CX - 102, X1 = CX + 102
 const L3 = { x0: 98, W: 204, yb: YB, yf: YF, zh: 40, H: 32 }
-// cadrage sur le capot fermé : ouvert, il dépasse vers le haut (le SVG ne coupe pas)
-const VB: ViewBox = [62, 120, 260, 222]
+// cadrage sur le capot fermé : ouvert, il dépasse vers le haut (le SVG ne coupe pas) ;
+// une marge sous les hachures, pour que le capot ne touche pas le bas de la plaque (30 nov. 2026)
+const VB: ViewBox = [62, 148, 260, 222]
 
 export default defineComponent({
   name: 'MpSousCapot',

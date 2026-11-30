@@ -3,6 +3,7 @@
  * 29 · Fils à couper — des fils tendus entre deux borniers ; un clic coupe un fil (bouts de cuivre effilochés).
  * v-model : tableau « coupé » par fil. Émet action { index, name, cut } à chaque coupe.
  * Les fils (couleur au choix, nom) sont une prop. restoreAfter > 0 remet les fils (démo).
+ * Dessin à plat (30 nov. 2026) : les fils vont du bornier du fond au bornier de devant, côte à côte.
  */
 import { defineComponent, reactive, type PropType, type VNode } from 'vue'
 import { K, S, P, EL, G, RR, box, cyl, flatText, f, INK } from '../../core/svg'
@@ -10,8 +11,10 @@ import { useMechanism, hitArea, useLocalModel } from '../../core/useMechanism'
 import { mechSvg, commonProps, type ViewBox } from '../../core/frame'
 
 export interface Wire { color: string; name: string }
-const ZT = 22
-const wy = (i: number) => 30 + (34 + i * 54) * K
+/** hauteur et profondeur des borniers, écart entre eux, pas entre deux fils */
+const ZT = 18, BD = 40, GAP = 70, PAS = 100
+const X0 = 20, BY = 30, FY = BY + BD * K + GAP
+const wx = (i: number) => X0 + PAS / 2 + i * PAS
 
 function fray(x: number, y: number, dx: number, dy: number, seed: number): VNode[] {
   const ln = Math.hypot(dx, dy), ux = dx / ln, uy = dy / ln, px = -uy, py = ux
@@ -49,28 +52,30 @@ export default defineComponent({
       if (props.restoreAfter > 0) m.later(() => { const b = cut.value.slice(); b[i] = false; cut.value = b }, props.restoreAfter)
     }
     return () => {
-      const u = m.u, sw = 3, n = props.wires.length, dep = n * 54 + 14
-      const tube = (d: string, col: string, w = 9) => [P(d, `fill: none; stroke: ${INK}; stroke-width: ${w + 4}; stroke-linecap: round`), P(d, `fill: none; stroke: ${col}; stroke-width: ${w}; stroke-linecap: round`), P(d, 'fill: none; stroke: #ffffff; stroke-width: 2; opacity: .55; stroke-linecap: round; transform: translate(-1px, -2.5px)')]
+      const u = m.u, sw = 3, n = props.wires.length, W = n * PAS
+      const tube = (d: string, col: string, w = 10) => [P(d, `fill: none; stroke: ${INK}; stroke-width: ${w + 4}; stroke-linecap: round`), P(d, `fill: none; stroke: ${col}; stroke-width: ${w}; stroke-linecap: round`), P(d, 'fill: none; stroke: #ffffff; stroke-width: 2; opacity: .55; stroke-linecap: round; transform: translate(-2.5px, -1px)')]
       const body: VNode[] = [], intact: VNode[] = [], cuts: VNode[] = []
-      for (const x of [20, 344]) body.push(RR(x - 4, 26, 64, (dep + 8) * K, 10, `fill: rgba(5,7,14,.35); filter: url(#${u}-b2)`), ...box(x, 30, 56, dep, 10, 0, ZT, `url(#${u}-gt)`, `url(#${u}-gs)`, sw))
+      for (const y of [BY, FY]) body.push(RR(X0 - 4, y - 4, W + 8, (BD + 8) * K, 10, `fill: rgba(5,7,14,.35); filter: url(#${u}-b2)`), ...box(X0, y, W, BD, 10, 0, ZT, `url(#${u}-gt)`, `url(#${u}-gs)`, sw))
       props.wires.forEach((wire, i) => {
-        const y = wy(i), yt = y - (ZT + 2) * S
-        for (const x of [52, 368]) body.push(...cyl(x, y, 9, ZT, ZT + 4, `url(#${u}-cs)`, `url(#${u}-ct)`, sw * 0.7), P(`M${x - 5},${f(y - (ZT + 4) * S)}H${x + 5}`, `stroke: ${INK}; stroke-width: 2.5`))
-        body.push(flatText(32, y, i + 1, 18, '#ffffff', { z: ZT }))
-        const whole = `M52,${f(yt)}C140,${f(y - 6 * S)} 280,${f(y - 6 * S)} 368,${f(yt)}`
-        const L: [number, number] = [176, y + 24], R: [number, number] = [246, y + 20]
-        const left = `M52,${f(yt)}C108,${f(yt + 2)} 150,${f(y + 12)} ${L[0]},${f(L[1])}`
-        const right = `M368,${f(yt)}C312,${f(yt + 2)} 270,${f(y + 10)} ${R[0]},${f(R[1])}`
-        const shadow = (d: string, t: string) => P(d, `fill: none; stroke: #05070e; stroke-width: 10; opacity: .3; filter: url(#${u}-b2); transform: ${t}`)
+        const x = wx(i)
+        const yT = BY + (BD / 2) * K, yB = FY + (BD / 2) * K
+        for (const y of [yT, yB]) body.push(...cyl(x, y, 10, ZT, ZT + 4, `url(#${u}-cs)`, `url(#${u}-ct)`, sw * 0.7), P(`M${x - 5},${f(y - (ZT + 4) * S)}H${x + 5}`, `stroke: ${INK}; stroke-width: 2.5`))
+        body.push(flatText(x - 32, yB, i + 1, 20, '#ffffff', { z: ZT }))
+        const t = yT - (ZT + 2) * S, b = yB - (ZT + 2) * S, hh = b - t
+        const whole = `M${x},${f(t)}C${x + 16},${f(t + hh * 0.3)} ${x + 16},${f(t + hh * 0.7)} ${x},${f(b)}`
+        const U: [number, number] = [x + 12, t + hh * 0.34], L: [number, number] = [x + 10, t + hh * 0.7]
+        const upper = `M${x},${f(t)}C${x + 10},${f(t + hh * 0.15)} ${x + 14},${f(t + hh * 0.28)} ${U[0]},${f(U[1])}`
+        const lower = `M${x},${f(b)}C${x + 8},${f(b - hh * 0.12)} ${x + 12},${f(b - hh * 0.26)} ${L[0]},${f(L[1])}`
+        const shadow = (d: string, tr: string) => P(d, `fill: none; stroke: #05070e; stroke-width: 10; opacity: .3; filter: url(#${u}-b2); transform: ${tr}`)
         const c = cut.value[i]
-        intact.push(G(`opacity: ${c ? 0 : 1}`, [shadow(whole, 'translate(4px, 12px)'), ...tube(whole, wire.color)]))
-        cuts.push(G(`opacity: ${c ? 1 : 0}`, [shadow(left, 'translate(3px, 8px)'), shadow(right, 'translate(3px, 8px)'), ...tube(left, wire.color), ...tube(right, wire.color),
-          ...fray(L[0], L[1], 1, 0.35, i), ...fray(R[0], R[1], -1, 0.3, i + 3),
-          EL(L[0] + 6, L[1], 20, 12, `fill: ${props.sparkColor}; opacity: ${st.spark === i ? 0.9 : 0}; filter: url(#${u}-b1); transition: opacity .35s`),
-          EL(R[0] - 6, R[1], 20, 12, `fill: ${props.sparkColor}; opacity: ${st.spark === i ? 0.9 : 0}; filter: url(#${u}-b1); transition: opacity .35s`)]))
+        intact.push(G(`opacity: ${c ? 0 : 1}`, [shadow(whole, 'translate(7px, 6px)'), ...tube(whole, wire.color)]))
+        cuts.push(G(`opacity: ${c ? 1 : 0}`, [shadow(upper, 'translate(5px, 4px)'), shadow(lower, 'translate(5px, 4px)'), ...tube(upper, wire.color), ...tube(lower, wire.color),
+          ...fray(U[0], U[1], 0.15, 1, i), ...fray(L[0], L[1], -0.1, -1, i + 3),
+          EL(U[0], U[1] + 4, 16, 12, `fill: ${props.sparkColor}; opacity: ${st.spark === i ? 0.9 : 0}; filter: url(#${u}-b1); transition: opacity .35s`),
+          EL(L[0], L[1] - 4, 16, 12, `fill: ${props.sparkColor}; opacity: ${st.spark === i ? 0.9 : 0}; filter: url(#${u}-b1); transition: opacity .35s`)]))
       })
-      const hits = props.wires.map((wire, i) => hitArea(80, wy(i) - 24 * S - 16, 260, 32, { label: `Couper le fil ${i + 1}, ${wire.name}`, cursor: 'crosshair', disabled: props.disabled || cut.value[i], onActivate: () => snip(i) }, { onClick: () => snip(i) }))
-      const vb: ViewBox = [0, 4, 420, (dep + 12) * K + 22]
+      const hits = props.wires.map((wire, i) => hitArea(wx(i) - PAS / 2 + 6, BY + BD * K - ZT * S, PAS - 12, GAP + ZT * S, { label: `Couper le fil ${i + 1}, ${wire.name}`, cursor: 'crosshair', disabled: props.disabled || cut.value[i], onActivate: () => snip(i) }, { onClick: () => snip(i) }))
+      const vb: ViewBox = [X0 - 14, BY - ZT * S - 12, W + 28, FY - BY + BD * K + ZT * S + 26]
       return mechSvg(u, vb, [], [...body, ...intact, ...cuts, ...hits], props.ariaLabel || 'Fils à couper', props.disabled)
     }
   },

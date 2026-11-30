@@ -14,6 +14,8 @@ export interface ModuleEnJeu extends PanelModule {
   status: LedStatus
   /** nombre de `status: ok` reçus : chaque hausse déclenche le halo vert de la plaque */
   flash: number
+  /** voyant orange : geste en cours sur cette plaque, ou attente du verdict (lib/retenue.ts) */
+  enCours: boolean
 }
 
 export interface Bulle { id: number; kind: FeedbackMessage['kind']; message: string; jusqua: number }
@@ -108,7 +110,7 @@ function changerEtape(e: EtatJeu, s: Stage, maintenant: number) {
 
 function poserPanneau(e: EtatJeu, p: { stage: number; cols: number; rows: number; modules: PanelModule[] }) {
   e.panel = { stage: p.stage, cols: p.cols, rows: p.rows }
-  e.modules = p.modules.map((m) => ({ ...m, props: { ...m.props }, status: null, flash: 0 }))
+  e.modules = p.modules.map((m) => ({ ...m, props: { ...m.props }, status: null, flash: 0, enCours: false }))
 }
 
 const sansType = <T extends { type: string }>(m: T): Omit<T, 'type'> => { const { type: _t, ...reste } = m; return reste }

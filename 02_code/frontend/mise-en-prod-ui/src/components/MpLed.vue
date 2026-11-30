@@ -1,24 +1,28 @@
 <script lang="ts">
 /** état du voyant de validation */
-export type LedStatus = 'ok' | 'ko' | 'off' | null
+export type LedStatus = 'ok' | 'ko' | 'busy' | 'off' | null
 </script>
 
 <script setup lang="ts">
 /**
  * MpLed : le voyant de validation, un seul par plaque.
- * 'ok' = vert (c'est bon), 'ko' = orange (raté), null ou 'off' = éteint.
- * C'est le serveur qui décide : le composant ne fait qu'afficher.
- * Les couleurs viennent des jetons --mp-ok et --mp-ko (surchargeables par props).
+ * 'ok' = vert (c'est bon), 'ko' = rouge (raté), 'busy' = orange (geste en cours, puis attente du
+ * verdict, REGLES.md § 4), null ou 'off' = éteint.
+ * C'est le serveur qui décide de 'ok' et 'ko' ; 'busy' vient de l'écran : le composant ne fait qu'afficher.
+ * Les couleurs viennent des jetons --mp-ok, --mp-ko et --mp-busy (surchargeables par props).
+ * La classe mp-led--on ne marque que 'ok' et 'ko' ; 'busy' a sa propre classe, mp-led--busy.
  */
 import { computed } from 'vue'
-const props = withDefaults(defineProps<{ status?: LedStatus; okColor?: string; koColor?: string }>(), { status: null, okColor: '', koColor: '' })
-const color = computed(() => (props.status === 'ok' ? props.okColor || 'var(--mp-ok, #6ee7b0)' : props.koColor || 'var(--mp-ko, #ffab5e)'))
+const props = withDefaults(defineProps<{ status?: LedStatus; okColor?: string; koColor?: string; busyColor?: string }>(), { status: null, okColor: '', koColor: '', busyColor: '' })
+const color = computed(() => (props.status === 'ok' ? props.okColor || 'var(--mp-ok, #6ee7b0)'
+  : props.status === 'busy' ? props.busyColor || 'var(--mp-busy, #ffab5e)'
+  : props.koColor || 'var(--mp-ko, #ff5c5c)'))
 const lit = computed(() => props.status === 'ok' || props.status === 'ko')
 </script>
 
 <template>
-  <span class="mp-led" :class="{ 'mp-led--on': lit }" :style="{ '--mp-led-color': color }" role="status"
-    :aria-label="status === 'ok' ? 'validé' : status === 'ko' ? 'raté' : 'en attente'" />
+  <span class="mp-led" :class="{ 'mp-led--on': lit, 'mp-led--busy': status === 'busy' }" :style="{ '--mp-led-color': color }" role="status"
+    :aria-label="status === 'ok' ? 'validé' : status === 'ko' ? 'raté' : status === 'busy' ? 'vérification' : 'en attente'" />
 </template>
 
 <style>
@@ -50,7 +54,7 @@ const lit = computed(() => props.status === 'ok' || props.status === 'ko')
   background: #ffffff;
   opacity: .85;
 }
-.mp-led--on::before {
+.mp-led--on::before, .mp-led--busy::before {
   background: radial-gradient(circle at 40% 32%, #ffffff, var(--mp-led-color) 45%, var(--mp-led-color));
   box-shadow: 0 0 6px 2px var(--mp-led-color), 0 0 14px 4px color-mix(in srgb, var(--mp-led-color) 55%, transparent);
 }

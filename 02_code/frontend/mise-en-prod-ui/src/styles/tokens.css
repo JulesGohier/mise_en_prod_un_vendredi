@@ -28,7 +28,8 @@
   --mp-console: #070a14;        /* rainure du pupitre autour de la plaque */
   --mp-engrave: #2a3150;        /* gravure */
   --mp-ok: #6ee7b0;             /* validé : réservé au voyant de la plaque */
-  --mp-ko: #ffab5e;             /* raté : réservé au voyant de la plaque */
+  --mp-ko: #ff5c5c;             /* raté : réservé au voyant de la plaque (rouge depuis le 30 nov. 2026) */
+  --mp-busy: #ffab5e;           /* en cours : geste puis attente du verdict, réservé au voyant de la plaque */
   --mp-info: #ffe066;           /* voyants d'information des mécanismes */
   --mp-launch: #d7202f;         /* boutons de lancement, rien d'autre */
   --mp-screen: #05070e;         /* fond des écrans */

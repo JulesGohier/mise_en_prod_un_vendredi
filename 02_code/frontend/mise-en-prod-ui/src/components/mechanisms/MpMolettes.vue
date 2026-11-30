@@ -3,6 +3,7 @@
  * 16 · Molettes à code — des tambours chiffrés derrière leurs fenêtres, chacun avec ▲ et ▼, et une touche ✓.
  * v-model : le code affiché (chaîne de chiffres, ex. '427'). Émet action { code } quand on appuie sur ✓.
  * Geste : faire rouler un tambour (glisser haut/bas) ou toucher ▲ / ▼.
+ * Dessin à plat (30 nov. 2026) : boîtier resserré, touches ▲ ▼ plus grandes, ✓ à droite du boîtier.
  */
 import { defineComponent, reactive, watch, type VNode } from 'vue'
 import { K, S, G, RR, box, keycap, clipDef, flatText, lin, f, INK } from '../../core/svg'
@@ -10,6 +11,8 @@ import { useMechanism, hitArea, useLocalModel, type DragHandlers } from '../../c
 import { mechSvg, commonProps, type ViewBox } from '../../core/frame'
 
 const CYM = 150, ZT = 16, SP = 90
+/** demi-profondeur du boîtier, position des touches ▲ ▼, taille des touches */
+const BD = 96, DZ = 68, AW = 60, AD = 34
 
 export default defineComponent({
   name: 'MpMolettes',
@@ -52,7 +55,7 @@ export default defineComponent({
       const xs = Array.from({ length: N }, (_, i) => 190 + (i - (N - 1) / 2) * SP)
       const x0 = xs[0] - 60, W = (N - 1) * SP + 120
       const defs: ReturnType<typeof clipDef>[] = [lin(`${u}-shade`, [[0, 'rgba(5,7,14,.85)'], [0.3, 'rgba(5,7,14,.12)'], [0.5, 'rgba(5,7,14,0)'], [0.7, 'rgba(5,7,14,.12)'], [1, 'rgba(5,7,14,.85)']], 0, 0, 0, 1)]
-      const body = [RR(x0 - 6, CYM - 116 * K, W + 12, 232 * K + 6, 16, `fill: rgba(5,7,14,.35); filter: url(#${u}-b2)`), ...box(x0, CYM - 110 * K, W, 220, 16, 0, ZT, `url(#${u}-gt)`, `url(#${u}-gs)`, sw)]
+      const body = [RR(x0 - 6, CYM - (BD + 6) * K, W + 12, (2 * BD + 12) * K + 6, 16, `fill: rgba(5,7,14,.35); filter: url(#${u}-b2)`), ...box(x0, CYM - BD * K, W, 2 * BD, 16, 0, ZT, `url(#${u}-gt)`, `url(#${u}-gs)`, sw)]
       const hits: VNode[] = []
       const wy = CYM - 40 * K - ZT * S, wh = 80 * K
       xs.forEach((c, i) => {
@@ -67,21 +70,23 @@ export default defineComponent({
           G(`transform: translateY(${f(-(10 + st.v[i]) * 40)}px); transition: ${st.anim[i] ? 'transform .22s cubic-bezier(.3,1.5,.5,1)' : 'none'}`, strip),
           RR(c - 31, wy, 62, wh, 0, `fill: url(#${u}-shade)`),
         ]))
-        for (const [nm, dz, ch, dir] of [[`u${i}`, -72, '▲', 1], [`d${i}`, 72, '▼', -1]] as [string, number, string, number][]) {
-          const k = keycap(u, nm, c - 26, CYM + dz * K - 14 * K, 52, 28, ch, sw, { size: 16, z: 12, dy: m.keys[nm] ?? 0 })
+        for (const [nm, dz, ch, dir] of [[`u${i}`, -DZ, '▲', 1], [`d${i}`, DZ, '▼', -1]] as [string, number, string, number][]) {
+          const ky = CYM + dz * K - (AD / 2) * K
+          const k = keycap(u, nm, c - AW / 2, ky, AW, AD, ch, sw, { size: 20, z: 12, dy: m.keys[nm] ?? 0 })
           defs.push(...k.d)
           body.push(G(`transform: translateY(${f(-ZT * S)}px)`, k.b))
-          hits.push(hitArea(c - 28, CYM + dz * K - 14 * K - ZT * S - 10, 56, 28 * K + 18, { label: `Molette ${i + 1} : ${dir > 0 ? 'plus' : 'moins'} un`, disabled: props.disabled, onActivate: () => m.press(nm, 6.6, () => roll(i, st.v[i] + dir)) }, { onClick: () => m.press(nm, 6.6, () => roll(i, st.v[i] + dir)) }))
+          hits.push(hitArea(c - SP / 2 + 4, ky - 12 * S - ZT * S - (dz < 0 ? 10 : 2), SP - 8, AD * K + 12 * S + 12, { label: `Molette ${i + 1} : ${dir > 0 ? 'plus' : 'moins'} un`, disabled: props.disabled, onActivate: () => m.press(nm, 6.6, () => roll(i, st.v[i] + dir)) }, { onClick: () => m.press(nm, 6.6, () => roll(i, st.v[i] + dir)) }))
         }
         hits.push(hitArea(c - 34, wy - 6, 68, wh + 12, {
           label: `Faire rouler la molette ${i + 1}`, cursor: 'ns-resize', disabled: props.disabled,
           keys: { ArrowUp: () => roll(i, st.v[i] + 1), ArrowDown: () => roll(i, st.v[i] - 1) },
         }, wheelDrag(i)))
       })
-      const ok = keycap(u, 'ok', 160, 240, 60, 34, props.okLabel, sw, { size: 22, z: 12, top: props.okColor, dy: m.keys.ok ?? 0 })
+      const okx = x0 + W + 18, OW = 76, OD = 70
+      const ok = keycap(u, 'ok', okx, CYM - (OD / 2) * K, OW, OD, props.okLabel, sw, { size: 28, z: 12, top: props.okColor, dy: m.keys.ok ?? 0 })
       defs.push(...ok.d); body.push(...ok.b)
-      hits.push(hitArea(156, 240 - 14, 68, 34 * K + 22, { label: 'Valider le code', disabled: props.disabled, onActivate: validate }, { onClick: validate }))
-      const vb: ViewBox = [x0 - 20, 50, W + 40, 232]
+      hits.push(hitArea(okx - 6, CYM - BD * K - ZT * S, OW + 12, 2 * BD * K + ZT * S, { label: 'Valider le code', disabled: props.disabled, onActivate: validate }, { onClick: validate }))
+      const vb: ViewBox = [x0 - 14, CYM - BD * K - ZT * S - 12, W + 18 + OW + 28, 2 * BD * K + ZT * S + 24]
       return mechSvg(u, vb, defs, [...body, ...hits], props.ariaLabel || 'Molettes à code', props.disabled)
     }
   },

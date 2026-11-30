@@ -65,7 +65,7 @@ onBeforeUnmount(() => retirer?.())
       <main class="ecran-joueur__panneau">
         <Panneau
           v-if="etat.panel" :cols="etat.panel.cols" :rows="etat.panel.rows" :modules="etat.modules" :disabled="!actif"
-          @action="jeu.action" @valeur="jeu.valeurProvisoire"
+          @action="jeu.action" @valeur="jeu.valeurProvisoire" @geste="jeu.geste"
         />
         <div class="ecran-joueur__bulles" aria-live="assertive">
           <p v-for="b in bulles" :key="b.id" class="bulle" :class="`bulle--${b.kind}`">{{ b.message }}</p>

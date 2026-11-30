@@ -1,5 +1,56 @@
 # Changelog — Mise en prod un vendredi
 
+## 30 nov. 2026
+
+- 14 composants redessinés à plat, pour remplir une case de jeu (207 × 77 px
+  libres en 1366 × 768) : disquette, cadran, molettes, micro-interrupteurs,
+  fils, curseur, pads, terminal, pavé, matrice, collecteurs, badge, mixage,
+  diodes. Leurs pièces sont réarrangées en largeur ; props, v-model,
+  événements, `action` et gestes inchangés (sauf `MpDiodes` : 4 diodes par
+  rangée par défaut). Aucun composant réduit. Mesures avant et après dans
+  `SPEC_COMPOSANTS.md` § Tailles : la plus petite zone cliquable passe par
+  exemple de 9 à 28 px (disquette), de 11 à 33 px (cadran), de 12 à 37 px
+  (fils). Six composants restent sous les 32 px du contrat, faute de place
+  en hauteur ou en largeur : à juger à la souris sur les vrais PC.
+- Retouches après essai dans le bac à sable (`SPEC_COMPOSANTS.md` § Tailles) :
+  levier à crans couché (il glisse de gauche à droite), vanne et manivelle avec
+  l'écran en bandeau au-dessus, dynamo sur le modèle de la manivelle (cadran
+  agrandi, lampe en haut), cadran avec ⌫ et ✓ à droite, bouton sous capot
+  remonté, câble à gauche et ports plus gros, joystick plus grand, couleur par
+  case pour la matrice (`cellColors`), vis du bas des plaques alignées sur
+  celles du haut, avec des marges qui empêchent tout dessin de les toucher ;
+  micro-interrupteurs et collecteurs avec l'écran en bandeau au-dessus et
+  leurs touches sur toute la largeur.
+- Écran joueur : bandeau et zone de l'ordre en aspect terminal (fond d'écran,
+  texte phosphore, lignes de balayage, barres en blocs, invite `$` et curseur
+  clignotant). Habillage seulement : textes, tailles et mise en page inchangés.
+- Attente du verdict (`REGLES.md` § 4) : pour qu'une réussite ne se trouve
+  pas en tâtonnant, celui qui agit ne voit le résultat qu'à la fin de son
+  geste plus 1,5 s (`timings.verdictMs`, nouveau réglage de
+  `config/etapes.json`). En attendant, le voyant de la plaque est orange, et
+  voyant, halo, coches, déploiement, pénalités et bulles restent gelés sur son
+  écran (`ecrans/app/lib/retenue.ts`). Les coéquipiers voient tout tout de
+  suite ; le serveur juge comme avant. Une erreur allume désormais le voyant
+  en **rouge** (`--mp-ko`), 3 s pleines même affichée en retard ; l'orange
+  devient « en cours » (`--mp-busy`, état `'busy'` de `MpLed`). Même attente
+  dans `/bac-a-sable`. `src/core/color.ts` : valeur de repli de `--mp-ko`
+  passée au rouge et `--mp-busy` ajouté aux couleurs réservées.
+  `tests/navigateur/partie-complete.test.ts` : le robot ne refait pas une
+  ligne avant 2 × `verdictMs` + 1,5 s après la fin de son geste, et ne relit
+  pas l'ordre d'un écran figé (voyant orange). Trois parties de suite contre
+  le vrai serveur : 146 actions chacune, 0 erreur, 0 ordre expiré, en 2:31,
+  2:11 et 2:23 au chrono.
+- Nouveau lot L13, après la soirée : matrice en séquence à deux joueurs (l'un
+  voit la séquence sur sa matrice et la dicte, l'autre refait les cases dans
+  l'ordre ; une erreur rejoue le circuit). Décisions et questions ouvertes dans
+  `SPEC_LOTS.md`.
+- `/bac-a-sable` : grilles d'essai 6 × 4, 5 × 5 et 5 × 4 (`?grille=5x4`), pour
+  voir des cases plus hautes ou plus larges. Bac à sable seulement : le jeu
+  reste en 6 × 5. Sur une grille d'essai, la prod garde le plus grand multiple
+  de 3 qui tient (18 en 5 × 4, 24 ailleurs) et les autres étapes suivent la
+  même proportion, en croissant du cahier à la prod (5 × 4 : 9, 9, 11, 12,
+  14, 15, 18). Passer le jeu sur une autre grille reste à décider en équipe.
+
 ## 29 nov. 2026
 
 - L11 livré sur une seule machine : intégration et recette. Reste l'essai sur

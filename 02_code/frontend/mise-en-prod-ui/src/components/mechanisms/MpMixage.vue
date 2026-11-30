@@ -3,6 +3,7 @@
  * 20 · Table de mixage — des curseurs verticaux, chacun avec son écran.
  * v-model : tableau des niveaux (un par curseur, de 0 à max) ; sa longueur fixe le nombre de curseurs.
  * Émet action { levels } quand on lâche un curseur.
+ * Dessin à plat (30 nov. 2026) : chaque écran et son nom à gauche de son curseur, plus au-dessus.
  */
 import { defineComponent, reactive, type PropType, type VNode } from 'vue'
 import { K, S, P, G, box, slot, lcd, above, flatText, palDefs, f } from '../../core/svg'
@@ -10,7 +11,8 @@ import { useMechanism, hitArea, useLocalModel } from '../../core/useMechanism'
 import { mechSvg, commonProps, type ViewBox } from '../../core/frame'
 import type { ColorInput } from '../../core/color'
 
-const SPACE = 110
+/** largeur d'une voie (écran + curseur) */
+const CH = 150
 
 export default defineComponent({
   name: 'MpMixage',
@@ -40,20 +42,20 @@ export default defineComponent({
     )
     return () => {
       const u = m.u, sw = 3, N = levels.value.length
-      const xs = Array.from({ length: N }, (_, i) => 195 + (i - (N - 1) / 2) * SPACE)
+      const xs = Array.from({ length: N }, (_, i) => 20 + i * CH + 104)
       const defs: VNode[] = [], body: VNode[] = [], hits: VNode[] = []
       xs.forEach((x, i) => {
         const col = props.colors.length ? props.colors[Math.min(i, props.colors.length - 1)] : null
         if (col) defs.push(...palDefs(u, `c${i}`, col))
         const top = col ? `url(#${u}-c${i}t)` : `url(#${u}-gt)`, side = col ? `url(#${u}-c${i}s)` : `url(#${u}-gs)`
-        body.push(...lcd(u, x - 36, 12, 72, 52, levels.value[i], 26, sw))
+        body.push(...lcd(u, x - 104, 94, 64, 56, levels.value[i], 30, sw))
         const s = slot(u, x - 11, 74, 22, 200, 8, 12, sw, '#0b0f1c', '#121829', `f${i}`)
         defs.push(...s.d); body.push(...s.b)
         for (let j = 0; j <= props.max; j++) {
           const y = yOf(j), major = j % 5 === 0 || j === props.max
           body.push(P(`M${x + 18},${f(y)}H${x + (major ? 32 : 26)}`, `stroke: #5c667f; stroke-width: ${major ? 3 : 2}`))
         }
-        body.push(flatText(x - 30, 236, props.names[i] ?? String(i + 1), props.names[i] && props.names[i].length > 3 ? 14 : 22, '#36405c'))
+        body.push(flatText(x - 72, 168, props.names[i] ?? String(i + 1), props.names[i] && props.names[i].length > 4 ? 17 : 21, '#36405c'))
         const clip = `${u}-fc${i}`
         defs.push(above(clip, x - 40, x + 40, 74 + 200 * K))
         const cap = [...box(x - 30, -14 * K, 60, 28, 6, -12, 26, top, side, sw), P(`M${x - 24},${f(-26 * S)}H${x + 24}`, 'stroke: #ffffff; stroke-width: 3; opacity: .85')]
@@ -63,7 +65,7 @@ export default defineComponent({
           keys: { ArrowUp: () => { set(i, levels.value[i] + 1); emit('action', { levels: levels.value.slice() }) }, ArrowDown: () => { set(i, levels.value[i] - 1); emit('action', { levels: levels.value.slice() }) } },
         }, fader(i)))
       })
-      const vb: ViewBox = [xs[0] - 54, -2, xs[N - 1] - xs[0] + 108, 256]
+      const vb: ViewBox = [6, 44, N * CH + 28, 182]
       return mechSvg(u, vb, defs, [...body, ...hits], props.ariaLabel || 'Table de mixage', props.disabled)
     }
   },

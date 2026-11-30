@@ -3,6 +3,7 @@
  * 31 · Joystick — un manche à boule sur pivot ; on l'incline vers une flèche puis on lâche (il revient au centre).
  * v-model : dernière direction envoyée ('up' | 'down' | 'left' | 'right' | ''). Émet action { direction } au lâcher.
  * Clavier : flèches.
+ * Dessin du 30 nov. 2026 : manche plus court et flèches plus proches en hauteur, plus grandes, pour grossir dans une case plate.
  */
 import { defineComponent, reactive, type PropType } from 'vue'
 import { K, S, P, E, EL, G, C, well, plane, radial, f, INK, type Pt } from '../../core/svg'
@@ -11,10 +12,10 @@ import { mechSvg, commonProps, type ViewBox } from '../../core/frame'
 import { palette, type ColorInput } from '../../core/color'
 
 export type Direction = 'up' | 'down' | 'left' | 'right'
-const CX = 160, CY = 205, L = 190, P0 = -50, LIM = 0.44
-const VB: ViewBox = [2, 15, 316, 306]
-const TRI: Record<Direction, string> = { up: '0,-16 16,10 -16,10', down: '0,16 16,-10 -16,-10', left: '-16,0 10,-16 10,16', right: '16,0 -10,-16 -10,16' }
-const POS: Record<Direction, [number, number]> = { up: [0, -215], down: [0, 132], left: [-130, 0], right: [130, 0] }
+const CX = 180, CY = 205, L = 140, P0 = -40, LIM = 0.44
+const VB: ViewBox = [CX - 180, CY - 146, 360, 254]
+const TRI: Record<Direction, string> = { up: '0,-21 21,13 -21,13', down: '0,21 21,-13 -21,-13', left: '-21,0 13,-21 13,21', right: '21,0 -13,-21 -13,21' }
+const POS: Record<Direction, [number, number]> = { up: [0, -176], down: [0, 124], left: [-148, 0], right: [148, 0] }
 
 export default defineComponent({
   name: 'MpJoystick',
@@ -70,7 +71,7 @@ export default defineComponent({
         P('M' + [q(Cp, 10), q(Bp, 8), q(Bp, -8), q(Cp, -10)].map((p) => `${f(p[0])},${f(p[1])}`).join('L') + 'Z', `fill: url(#${u}-cs); stroke: ${INK}; stroke-width: ${sw}; stroke-linejoin: round`),
         P(E(Cp[0], Cp[1], 15, 15 * K), `fill: #262d47; stroke: ${INK}; stroke-width: ${sw * 0.7}`),
         G(`transform: translate(${f(Bp[0])}px, ${f(Bp[1])}px)`, [C(0, 0, 33, `fill: url(#${u}-ball); stroke: ${INK}; stroke-width: ${sw}`), EL(-11, -13, 11, 7, 'fill: #ffffff; opacity: .75')]),
-        hitArea(20, 20, 280, 300, {
+        hitArea(CX - 170, CY - 146, 340, 254, {
           label: props.ariaLabel || 'Incliner le joystick', cursor: 'grab', round: true, disabled: props.disabled,
           keys: { ArrowUp: () => nudge('up'), ArrowDown: () => nudge('down'), ArrowLeft: () => nudge('left'), ArrowRight: () => nudge('right') },
         }, handlers),

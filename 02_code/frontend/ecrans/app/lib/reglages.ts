@@ -19,6 +19,10 @@ export interface Reglages {
   repriseMs: number
   /** nombre d'étapes hors démo (« Étape 2/6 ») */
   nbEtapes: number
+  /** attente du verdict chez celui qui agit : pendant le geste, puis tant de ms (REGLES.md § 4) */
+  verdictMs: number
+  /** voyant rouge d'une erreur : au moins tant de ms à l'écran (`ledMs`, REGLES.md § 4) */
+  rougeMs: number
   /**
    * grille de toutes les étapes (REGLES.md § 3, décision du 28 nov. 2026, soir) : celle de la
    * prod, 6 × 5, dont toutes les cases ont la même taille à chaque étape
@@ -41,6 +45,8 @@ export function lireReglages(config: typeof etapes): Reglages {
     compteAReboursMs: t.launchCountdownMs,
     repriseMs: t.resumeCountdownMs,
     nbEtapes: config.stages.filter((s) => s.id !== 'demo').length,
+    verdictMs: t.verdictMs,
+    rougeMs: t.ledMs,
     grille: { cols: prod.cols, rows: prod.rows },
     etapes: config.stages.map((s) => ({
       id: s.id,

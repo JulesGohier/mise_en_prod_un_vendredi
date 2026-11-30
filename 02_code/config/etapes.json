@@ -19,6 +19,7 @@
     "repeatIgnoreMs": 300,
     "spam": { "errors": 3, "windowMs": 5000, "freezeMs": 3000 },
     "ledMs": 3000,
+    "verdictMs": 1500,
     "demoFreeMs": 60000,
     "pingMs": 1000,
     "pauseAfterMs": 2000,

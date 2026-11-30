@@ -5,7 +5,9 @@
  *   composant remonte (`valeur`) et sera recalée par le prochain `value` ;
  * - le geste fini remonte tel quel (`action`), c'est ce qui part au serveur ;
  * - chaque `status: ok` allume le voyant vert, qui reste allumé jusqu'au panneau suivant
- *   (le serveur décide), et un halo vert de 2 s autour de la plaque (`flashMs`, app.config.ts).
+ *   (le serveur décide), et un halo vert de 2 s autour de la plaque (`flashMs`, app.config.ts) ;
+ * - un geste commence (doigt posé, touche enfoncée) et finit (`geste`) : pendant ce temps et
+ *   l'attente du verdict, le voyant est orange (`enCours`, lib/retenue.ts, REGLES.md § 4).
  */
 import { MpPlate } from 'mise-en-prod-ui'
 import type { ModuleEnJeu } from '~/lib/etat'
@@ -13,7 +15,28 @@ import { aUnModele, composantDe } from '~/lib/bibliotheque'
 
 const props = defineProps<{ module: ModuleEnJeu; zone: string; disabled: boolean }>()
 const { ecran } = useAppConfig()
-const emit = defineEmits<{ action: [payload: Record<string, unknown>]; valeur: [valeur: unknown] }>()
+const emit = defineEmits<{ action: [payload: Record<string, unknown>]; valeur: [valeur: unknown]; geste: [en: boolean] }>()
+
+// début et fin d'un geste : doigt posé sur la plaque puis levé n'importe où, ou touche de jeu
+let finDuDoigt: (() => void) | null = null
+function doigt(ev: PointerEvent) {
+  if (props.disabled || ev.button > 0 || finDuDoigt) return
+  emit('geste', true)
+  finDuDoigt = () => {
+    window.removeEventListener('pointerup', finDuDoigt!, true)
+    window.removeEventListener('pointercancel', finDuDoigt!, true)
+    finDuDoigt = null
+    emit('geste', false)
+  }
+  window.addEventListener('pointerup', finDuDoigt, true)
+  window.addEventListener('pointercancel', finDuDoigt, true)
+}
+const TOUCHES = new Set(['Enter', ' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'])
+function touche(ev: KeyboardEvent, en: boolean) {
+  if (props.disabled || !TOUCHES.has(ev.key) || (en && ev.repeat)) return
+  emit('geste', en)
+}
+onBeforeUnmount(() => finDuDoigt?.())
 
 const item = computed(() => composantDe(props.module.component))
 const liaison = computed(() => {
@@ -26,8 +49,9 @@ const liaison = computed(() => {
 </script>
 
 <template>
-  <div class="plaque" :style="{ gridArea: zone }" :data-module="module.id" :data-composant="module.component">
-    <MpPlate :label="module.label" :status="module.status" :show-led="item?.led !== false">
+  <div class="plaque" :style="{ gridArea: zone }" :data-module="module.id" :data-composant="module.component"
+    @pointerdown.capture="doigt" @keydown.capture="touche($event, true)" @keyup.capture="touche($event, false)">
+    <MpPlate :label="module.label" :status="module.enCours ? 'busy' : module.status" :show-led="item?.led !== false">
       <component :is="item.component" v-if="item" v-bind="liaison" @action="(p: Record<string, unknown>) => emit('action', p)" />
       <div v-else class="plaque__inconnu">{{ module.component }} ?</div>
     </MpPlate>

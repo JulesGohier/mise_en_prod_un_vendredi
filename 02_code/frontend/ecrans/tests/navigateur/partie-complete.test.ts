@@ -29,6 +29,14 @@ const NOMS = ['Lya', 'Jules', 'Sam']
 const ACCUEIL = '::-p-text("Accueil : en attente des joueurs")'
 /** CL-04 : une seconde action sur le même module à moins de 300 ms est ignorée */
 const ACTION_MS = 450
+/**
+ * REGLES.md § 4, attente du verdict : chez celui qui agit, la coche n'arrive que verdictMs après la fin
+ * du geste, et l'écran d'un joueur qui manipule encore reste figé jusque-là. On ne refait donc pas une
+ * ligne avant deux attentes et une marge, comptées depuis la fin du geste (sinon : erreur, commande
+ * déjà validée retouchée).
+ */
+const etapes = JSON.parse(readFileSync(new URL('../../../../config/etapes.json', import.meta.url), 'utf8')) as { timings: { verdictMs: number } }
+const REESSAI_MS = 2 * etapes.timings.verdictMs + 1500
 
 /** une commande du panneau, telle que le serveur l'envoie (panel ou snapshot, puis value) */
 interface Module { id: string; component: string; label: string; props: Record<string, unknown>; value: unknown }
@@ -190,10 +198,14 @@ test('vrai serveur : trois parties complètes de suite, de l\'arbitre au classem
     }
   }
 
-  /** ce que montre un onglet : ses lignes d'ordre à faire (en prod, la suivante seulement) et les commandes de son panneau */
+  /**
+   * ce que montre un onglet : ses lignes d'ordre à faire (en prod, la suivante seulement) et les commandes de son panneau.
+   * Un onglet qui attend un verdict (voyant orange) a son ordre figé (REGLES.md § 4) : ses lignes ne sont pas relues.
+   */
   const lecture = (p: Page) => p.evaluate(() => {
     const lignes = [...document.querySelectorAll('.ordre__ligne:not(.ordre__ligne--faite) .ordre__texte')].map((x) => x.textContent ?? '')
-    return { lignes: document.querySelector('ol.ordre__lignes') ? lignes.slice(0, 1) : lignes, modules: Object.values((window as unknown as Espion).__l11.modules) }
+    const fige = !!document.querySelector('.mp-led--busy')
+    return { lignes: fige ? [] : document.querySelector('ol.ordre__lignes') ? lignes.slice(0, 1) : lignes, modules: Object.values((window as unknown as Espion).__l11.modules) }
   })
 
   /** un tour : chacun lit ses ordres à voix haute, celui qui a la commande agit */
@@ -206,9 +218,9 @@ test('vrai serveur : trois parties complètes de suite, de l\'arbitre au classem
         const lu = entree && lire(entree, phrase)
         if (!entree || !lu) continue
         const cle = `${texte}|${m.id}`
-        if (Date.now() - (faits.get(cle) ?? 0) < 2500) continue // le temps que la coche revienne
-        faits.set(cle, Date.now())
+        if (Date.now() - (faits.get(cle) ?? 0) < REESSAI_MS) continue // le temps que la coche revienne
         await faire(pages[k]!, m, gestes(m, lu.v, lu.d, valeur(entree, lu.v)))
+        faits.set(cle, Date.now())
       }
     }
   }

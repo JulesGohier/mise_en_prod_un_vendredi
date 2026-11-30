@@ -13,7 +13,7 @@ import { empriseDe } from '~/lib/bibliotheque'
 import Plaque from './Plaque.vue'
 
 const props = defineProps<{ cols: number; rows: number; modules: ModuleEnJeu[]; disabled?: boolean }>()
-const emit = defineEmits<{ action: [module: string, payload: Record<string, unknown>]; valeur: [module: string, valeur: unknown] }>()
+const emit = defineEmits<{ action: [module: string, payload: Record<string, unknown>]; valeur: [module: string, valeur: unknown]; geste: [module: string, en: boolean] }>()
 
 const placement = computed(() => placer(props.modules, props.cols, props.rows, empriseDe, true))
 const vides = computed(() => casesLibres(placement.value.places, props.cols, props.rows))
@@ -29,7 +29,7 @@ watch(() => placement.value.erreurs, (e) => { if (e.length) console.error(`Panne
   >
     <Plaque
       v-for="m in modules" :key="m.id" :module="m" :zone="zones.get(m.id) ?? 'auto'" :disabled="!!disabled"
-      @action="(p) => emit('action', m.id, p)" @valeur="(v) => emit('valeur', m.id, v)"
+      @action="(p) => emit('action', m.id, p)" @valeur="(v) => emit('valeur', m.id, v)" @geste="(en) => emit('geste', m.id, en)"
     />
     <div v-for="c in vides" :key="`vide-${c.col}-${c.row}`" class="plaque plaque--vide" :style="{ gridArea: `${c.row} / ${c.col}` }" aria-hidden="true">
       <MpPlate :show-led="false" />

@@ -2,6 +2,8 @@
 /**
  * 24 · Micro-interrupteurs — une rangée de petits interrupteurs (bits), une diode par bit et un écran.
  * v-model : tableau de booléens (bit de poids fort en premier). Émet action { bits, value } à chaque bascule.
+ * Dessin à plat (30 nov. 2026) : l'écran en bandeau au-dessus, puis les diodes et les interrupteurs
+ * sur toute la largeur, plus espacés, et leurs valeurs en dessous.
  */
 import { defineComponent, computed, type PropType } from 'vue'
 import { K, S, G, RR, box, led, lcd, flatText, palDefs, f } from '../../core/svg'
@@ -9,7 +11,9 @@ import { useMechanism, hitArea, useLocalModel } from '../../core/useMechanism'
 import { mechSvg, commonProps, type ViewBox } from '../../core/frame'
 import type { ColorInput } from '../../core/color'
 
-const PITCH = 45, ZT = 18
+const ZT = 18
+/** écran en haut (y, profondeur), rangée de diodes, boîtier (y, profondeur) */
+const LY = 18, LD = 46, DY = 74, BY = 104, BD = 100
 
 export default defineComponent({
   name: 'MpDip',
@@ -34,22 +38,25 @@ export default defineComponent({
     const toggle = (i: number) => { const a = bits.value.slice(); a[i] = !a[i]; bits.value = a; emit('action', { bits: a, value: value.value }) }
     return () => {
       const u = m.u, sw = 3, N = bits.value.length
-      const xs = Array.from({ length: N }, (_, i) => 210 + (i - (N - 1) / 2) * PITCH)
-      const x0 = xs[0] - 32, W = (N - 1) * PITCH + 64
-      const sy = 64 + 18 * K - ZT * S
+      // pas entre deux interrupteurs : de quoi remplir une case plate (60 à 110)
+      const PITCH = Math.min(110, Math.max(60, 433 / Math.max(1, N - 1)))
+      const x0 = 20, xs = Array.from({ length: N }, (_, i) => x0 + 34 + i * PITCH)
+      const W = (N - 1) * PITCH + 68
+      const sy = BY + 8 * K - ZT * S
       const body = [
-        ...xs.flatMap((x, i) => led(u, x, 30, 8, props.ledColor, bits.value[i] ? 1 : 0, sw * 0.7)),
-        RR(x0 - 4, 60, W + 8, 128 * K + 8, 16, `fill: rgba(5,7,14,.35); filter: url(#${u}-b2)`),
-        ...box(x0, 64, W, 120, 14, 0, ZT, `url(#${u}-dipt)`, `url(#${u}-dips)`, sw),
+        ...(props.showValue ? lcd(u, x0, LY, W, LD, value.value, 34, sw) : []),
+        ...xs.flatMap((x, i) => led(u, x, DY, 10, props.ledColor, bits.value[i] ? 1 : 0, sw * 0.7)),
+        RR(x0 - 4, BY - 4, W + 8, (BD + 8) * K + 8, 16, `fill: rgba(5,7,14,.35); filter: url(#${u}-b2)`),
+        ...box(x0, BY, W, BD, 14, 0, ZT, `url(#${u}-dipt)`, `url(#${u}-dips)`, sw),
         ...xs.flatMap((x, i) => [
-          RR(x - 13, sy, 26, 84 * K, 5, `fill: #0b0f1c; stroke: #121829; stroke-width: ${sw * 0.7}`),
-          G(`transform: translateY(${f(bits.value[i] ? 0 : 48 * K)}px); transition: transform .1s`, box(x - 11, sy + 4 * K + ZT * S, 22, 30, 4, ZT - 4, ZT + 8, `url(#${u}-kt)`, `url(#${u}-ks)`, sw * 0.8)),
-          flatText(x, 64 + 120 * K + 16, props.labels[i] ?? String(2 ** (N - 1 - i)), N > 8 ? 12 : 15, '#36405c'),
+          RR(x - 17, sy, 34, 84 * K, 6, `fill: #0b0f1c; stroke: #121829; stroke-width: ${sw * 0.7}`),
+          G(`transform: translateY(${f(bits.value[i] ? 0 : 48 * K)}px); transition: transform .1s`, box(x - 15, sy + 4 * K + ZT * S, 30, 30, 5, ZT - 4, ZT + 8, `url(#${u}-kt)`, `url(#${u}-ks)`, sw * 0.8)),
+          flatText(x, BY + BD * K + 18, props.labels[i] ?? String(2 ** (N - 1 - i)), N > 8 ? 18 : 24, '#36405c'),
         ]),
-        ...(props.showValue ? lcd(u, 210 - 65, 196, 130, 66, value.value, 30, sw) : []),
-        ...xs.map((x, i) => hitArea(x - 21, 52, 42, 98, { label: `Micro-interrupteur ${props.labels[i] ?? 2 ** (N - 1 - i)}`, disabled: props.disabled, onActivate: () => toggle(i) }, { onClick: () => toggle(i) })),
+        ...xs.map((x, i) => hitArea(x - PITCH / 2 + 2, DY - 14, PITCH - 4, BY + BD * K + 30 - (DY - 14), { label: `Micro-interrupteur ${props.labels[i] ?? 2 ** (N - 1 - i)}`, disabled: props.disabled, onActivate: () => toggle(i) }, { onClick: () => toggle(i) })),
       ]
-      const vb: ViewBox = [x0 - 18, 5, W + 36, props.showValue ? 252 : 175]
+      const top = props.showValue ? LY - 8 : DY - 16
+      const vb: ViewBox = [x0 - 14, top, W + 28, BY + BD * K + 32 - top]
       return mechSvg(u, vb, palDefs(u, 'dip', props.color), body, props.ariaLabel || 'Micro-interrupteurs', props.disabled)
     }
   },
